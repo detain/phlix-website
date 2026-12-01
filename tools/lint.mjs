@@ -1,8 +1,19 @@
 #!/usr/bin/env node
-// Wrapper: skip a linter with a friendly message when no files match.
-// Without this, htmlhint is the only tool that returns 0 on empty matches;
-// stylelint, eslint, and linkinator all exit non-zero, which would fail CI
-// when a target directory is empty (e.g. a fresh checkout with no built sites).
+// Wrapper: run one linter over a glob corpus, and refuse to report success
+// when the corpus is empty.
+//
+// The original law here was the opposite: "skip a linter with a friendly
+// message when no files match", because htmlhint returns 0 on empty matches
+// while stylelint, eslint and linkinator exit non-zero. That truce was wrong
+// for targets whose corpus is COMMITTED files: a gate that inspected zero
+// files passes every assertion it makes, so an empty match on a committed
+// corpus is a broken glob or a moved directory, never a benign checkout.
+// `links` set the precedent from the start (its corpus is dist/, built); S-website-38
+// (finding phlix-website-055) extends it to `html` and `css`, whose corpora —
+// root *.html and sites/** — are entirely tracked in git, so the "fresh
+// checkout with no built sites" excuse never applied to them. Such targets
+// carry `requiresFiles: true` plus an `emptyCorpusReason`; the legacy friendly
+// skip survives only on targets without the flag.
 //
 // Targets are the generated brand-kit sites (sites/<slug>/), the hand-authored
 // root pages (index.html = the gallery template, 404.html = the Pages error
@@ -89,8 +100,22 @@ const PRETTIER_PATTERNS = [
 
 // `links` targets dist/, NOT sites/ — see the long note above `LINKS_ARGS`.
 const targets = {
-  html: { bin: 'htmlhint', patterns: [...ROOT_HTML, 'sites/**/*.html'] },
-  css:  { bin: 'stylelint', patterns: ['sites/**/*.css'] },
+  html: {
+    bin: 'htmlhint',
+    patterns: [...ROOT_HTML, 'sites/**/*.html'],
+    // Both pattern sets are committed sources, so zero matches is a broken
+    // glob, not a fresh checkout — fail loud instead of skipping (S-website-38).
+    requiresFiles: true,
+    emptyCorpusReason: 'its corpus is COMMITTED source (root *.html + sites/**/*.html); ' +
+      'zero matches means a glob broke or the tree moved, not a checkout without built sites.',
+  },
+  css:  {
+    bin: 'stylelint',
+    patterns: ['sites/**/*.css'],
+    requiresFiles: true,
+    emptyCorpusReason: 'its corpus is COMMITTED source (all sites/**/*.css is tracked); ' +
+      'zero matches means a glob broke or the tree moved, not a checkout without built sites.',
+  },
   // `brand-kits/*.js` added by S281. Until then this corpus — 79 files of
   // build-critical JavaScript, the input to every site the repo publishes — was
   // linted by NOTHING: not eslint, not prettier, not format:check. That is how
@@ -123,7 +148,7 @@ const targets = {
       pinKey: 'count',
     },
   },
-  links:{ bin: 'linkinator', patterns: ['dist/**/*.html'], extraArgs: LINKS_ARGS, requiresFiles: true },
+  links:{ bin: 'linkinator', patterns: ['dist/**/*.html'], extraArgs: LINKS_ARGS, requiresFiles: true, emptyCorpusReason: 'this target checks the BUILT artifact; run `npm run build` first.' },
   'format-check': { bin: 'prettier', patterns: PRETTIER_PATTERNS, extraArgs: ['--check'] },
   format:         { bin: 'prettier', patterns: PRETTIER_PATTERNS, extraArgs: ['--write'] },
 };
@@ -141,14 +166,16 @@ const configPath = resolve(projectRoot, '.stylelintrc.json');
 const files = t.patterns.flatMap((p) => globSync(p, { cwd: projectRoot })).filter(Boolean);
 
 if (files.length === 0) {
-  // For most targets an empty match is benign (a fresh checkout with no built
-  // sites). For `links` it is NOT: its corpus is dist/, which only exists after
-  // `npm run build`, so "no files" means the build was never run and the gate
-  // would report success having checked absolutely nothing.
+  // `requiresFiles` targets treat a zero-match corpus as FAILURE: a gate that
+  // inspected zero files passes every assertion it makes. `links` because its
+  // corpus is dist/, which only exists after `npm run build`; `html`/`css`
+  // because their corpora are committed sources, so "no files" means a glob
+  // broke or the tree moved underneath the gate (S-website-38). Targets
+  // without the flag keep the legacy friendly skip.
   if (t.requiresFiles) {
     console.error(
       `[lint:${tool}] no files match ${t.patterns.join(', ')} -> exit 1\n` +
-      `[lint:${tool}] this target checks the BUILT artifact; run \`npm run build\` first. ` +
+      `[lint:${tool}] ${t.emptyCorpusReason ?? 'this target requires a non-empty corpus.'} ` +
       `Refusing to report success on an empty corpus.`,
     );
     process.exit(1);
