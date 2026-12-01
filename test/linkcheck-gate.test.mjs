@@ -35,15 +35,29 @@
 //   3. An empty corpus FAILS this target instead of skipping — dist/ only
 //      exists after a build, so "no files" means nothing was checked.
 //   4. linkcheck.yml runs `npm run build` before `npm run linkcheck`.
+//   5. At runtime in an empty scratch root: `html` and `css` (the flag the
+//      S-website-38 fix added to them) exit 1 with the refusal wording, and a
+//      target WITHOUT the flag keeps the legacy friendly skip — both sides of
+//      the branch law, pinned by spawning a copy of the tool, not by grepping
+//      prose that merely claims it.
 //
 // Assertions strip comments from the file they inspect first, so this detector
 // cannot be satisfied by the prose above or by the prose in its subject.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -97,10 +111,18 @@ test('an empty corpus FAILS the links target instead of skipping', () => {
   // The estate's commonest fake pass is a gate that inspected zero files. dist/
   // does not exist until `npm run build` runs, so this target is the one place
   // an empty match is definitely a mistake rather than a fresh checkout.
+  //
+  // ⚠ The pin must scan the linkinator LINE, not the whole file. S-website-38
+  // gave `html` and `css` the same flag, so a whole-file match went
+  // decorative: a mutation stripping `requiresFiles: true` from the links line
+  // alone still matched (via the html/css lines) and the gate survived. Same
+  // class as the ⚠ on `pinnedSubcorpus.test` in tools/lint.mjs itself.
+  const linksLine = lintSrc.split('\n').find((l) => l.includes('linkinator'));
+  assert.ok(linksLine, 'no linkinator target line found');
   assert.match(
-    lintSrc,
+    linksLine,
     /requiresFiles:\s*true/,
-    'the links target must be marked requiresFiles',
+    'the links target line itself must carry requiresFiles — not just some line in the file',
   );
 
   const emptyBranch = lintSrc.slice(lintSrc.indexOf('files.length === 0'));
@@ -127,4 +149,96 @@ test('linkcheck.yml builds before it checks', () => {
     wf.indexOf('npm run build') < wf.indexOf('npm run linkcheck'),
     'the build step must come BEFORE linkcheck, otherwise dist/ is empty and the gate fails',
   );
+});
+
+test('at runtime an empty root REFUSES html/css and still skips a flagless target', () => {
+  // Behavioural twin of the textual pins above, in the idiom of
+  // test/a11y-gate.test.mjs ('npm run a11y from a tree with no sites…').
+  //
+  // tools/lint.mjs derives projectRoot from the script's OWN location, so a
+  // verbatim copy placed at <scratch>/tools/lint.mjs runs with projectRoot =
+  // the empty scratch root: every target globs zero files and lands in the
+  // `files.length === 0` branch. Both arms exit there, BEFORE any spawn, so no
+  // linter ever runs and this costs milliseconds.
+  //
+  // Why the whole-file textual pin went decorative and why this is the cure:
+  // S-website-38 added `requiresFiles: true` to html and css, so "somewhere in
+  // the file matches" no longer convicts a specific target. Stripping the flag
+  // from the html (or css, or links) line must redden the spawn for THAT
+  // target — that is non-vacuity measured, not asserted.
+  //
+  // Both sides of the branch law are pinned: flagged targets must exit 1 with
+  // the refusal, and a target WITHOUT the flag (format-check) must keep the
+  // legacy friendly exit-0 skip. That pair is what makes the exit-1s
+  // un-forgeable: deleting the whole requiresFiles branch would turn the
+  // html/css spawns green; blanket-failing an empty corpus would turn the
+  // format-check skip red.
+  //
+  // ⚠ format-check is chosen over js deliberately: js's `tools/**/*.mjs`
+  // pattern matches the scratch COPY ITSELF (a measured surprise during this
+  // very test's birth), giving it a one-file corpus that sails past the skip
+  // arm into the sub-corpus pin. format-check's patterns match nothing in the
+  // scaffold, so it really exercises the zero-files skip branch.
+  const dir = mkdtempSync(join(tmpdir(), 'phlix-lint-empty-'));
+  try {
+    mkdirSync(join(dir, 'tools'));
+    cpSync(resolve(root, 'tools', 'lint.mjs'), join(dir, 'tools', 'lint.mjs'));
+    // The copy's bare `import … from 'glob'` resolves by walking up from the
+    // script; symlink the repo's node_modules so the load succeeds. The
+    // refusal arms exit before anything else is touched, so nothing from
+    // node_modules beyond the ESM import ever runs.
+    symlinkSync(resolve(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
+
+    const lintCopy = join(dir, 'tools', 'lint.mjs');
+
+    for (const target of ['html', 'css']) {
+      const r = spawnSync(process.execPath, [lintCopy, target], {
+        cwd: dir,
+        encoding: 'utf8',
+        timeout: 30_000,
+      });
+      assert.equal(r.error, undefined, `spawn failed for ${target}: ${r.error}`);
+      assert.equal(
+        r.status,
+        1,
+        `\`lint ${target}\` on an empty root must exit 1 (requiresFiles corpus of ` +
+          `committed source); got status ${r.status} signal ${r.signal}\n` +
+          `stdout:\n${r.stdout}\nstderr:\n${r.stderr}`,
+      );
+      assert.match(
+        r.stderr,
+        /no files match/,
+        `the ${target} refusal must name the empty glob result`,
+      );
+      assert.match(
+        r.stderr,
+        /Refusing to report success on an empty corpus/,
+        `the ${target} refusal must say why it failed`,
+      );
+      assert.ok(
+        !/skipping/.test(r.stdout + r.stderr),
+        `an empty requiresFiles corpus must never be reported as "skipped" (${target})`,
+      );
+    }
+
+    const skip = spawnSync(process.execPath, [lintCopy, 'format-check'], {
+      cwd: dir,
+      encoding: 'utf8',
+      timeout: 30_000,
+    });
+    assert.equal(skip.error, undefined, `spawn failed for format-check: ${skip.error}`);
+    assert.equal(
+      skip.status,
+      0,
+      '`lint format-check` has no requiresFiles flag, so an empty root must keep ' +
+        `the legacy friendly skip and exit 0; got status ${skip.status}\nstdout:\n${skip.stdout}\nstderr:\n${skip.stderr}`,
+    );
+    assert.match(
+      skip.stdout,
+      /no files match .* — skipping/,
+      'the flagless skip arm must stay reachable — legacy friendly skip',
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
