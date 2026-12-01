@@ -26,7 +26,6 @@ sites/dyson-sphere/
 ├── features.html       # Detailed features page
 ├── 404.html           # Error page
 ├── manifest.json      # PWA manifest
-├── .htaccess          # Apache configuration
 ├── css/
 │   ├── styles.css     # Main styles
 │   ├── animations.css # Keyframe animations
