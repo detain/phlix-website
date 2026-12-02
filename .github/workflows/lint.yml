@@ -72,6 +72,17 @@ jobs:
       - name: Lint JS (eslint)
         if: ${{ !cancelled() }}
         run: npm run lint:js
+      # phlix-website-008 (HIGH): the shipped kits load js/main.js as classic
+      # deferred scripts, so ES2020 syntax (`?.`/`??`) in those files silently
+      # kills interactivity on pre-2020 engines. This leg es-checks the corpus
+      # against the ES2019 floor as warn-then-block over the baseline allow-list
+      # in scripts/es-floor-gate.mjs: any offender NOT on the baseline reddens
+      # the leg, a cleaned-up baseline that stops failing reddens it (the list
+      # must be pruned), and an unreadable es-check report exits 2 — never a
+      # green by silence.
+      - name: ES floor (es-check es2019)
+        if: ${{ !cancelled() }}
+        run: npm run lint:es-floor
       - name: npm audit (allow-list gate)
         if: ${{ !cancelled() }}
         # Was: `npm audit --audit-level=moderate` (the S2 tightening — see git

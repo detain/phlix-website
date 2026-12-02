@@ -83,6 +83,12 @@ jobs:
       - name: Lint JS (eslint)
         if: ${{ !cancelled() }}
         run: npm run lint:js
+      # Mirror of lint.yml's ES floor leg (phlix-website-008): the deploy-gate
+      # command-set law pins the gates job against lint.yml, so this leg must
+      # guard production deploys too, not just CI checks.
+      - name: ES floor (es-check es2019)
+        if: ${{ !cancelled() }}
+        run: npm run lint:es-floor
       - name: npm audit (allow-list gate)
         if: ${{ !cancelled() }}
         run: node scripts/audit-gate.mjs
