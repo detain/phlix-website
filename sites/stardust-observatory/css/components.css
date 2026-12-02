@@ -84,26 +84,15 @@
   box-shadow: 0 0 6px rgb(201, 168, 76, 0.7);
 }
 
-/* ── The mobile disclosure is CSS-only ─────────────────────────────────────── *
+/* ── Mobile disclosure: button + aria-expanded ────────────────────────────── *
  * `navigation_model.fallback` promises the topbar "IS the standard accessible
- * nav … collapsing to a labeled hamburger menu on mobile". A hamburger whose
- * only opener is a JS class is not a fallback: with scripting off the nav below
- * 900px was unreachable. So the opener is a real focusable checkbox with the
- * accessible name on it, the <label> is the visible brass square, and
- * `:checked ~ .nav-menu` does the disclosure with no script at all. main.js only
- * adds the niceties: click-outside and Esc-to-close.                            */
-.nav-check {
-  /* focusable but invisible — never display:none / visibility:hidden, or the
-   * keyboard cannot reach the menu at all */
-  position: absolute;
-  top: 0;
-  inset-inline-start: 0;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
-}
+ * nav … collapsing to a labeled hamburger menu on mobile". The opener is a
+ * real focusable <button> carrying the accessible name: it toggles
+ * aria-expanded on itself and an `.is-open` class on the menu below 900px.
+ * (The earlier CSS-only checkbox hack was retired for the estate-wide
+ * disclosure-button pattern — a bare checkbox carries no disclosure semantics
+ * and the label/input pairing scrambled tab order.) main.js performs the
+ * toggle and adds the niceties: click-outside and Esc-to-close.            */
 
 .nav-toggle {
   display: none;
@@ -123,13 +112,13 @@
   color: var(--color-primary);
 }
 
-/* The checkbox is the focus target; the label is what a sighted visitor sees. */
-.nav-check:focus-visible + .nav-toggle {
+/* The button is both the focus target and the visible brass square. */
+.nav-toggle:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.nav-check:checked + .nav-toggle {
+.nav-toggle[aria-expanded='true'] {
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
@@ -137,14 +126,6 @@
 .nav-toggle svg {
   width: 20px;
   height: 20px;
-}
-
-/* Above the breakpoint the menu is always open, so the opener must not be a
- * tab stop with no visible focus ring. */
-@media (width >= 901px) {
-  .nav-check {
-    display: none;
-  }
 }
 
 .nav-menu {
@@ -213,7 +194,7 @@
     display: none;
   }
 
-  .nav-check:checked ~ .nav-menu {
+  .nav-menu.is-open {
     display: flex;
     flex: 1 0 100%;
     flex-direction: column;

@@ -70,34 +70,39 @@
 
   /* -----------------------------------------------------------------------
      Mobile navigation toggle
-     Uses the CSS checkbox hack for no-JS fallback.
+     Disclosure button: aria-expanded on the toggle, is-open class on the menu.
      ----------------------------------------------------------------------- */
   function initNav() {
     const toggle = document.querySelector('.nav-toggle');
     const menu = document.querySelector('.nav-menu');
-    const check = document.querySelector('.nav-check');
 
-    if (!toggle || !menu || !check) return;
+    if (!toggle || !menu) return;
 
-    // Sync aria-expanded from checkbox state
-    function syncAria() {
-      toggle.setAttribute('aria-expanded', check.checked ? 'true' : 'false');
+    function isOpen() {
+      return menu.classList.contains('is-open');
     }
-    toggle.addEventListener('click', syncAria);
+
+    function setOpen(open) {
+      menu.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    // Toggle open/closed on click
+    toggle.addEventListener('click', function () {
+      setOpen(!isOpen());
+    });
 
     // Close on outside click
     document.addEventListener('click', function (e) {
-      if (!menu.contains(e.target) && !toggle.contains(e.target)) {
-        check.checked = false;
-        syncAria();
+      if (isOpen() && !menu.contains(e.target) && !toggle.contains(e.target)) {
+        setOpen(false);
       }
     });
 
     // Close on Escape
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && check.checked) {
-        check.checked = false;
-        syncAria();
+      if (e.key === 'Escape' && isOpen()) {
+        setOpen(false);
         // Return focus to toggle button for keyboard users
         toggle.focus();
       }

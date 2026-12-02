@@ -73,26 +73,40 @@
   }
 
   /* ── 1. Topbar ─────────────────────────────────────────────────────────── *
-   * The disclosure itself is CSS-only — `.nav-check:checked ~ .nav-menu` — so
-   * `navigation_model.fallback` holds with scripting off. This adds only the two
-   * niceties CSS cannot express: click-outside and Esc-to-close.               */
-  var navCheck = document.getElementById('nav-check');
-  var navLabel = document.querySelector('.nav-toggle');
+   * The disclosure is a real <button>: it toggles aria-expanded on itself and
+   * an `.is-open` class on the menu below 900px (the earlier CSS-only
+   * checkbox hack was retired for this estate-wide pattern).
+   * This also adds the two niceties CSS cannot express: click-outside and
+   * Esc-to-close (the latter via closeMenu, called from the keydown broker). */
+  var navToggle = document.getElementById('nav-toggle');
   var menu = document.querySelector('.nav-menu');
 
+  function isMenuOpen() {
+    return Boolean(menu) && menu.classList.contains('is-open');
+  }
+
+  function setMenuOpen(open) {
+    if (!menu || !navToggle) return;
+    menu.classList.toggle('is-open', open);
+    navToggle.setAttribute('aria-expanded', String(open));
+  }
+
   function closeMenu(refocus) {
-    if (!navCheck || !navCheck.checked) return false;
-    navCheck.checked = false;
-    if (refocus) navCheck.focus();
+    if (!isMenuOpen()) return false;
+    setMenuOpen(false);
+    if (refocus && navToggle) navToggle.focus();
     return true;
   }
 
-  if (navCheck && menu) {
+  if (navToggle && menu) {
+    navToggle.addEventListener('click', function () {
+      setMenuOpen(!isMenuOpen());
+    });
+
     document.addEventListener('click', function (e) {
-      if (!navCheck.checked) return;
-      if (e.target === navCheck) return;
+      if (!isMenuOpen()) return;
+      if (navToggle.contains(e.target)) return;
       if (menu.contains(e.target)) return;
-      if (navLabel && navLabel.contains(e.target)) return;
       closeMenu(false);
     });
   }
