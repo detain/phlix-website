@@ -27,6 +27,12 @@
   opacity: 0.5;
 }
 
+/* S-website-01: the primary token was lightened for contrast; the header's
+   amber links no longer clear 4.5:1 on it — use the dark bg token instead. */
+.site-header a {
+  color: var(--color-background);
+}
+
 .site-header > * {
   position: relative;
   z-index: 1;
@@ -77,7 +83,9 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: var(
+    --color-background
+  ); /* S-website-01: primary token lightened; muted grey failed on it */
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   text-decoration: none;

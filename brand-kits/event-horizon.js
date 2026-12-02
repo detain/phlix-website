@@ -217,11 +217,11 @@ const brandKit = {
 
   colors: {
     primary: {
-      name: "Deep Void",
-      hex: "#000000",
-      rgb: "rgb(0, 0, 0)",
-      hsl: "hsl(0, 0%, 0%)",
-      usage: "Primary background, the singularity itself — absolute darkness.",
+      name: "Accretion Violet",
+      hex: "#9A53D7",
+      rgb: "rgb(154, 83, 215)",
+      hsl: "hsl(272, 62%, 58%)",
+      usage: "Primary CTA / gallery accent — the accretion-disk violet (mirrors --color-primary in the shipped CSS).",
       contrast_targets: ["accretion_violet", "ionized_magenta", "hawking_white"],
     },
     secondary: {

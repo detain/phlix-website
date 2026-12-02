@@ -20,9 +20,11 @@ const stellarCommand = {
   personality: ['Commanding', 'Strategic', 'Precise', 'Analytical', 'Immersive'],
 
   // `colors` is the canonical name for the palette; the keys are mapped
-  // one-for-one from `palette` below, not re-chosen.
+  // one-for-one from `palette` below, not re-chosen — except `primary`, which
+  // carries the gallery accent: this kit's CSS aliases --color-primary to the
+  // background, so the navigation-beacon cyan drives card/hero tinting (S-website-01).
   colors: {
-    primary: { name: 'Deep Space Navy', hex: '#0B132B' },
+    primary: { name: 'Navigation Beacon Cyan', hex: '#5BC0BE' },
     secondary: { name: 'Hull Plating Blue', hex: '#1C2541' },
     tertiary: { name: 'Console Teal-Blue', hex: '#3A506B' },
     accent: { name: 'Navigation Beacon Cyan', hex: '#5BC0BE' },

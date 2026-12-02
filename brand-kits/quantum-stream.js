@@ -224,11 +224,11 @@ const brandKit = {
 
   colors: {
     primary: {
-      name: "Deep Quantum Navy",
-      hex: "#0D1B2A",
-      rgb: "rgb(13, 27, 42)",
-      hsl: "hsl(211, 53%, 11%)",
-      usage: "Primary backgrounds, deep quantum void, primary CTAs.",
+      name: "Slate Observation Blue",
+      hex: "#6686AB",
+      rgb: "rgb(102, 134, 171)",
+      hsl: "hsl(212, 29%, 54%)",
+      usage: "Primary CTA / gallery accent — the instrument-panel blue (mirrors --color-primary in the shipped CSS).",
       contrast_targets: ["slate_steel", "silver_mist"],
     },
     secondary: {

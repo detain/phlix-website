@@ -224,11 +224,11 @@ const brandKit = {
 
   colors: {
     primary: {
-      name: "Deep Void",
-      hex: "#0A0A0F",
-      rgb: "rgb(10, 10, 15)",
-      hsl: "hsl(240, 20%, 5%)",
-      usage: "Primary background, the void itself — absolute dimensional darkness.",
+      name: "Rift Violet",
+      hex: "#6C63FF",
+      rgb: "rgb(108, 99, 255)",
+      hsl: "hsl(243, 100%, 69%)",
+      usage: "Primary CTA / gallery accent — the rift violet that breaks the void (mirrors --color-primary in the shipped CSS).",
       contrast_targets: ["rift_violet", "shadow_coral", "debris_glow"],
     },
     secondary: {
