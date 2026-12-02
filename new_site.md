@@ -562,7 +562,7 @@ All product claims must match Phlix reality. Safe, true facts you can lean on:
 - Clients: **Roku, Samsung Tizen, Windows, Mobile (RN, beta), any DLNA device**.
 - License: **`phlix-server` and `phlix-hub` are MPL-2.0**; the shared libraries,
   plugins and clients are **MIT**. Never state a single licence "across the
-  board" — that claim was wrong on all 50 first-pass sites. `content.json` (the
+  board" — that claim was wrong on every first-pass site. `content.json` (the
   FAQ answer and the footer label) is the authority; if it disagrees with this
   line, `content.json` wins and this line is the stale one. One sanctioned
   style variance lives in this sentence family: the SSOT form carries the
@@ -860,7 +860,7 @@ table.
 
 | Recurring conflict                                                                           | Canonical resolution                                                                                                                                                                                                                                       |
 | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The kit's `accessibility.minimum_contrast` prose disagrees with reality                      | **Measured wins, every time.** See below — 5 of 5 kits were wrong. `tools/kit-brief.mjs` prints the measured table plus a pre-derived substitute; use its substitute verbatim so all 50 sites share one derivation.                                        |
+| The kit's `accessibility.minimum_contrast` prose disagrees with reality                      | **Measured wins, every time.** See below — 5 of 5 kits were wrong. `tools/kit-brief.mjs` prints the measured table plus a pre-derived substitute; use its substitute verbatim so every site shares one derivation.                                        |
 | A kit says any client/feature count ("4 native clients", "5 native clients")                | **`content.json` wins on facts.** It is _five_ native clients — Roku, Tizen, Windows, Mobile (beta), the Linux console — **plus the web portal and any DLNA device** (the portal and DLNA are client surfaces, not native apps). The original row fixed four before the console client shipped; W-min197 re-adjudicated to five — re-derive counts from the roster, never carry them.                                                                                          |
 | `proof_strategy` asks for a live star / issue / contributor / download count                 | A static page cannot verify a number, and printing one is fabrication (§19.7). **Link to the live page** (`/stargazers`, `/issues`, `/graphs/contributors`) with a descriptive label. Never print a figure.                                                |
 | `proof_strategy` asks for "a quote from the docs" or an attributed testimonial               | No such quote exists to verify. Use a verbatim string from `content.json` (e.g. `pitch_bullets[0]`) attributed to **the project**, not to an invented person or site.                                                                                      |
@@ -1017,7 +1017,7 @@ restore affordance somewhere stable — and prefer session-scoped dismissal over
 
 ### 19.22 The install command must be correct and identical on every page
 
-**This was worse than a per-kit slip: all 50 sites had it wrong, because there was
+**This was worse than a per-kit slip: every first-pass site had it wrong, because there was
 nothing to copy from.** `shared/content.json` had no install command, so every
 author invented one. 16 sites shipped `git clone … && composer install` as though
 it were the install; one shipped a two-command version that **omitted the `cd`**

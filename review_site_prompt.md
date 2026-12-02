@@ -29,7 +29,9 @@ reimplement these checks by hand; spend your effort on what they cannot judge.
 
 1. `brand-kits/<slug>.js` — **the source of truth.** Not the site, not the manifest.
 2. `sites/<slug>/REGEN_PLAN.md` — the author's claims. Every row is a claim to verify.
-3. `docs/REVIEW_RUBRICS.md` — scoring scale, severity legend, output template.
+3. `docs/REVIEW_RUBRICS.md` — scoring scale and severity legend. (The file is
+   stamped LEGACY: take the legend and the bands from it, not its old output
+   template — the live output shape is given under "Write" below.)
 4. `new_site.md` §2A, §12, §16, §18, §19 — the rules that bind the output.
 5. `sites/<slug>/**` — the built output. Read it; do not infer.
 
@@ -57,8 +59,8 @@ where you should spend nearly all your effort:
   **Compare against a site with the _same_ `experience_archetype`**, and prefer
   one already regenerated. Diffing a `narrative-scroll` kit against a `grid` or
   `interactive-demo` kit passes trivially and proves nothing. This matters more
-  than it sounds: `narrative-scroll` is **21 of the 50 kits** and `immersive` is
-  another **11**, so 32 sites are drawn from two archetypes. Shared archetype is
+  than it sounds: `narrative-scroll` is **21 of the 79 kits** and `immersive` is
+  another **27**, so 48 sites are drawn from two archetypes. Shared archetype is
   not a licence to share structure — the section ids in
   `homepage_narrative.sections[]` differ per kit and must drive a visibly
   different page shape. `node tools/kit-brief.mjs --site <slug>` prints the
@@ -77,19 +79,18 @@ where you should spend nearly all your effort:
 
 ## Write
 
-Write into **`reviews/<slug>/round-<n>/`** — one file per dimension, using the
-`docs/REVIEW_RUBRICS.md` template. Use the next unused round number; `round-1/`
-if none exists. **Never write a bare `reviews/<slug>/<dimension>.md`**: those
-canonical filenames are already occupied by the 2026-06-30 review of the
-predecessor site, and the first regeneration review silently overwrote eight of
-them.
+Write your review into **`sites/<slug>/reviews/`** as a single `REVIEW.md` —
+one section per dimension, using the severity legend ✅ / ⚠️ / ❌ and the 0–100
+scoring scale from `docs/REVIEW_RUBRICS.md`. That file is stamped LEGACY: its
+R3-era round shape and the old root-level round paths are superseded — that
+whole tree was deleted. Everything you write lives flat under
+`sites/<slug>/reviews/`; create no `round-<n>/` directories.
 
 **Then return the numbered findings list as TEXT in your final report — do not
 try to write `FINDINGS.md` yourself.** Two of the first five reviewers had that
 exact write rejected by a guardrail, and one lost its entire review to it. The
-orchestrator persists the list to `reviews/<slug>/round-<n>/FINDINGS.md` for you.
-Per-dimension files above do write successfully; it is the findings file
-specifically that is blocked, so put your effort into the text.
+orchestrator persists the list to `sites/<slug>/reviews/FINDINGS.md` for you, so
+put your effort into the text.
 
 **That list is what the Fixer works from**, so each entry needs `file:line` and a
 concrete required change, not a complaint. Write it to be pasted verbatim into a
@@ -101,7 +102,8 @@ diagnosis.
 
 - **Cite `file:line` for every finding.** Uncited findings are discarded.
 - Score each dimension 0–100. The loop exits at **no ❌ and nothing below 90**.
-- Do **not** fix anything. If you edit `sites/<slug>/`, the round is void.
+- Do **not** fix anything. Your only writes are under `sites/<slug>/reviews/`;
+  touching the site's own pages, styles or scripts voids the round.
 - Do **not** run `git`, `gh`, or repo-wide `npm` gates.
 - Shared files (`shared/**`, `new_site.md`, root `index.html` / `404.html`,
   `package.json`, `tools/**`) are read-only — other kits are in flight.

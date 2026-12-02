@@ -1,5 +1,15 @@
 # Review Rubrics
 
+> ⚠ **LEGACY — NOT PART OF THE LIVE PIPELINE. DO NOT TREAT AS SOURCE OF TRUTH.**
+>
+> This is the Phase-R3 rubric for the removed `variants/` pipeline: the variant
+> template, the `reviews/<NN>/` output paths and the round shape below are all
+> superseded — live review output is a single `sites/<slug>/reviews/REVIEW.md`
+> driven by `review_site_prompt.md`. What still informs the live prompts: the
+> severity legend, the 0–100 scoring scale, the per-dimension checklists and
+> the exit bar (no ❌, nothing below 90), each restated in the current prompt
+> files.
+
 Every reviewer in Phase R3 writes a file with this structure. Same headers, same icons, same scoring.
 
 ## Template

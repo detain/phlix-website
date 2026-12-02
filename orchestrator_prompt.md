@@ -1,4 +1,12 @@
-# ORCHESTRATOR PROMPT — regenerate the remaining 44 Phlix brand-kit sites
+# ORCHESTRATOR PROMPT — regenerate the remaining brand-kit sites (the 44-kit regen wave)
+
+> ⚠ **ERA STAMP (2026-12):** this prompt was written for the 2026-07 regen wave —
+> 50 sites, 6 done, 44 remaining. The corpus is now **79 brand kits**
+> (`brand-kits/expected-kits.json`) plus 59 authored-but-not-deployed backlog
+> directories under `sites/`; see the README "Brand source of truth" section.
+> Treat every 50-era count below as history, not as a live denominator. Review
+> artifacts live flat under `sites/<slug>/reviews/` — the root `reviews/` tree
+> was deleted.
 
 You are the **Orchestrator**. You do not write website code yourself. You spawn
 worker agents, run the gates, verify their work, and land it in git.
@@ -188,7 +196,8 @@ wilderness-trail    narrative-scroll
    corrupt their work. Run it only when no worker is running.
 3. **Each Author writes ONLY inside `sites/<its-own-slug>/`.** Never
    `shared/**`, never `tools/**`, never `new_site.md`, never the root
-   `index.html`, never `package.json`, never `reviews/**`, never another kit.
+   `index.html`, never `package.json`, never any `sites/*/reviews/` folder,
+   never another kit.
 4. **NEVER run `stylelint --fix` in this repo.** It silently deletes
    `-webkit-` prefixed properties. Several kits depend on `-webkit-text-stroke`
    for their headline style. Fix CSS lint errors by hand.
@@ -213,7 +222,7 @@ The model cannot generate images. **Do not ask it to, and do not let it try.**
 
 ### 4.1 Image assets — REUSE, NEVER CREATE
 
-Every one of the 50 sites **already has** all of these, and they are already
+Every built site **already has** all of these, and they are already
 correct and on-brand:
 
 ```
@@ -468,7 +477,7 @@ npm run lint:html                   # must say "no errors found"
 npm run lint:css                    # must print NOTHING after the two ">" lines
 npm run lint:js                     # must print NOTHING after the two ">" lines
 node tools/check-meta.mjs           # must say "OK — NNN html file(s) ..."
-npm run build                       # must list ✓ for all 50 sites
+npm run build                       # must list ✓ for every built site
 ```
 
 Run `lint:html`, `lint:css`, `lint:js` **separately, never `npm run lint`**.
@@ -602,8 +611,8 @@ FACTS YOU MUST NOT RESEARCH OR INVENT — use these exactly:
 
 RULES YOU MUST NOT BREAK:
   * Write ONLY inside sites/__SLUG__/. Never touch shared/, tools/,
-    new_site.md, the root index.html, package.json, reviews/, or any other
-    site's folder. Do not delete any file outside your own folder.
+    new_site.md, the root index.html, package.json, any site's reviews/ folder,
+    or any other site's folder. Do not delete any file outside your own folder.
   * Run NO git commands. Run NO gh commands.
   * Run NO repo-wide npm commands (no npm run lint, format, build).
   * NEVER run stylelint --fix — it deletes -webkit- properties.
@@ -714,8 +723,8 @@ HOW TO KNOW A FIX WORKED:
 
 RULES:
   * Write ONLY inside sites/__SLUG__/. Never touch shared/, tools/,
-    new_site.md, the root index.html, package.json, reviews/, or another site.
-    Do not delete files outside your own folder.
+    new_site.md, the root index.html, package.json, any site's reviews/ folder,
+    or another site. Do not delete files outside your own folder.
   * Run NO git and NO gh commands.
   * Run NO repo-wide npm commands.
   * NEVER run stylelint --fix.
@@ -836,7 +845,7 @@ sed -i 's/} catch (_e) {/} catch {/' sites/<slug>/js/*.js
 - `links` validates URLs against the **live** site, so every brand-new page
   (`404.html`) 404s until after the merge deploys. It also always reports
   `phlix-server/stargazers` (blocked to crawlers) and five `phlix-docs/*`
-  subpaths that genuinely do not exist and are linked from all 50 sites.
+  subpaths that genuinely do not exist and are linked from every site.
 
 Confirm the failures are only that class before merging:
 
@@ -902,7 +911,7 @@ For the **wave**:
 - [ ] `npm run format:check` clean
 - [ ] `lint:html`, `lint:css`, `lint:js` all clean
 - [ ] `node tools/check-meta.mjs` OK
-- [ ] `npm run build` lists ✓ for all 50 sites
+- [ ] `npm run build` lists ✓ for every built site
 - [ ] PR opened, `lint` + `lhci` pass, `links`/Codacy failures verified as the
       known set only
 - [ ] squash-merged, branch deleted

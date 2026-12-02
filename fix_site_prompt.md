@@ -7,10 +7,11 @@ The kit slug is on the last line of this message.
 
 ## Read first
 
-1. `reviews/<slug>/round-<n>/FINDINGS.md` — the highest-numbered round. This is
-   your work list. (The first round of `abstract-canvas` predates this convention
-   and lives at `reviews/abstract-canvas/ROUND-1.md`.)
-2. The per-dimension files beside it, for the detail behind each finding.
+1. `sites/<slug>/reviews/FINDINGS.md` — the reviewer's numbered findings list.
+   This is your work list. (The review loop lives under
+   `sites/<slug>/reviews/`; the old root-level review tree was deleted.)
+2. `sites/<slug>/reviews/REVIEW.md`, for the per-dimension detail behind each
+   finding.
    Anything under `_predecessor-*/` describes the **old** site — context only,
    not a work list.
 3. `brand-kits/<slug>.js` — the spec. When a finding and the spec disagree, **the

@@ -1,5 +1,17 @@
 # Phlix Website — Build Plan
 
+> ⚠ **LEGACY — NOT PART OF THE LIVE PIPELINE. DO NOT TREAT AS SOURCE OF TRUTH.**
+>
+> This is the pre-brand-kit plan (the `variants/` era). The five-variant
+> pipeline it organizes was removed on 2026-06-30; its inputs
+> `/home/sites/phlix/phlix-server/docs/brand/*.md` no longer exist anywhere in
+> the estate (see the README "Brand source of truth" section); its `Node 20`
+> pins are superseded — `package.json` engines require Node >= 24; the
+> `reviews/<NN>` trees it writes were deleted; and its BSD-3-Clause statements
+> are the corrected license falsehood — the authority for license facts is
+> `shared/content.json`. The live site programs are `plan_site_regen.md` and
+> the root prompt files.
+
 ## 0. Goal
 
 Ship a marketing/landing site at `detain/phlix-website` that gives Phlix the public face the rest of the ecosystem (server, hub, clients, docs, plugins) has been missing. Ship **five concurrent design variants**, one per brand-identity concept in `phlix-server/docs/brand/`. All variants share the same content and information architecture; only their visual language differs. Pick a winner later from real artifacts, not mockups.

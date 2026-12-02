@@ -323,8 +323,10 @@ Spawn a **fresh reviewer agent** (use the Agent tool — `general-purpose` or
 `code-reviewer`) that has **not** seen your build reasoning, and have it review
 the built `sites/<slug>/` from **each** of these perspectives. Give it the brand
 kit, `new_site.md`, and `content.json` as ground truth. Reviewers must cite
-`file:line`, score each dimension **0–100**, and mark severity ✅ / ⚠️ / ❌
-(per `docs/REVIEW_RUBRICS.md`). Write findings to `reviews/<slug>/<dimension>.md`.
+`file:line`, score each dimension **0–100**, and mark severity ✅ / ⚠️ / ❌ (the
+legend and scale `docs/REVIEW_RUBRICS.md` defines — that file is stamped LEGACY;
+the legend binds, its old template does not). Write the review to
+`sites/<slug>/reviews/REVIEW.md`.
 
 Review dimensions (run all; you may batch related ones per agent):
 
@@ -360,7 +362,7 @@ Review dimensions (run all; you may batch related ones per agent):
 Then: **apply every ❌ and reasonable ⚠️**, and re-run the relevant reviewers.
 **Loop** until a full round produces **no ❌, no spelling/grammar errors, and no
 dimension below 90** (per the rubric exit bar). Summarize the final state and the
-fixes applied in `BUILD_LOG.md` and a `reviews/<slug>/FINAL-REVIEW.md`.
+fixes applied in `BUILD_LOG.md` and a `sites/<slug>/reviews/REVIEW-FINAL.md`.
 
 ## Done when
 

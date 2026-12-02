@@ -3,7 +3,7 @@
  * tools/fix-license-facts.mjs
  *
  * One-shot corrective sweep. PR #60 ("Correct the license facts the 50 sites
- * publish") fixed `shared/content.json` and a handful of sites, but 45 of the 50
+ * publish") fixed `shared/content.json` and a handful of sites, but 45 of them
  * still published **BSD-3-Clause** — 973 text occurrences and 336 wrong hrefs,
  * live on GitHub Pages. BSD-3-Clause is true of no Phlix repository.
  *

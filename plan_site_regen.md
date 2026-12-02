@@ -1,4 +1,11 @@
-# Site regeneration program — rebuild all 50 brand-kit sites against the experience schema
+# Site regeneration program — rebuild every brand-kit site against the experience schema
+
+> ⚠ **ERA STAMP (2026-12):** the counts below are the 2026-07 starting state of
+> this program, not live denominators. The corpus is now **79 brand kits**
+> (`brand-kits/expected-kits.json`) plus 59 authored-but-not-deployed backlog
+> directories under `sites/` — see the README "Brand source of truth" section.
+> Review output lives flat under `sites/<slug>/reviews/`; the old root-level
+> review tree was deleted.
 
 **Status:** Phase 0 not started. **Owner:** orchestrator agent (delegates; does not author sites itself).
 **Created:** 2026-07-24.
@@ -7,8 +14,8 @@
 
 ## 1. Why this program exists
 
-On **2026-07-04** (`f689f5b`) all 50 sites under `sites/<slug>/` were authored. On
-**2026-07-13** (`eb95be3`) all 50 `brand-kits/*.js` files gained 21 new
+On **2026-07-04** (`f689f5b`) every site then under `sites/<slug>/` was authored. On
+**2026-07-13** (`eb95be3`) every `brand-kits/*.js` file then existing gained 21 new
 _experience_ fields — `site_architecture`, `homepage_narrative`, `page_blueprints`,
 `feature_casting`, `copy_overlay`, `copy_treatments`, `faq_experience`,
 `persona_vignettes`, `hero_experience`, `navigation_model`, `scroll_experience`,
@@ -60,7 +67,7 @@ The copyright-header commit `77afc8e` injected a bare ` * @copyright …` line
 outside any comment block. Only two were visible (prettier reports one syntax
 error per file and stops); a comment-mask scan of all 608 files under `sites/`
 found the line had landed outside a comment in **113 of the 150 CSS files** —
-i.e. **every one of the 50 sites was silently dropping stylesheet rules in
+i.e. **every one of the then-live sites was silently dropping stylesheet rules in
 production**. All 113 fixed; `postcss.parse` now clean across all 608 files.
 The 50 `.js` files from the same commit were fine.
 
@@ -273,7 +280,7 @@ owner — **not** something to normalise automatically, and adding a LICENSE fil
 > and why.
 
 It blocked Phase 1 because the regen prompt requires every fact to trace to
-`content.json`; as written, all 50 regenerated sites would have republished this
+`content.json`; as written, every regenerated site would have republished this
 claim.
 
 </details>
@@ -328,7 +335,7 @@ commands instead of improvised scripts. `review_site_prompt.md` and
 **The single most transferable finding:** a kit's own
 `accessibility.minimum_contrast` prose **can be wrong**. `abstract-canvas` claimed
 5.8:1 where the accent measures 4.73:1 on its background and 4.35:1 on cards —
-i.e. failing AA for small text while asserting it passed. If the other 49 kits'
+i.e. failing AA for small text while asserting it passed. If every other kit's
 numbers were written the same way, none can be trusted; §19.1 now requires
 measurement.
 
@@ -371,9 +378,9 @@ Per kit, the cycle is:
 | Role            | Does                                                                                                         | Writes                                       |
 | --------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
 | **A. Author**   | Runs `regen_site_prompt.md` for one slug                                                                     | `sites/<slug>/**`, `BUILD_LOG.md`, `SITE.md` |
-| **B. Reviewer** | Fresh agent, has not seen A's reasoning; all 13 dimensions of `docs/REVIEW_RUBRICS.md` + experience fidelity | `reviews/<slug>/<dimension>.md`              |
+| **B. Reviewer** | Fresh agent, has not seen A's reasoning; all 13 dimensions of `docs/REVIEW_RUBRICS.md` + experience fidelity | `sites/<slug>/reviews/REVIEW.md`              |
 | **C. Fixer**    | Applies every ❌ and reasonable ⚠️                                                                           | `sites/<slug>/**`                            |
-| **D. Verifier** | Runs the gates, pastes **actual** output                                                                     | `reviews/<slug>/FINAL-REVIEW.md`             |
+| **D. Verifier** | Runs the gates, pastes **actual** output                                                                     | `sites/<slug>/reviews/REVIEW-FINAL.md`             |
 
 Loop B→C until a full round yields no ❌ and no dimension below 90.
 
@@ -456,4 +463,4 @@ which is the authoring agent's job. Phase 1 exists specifically to price this
 before committing to the remaining 49. If the pilot comes in expensive, valid
 options are: fewer review dimensions per round, a cheaper model for the mechanical
 dimensions (spelling, meta, sitemap) reserving the strong model for brand fidelity
-and experience fidelity, or regenerating a high-value subset instead of all 50.
+and experience fidelity, or regenerating a high-value subset instead of every kit.
