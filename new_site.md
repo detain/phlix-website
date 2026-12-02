@@ -105,7 +105,7 @@ claims. It provides these blocks — wire each into the pages as noted:
 | `clients[]`       | one `{id,name,tagline,repo,highlights[],store_url,status}` entry per item of the `clients` array, no assumed count      | clients + download                                   |
 | `ecosystem[]`     | one `{name,repo,what}` row per entry of the `ecosystem` array, no assumed count                                         | download + docs                                      |
 | `faq[]`           | one `{q,a}` pair per entry of the `faq` array, no assumed count                                                         | about                                                |
-| `footer`          | tagline + 3 `columns[]` of `{heading,links[]}`                                                                              | footer (all pages)                                   |
+| `footer`          | tagline + `columns[]` of `{heading,links[]}` — one column per entry of the `footer.columns` array, no assumed count         | footer (all pages)                                   |
 | `install`         | `primary` (the real one-liner + `line_count`), `with_https`, `from_source` (**not** an install), `requirements`, `docs_url` | home + download — **copy, never retype**; see §19.22 |
 | `meta`            | description, keywords[], og_image, twitter_card                                                                             | `<head>` of every page                               |
 
