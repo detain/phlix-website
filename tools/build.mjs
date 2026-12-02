@@ -185,6 +185,45 @@ const LANDING_CONTENT = JSON.parse(
   readFileSync(new URL('../shared/content.json', import.meta.url), 'utf8'),
 );
 
+/**
+ * Canonical Organization identity emitted on every shipped landing
+ * (S-website-16; findings phlix-website-018 + phlix-website-051).
+ *
+ * -018 measured 11 deployed front doors with zero ld+json and 61 of the 68
+ * emitted blocks omitting `url` — sitelinks/organization cards got nothing to
+ * latch onto. -051 measured the same license fact spelled four different ways
+ * across the corpus (mozilla.org ×33, github LICENSE ×20, spdx.org ×9,
+ * opensource.org ×3), fragmenting the entity signal. The cure is structural,
+ * not a copy sweep: the build is the single emitter, so every landing speaks
+ * one Organization node with the full key set and exactly one license URL.
+ *
+ * The SPDX URL is the canon (-051: "SPDX URL is the cleanest canon"); MPL-2.0
+ * is the fact shared/content.json states for the product the schema describes
+ * (Server + Hub; the clients/libraries split is prose on the license pages,
+ * not the entity node's one license URL).
+ *
+ * `logo` is the per-kit img/og.png because it is the only image every emitted
+ * kit dir is gate-confirmed to carry (the missingOg check below; img/logo.svg
+ * exists in 76 of the shipped kits and a schema logo pointing at a missing
+ * file is the dead-asset class this repo already refuses for og:image).
+ *
+ * The root gallery page is deliberately NOT stamped: -018's landings are the
+ * kit front doors, and the root tree carries no organization logo file at all
+ * (shared/assets is fonts-only), so a stamped root block would ship a dead
+ * logo URL — the exact hazard the gate refuses.
+ */
+const ORG_NAME = 'Phlix';
+const ORG_LICENSE_SPDX = 'https://spdx.org/licenses/MPL-2.0.html';
+const ORG_SAME_AS = ['https://github.com/detain', 'https://github.com/detain/phlix-server'];
+// JSON-LD license values and Organization nodes, keyed on the JSON shapes —
+// prose on a page that happens to write `"license": "..."` is not structured
+// data, so the fold is confined to ld+json blocks (and the build laws below
+// measure the same confined shape, keeping fold and law mutually exact).
+const LD_LICENSE_RE = /"license"\s*:\s*"[^"]*"/g;
+const LD_ORG_RE = /"@type"\s*:\s*"Organization"/;
+/** The one spelling everything must end up speaking, in grep shape. */
+const LD_LICENSE_CANONICAL = `"license": ${JSON.stringify(ORG_LICENSE_SPDX)}`;
+
 const kitSummaries = [];
 const errorKits = {};
 // Every kit that could not be turned into a usable object, with the reason.
@@ -219,6 +258,7 @@ for (const file of kitFiles) {
     cpSync(siteSrc, dst, { recursive: true, dereference: true, filter: keepInSite });
     fixSymlinks(dst);
     minifyCssDir(dst);
+    stampOrganizationLd(dst, slug);
   }
 
   // Per-kit data for the root 404 shim: which kits own a themed 404 page, and
@@ -353,6 +393,36 @@ if (missingOg.length) {
   );
 }
 
+// S-website-16 build laws — the -018/-051 acceptance censuses, enforced by the
+// build itself so a regression reds the artifact pipeline instead of waiting
+// for a grep someone forgot to run:
+//  (a) zero shipped landings without an Organization node;
+//  (b) the whole shipped landing corpus speaks exactly ONE JSON-LD license
+//      spelling, and it is the canonical SPDX URL (a lone-SPDX corpus with a
+//      stale second spelling elsewhere must still not pass).
+{
+  const orgless = [];
+  const spellings = new Set();
+  for (const slug of emittedSiteDirs) {
+    const html = readFileSync(join(DIST, slug, 'index.html'), 'utf8');
+    if (!LD_ORG_RE.test(html)) orgless.push(slug);
+    for (const m of html.matchAll(LD_LICENSE_RE)) spellings.add(m[0]);
+  }
+  if (orgless.length) {
+    throw new Error(
+      `build: ${orgless.length} emitted landing(s) carry no Organization JSON-LD (S-website-16):\n` +
+        orgless.map((s) => `  ✗ ${s}`).join('\n'),
+    );
+  }
+  if (spellings.size !== 1 || !spellings.has(LD_LICENSE_CANONICAL)) {
+    throw new Error(
+      `build: JSON-LD license spellings across dist/*/index.html must be exactly one ` +
+        `(canonical ${LD_LICENSE_CANONICAL}); found ${spellings.size}:\n` +
+        [...spellings].map((s) => `  ✗ ${s}`).join('\n'),
+    );
+  }
+}
+
 // State the denominator. "76 brand kit(s), 76 built site(s)" was the original
 // lie: both numbers counted only the kits that loaded, so the sentence was true
 // and useless. The first number below is the file count from the brand-kits/
@@ -409,6 +479,58 @@ function kitAccent(kit) {
   const c = kit && kit.colors;
   const hex = (v) => (typeof v === 'string' ? v : v && v.hex) || null;
   return (c && (hex(c.primary) || hex(c.secondary))) || kitColors(kit)[0] || null;
+}
+
+/**
+ * Fold + stamp the canonical Organization JSON-LD on ONE emitted landing
+ * (S-website-16). Three rules, in order:
+ *
+ *  1. Every `"license"` value inside every `application/ld+json` block is
+ *     folded onto LD_LICENSE_CANONICAL. The four spellings in the corpus are
+ *     the same fact about the same product; the entity graph should see it
+ *     once (-051).
+ *  2. A landing whose JSON-LD carries NO Organization node gets the canonical
+ *     block emitted before `</head>` — data-only script type, so the shipped
+ *     `script-src 'self'` never executes it (see the assertNoInlineExecutables
+ *     exemption; and it rides after the CSP meta, which injectCspMeta stamps
+ *     head-first).
+ *  3. A landing that already hand-carries an Organization node keeps that
+ *     node as THE org node (license folded per rule 1). The build law is one
+ *     Organization per landing — the hand-authored @graph entries (six kits
+ *     today, each already url/logo/sameAs-bearing) stay single; appending a
+ *     second block would fork the entity again, which is the disease.
+ *
+ * Fail-loud on a landing page without `</head>` (house law: a build that
+ * cannot ship the law says so, it does not ship 79/80 and exit 0).
+ */
+function stampOrganizationLd(dst, slug) {
+  const file = join(dst, 'index.html');
+  const html = readFileSync(file, 'utf8');
+  let out = html.replace(
+    /(<script\b[^>]*application\/ld\+json[^>]*>)([\s\S]*?)(<\/script>)/gi,
+    (match, open, body, close) => open + body.replace(LD_LICENSE_RE, LD_LICENSE_CANONICAL) + close,
+  );
+  if (!LD_ORG_RE.test(out)) {
+    const head = /<\/head>/i.exec(out);
+    if (!head) {
+      throw new Error(
+        `build: ${file} has no </head> to carry the canonical Organization JSON-LD ` +
+          `(S-website-16: every shipped landing must emit exactly one).`,
+      );
+    }
+    const org = {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: ORG_NAME,
+      url: `${SITE_URL}/`,
+      logo: `${SITE_URL}/${slug}/img/og.png`,
+      sameAs: ORG_SAME_AS,
+      license: ORG_LICENSE_SPDX,
+    };
+    const block = `  <script type="application/ld+json">\n${JSON.stringify(org, null, 2)}\n  </script>\n`;
+    out = out.slice(0, head.index) + block + out.slice(head.index);
+  }
+  if (out !== html) writeFileSync(file, out, 'utf8');
 }
 
 // cpSync filter: keep the deployable site, drop authoring artifacts
