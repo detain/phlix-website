@@ -195,7 +195,11 @@ const LANDING_CONTENT = JSON.parse(
  * across the corpus (mozilla.org ×33, github LICENSE ×20, spdx.org ×9,
  * opensource.org ×3), fragmenting the entity signal. The cure is structural,
  * not a copy sweep: the build is the single emitter, so every landing speaks
- * one Organization node with the full key set and exactly one license URL.
+ * one Organization node with the full key set and exactly one license URL —
+ * emitted wholesale where absent, topped off where a hand-authored node
+ * already speaks (law (c) below proves the invariant post-build; r1 review
+ * measured that none of the six hand-authored nodes was key-complete as
+ * authored, so presence-only would have shipped six partial identities).
  *
  * The SPDX URL is the canon (-051: "SPDX URL is the cleanest canon"); MPL-2.0
  * is the fact shared/content.json states for the product the schema describes
@@ -215,12 +219,20 @@ const LANDING_CONTENT = JSON.parse(
 const ORG_NAME = 'Phlix';
 const ORG_LICENSE_SPDX = 'https://spdx.org/licenses/MPL-2.0.html';
 const ORG_SAME_AS = ['https://github.com/detain', 'https://github.com/detain/phlix-server'];
+/** The site-identity URL every org node speaks, canonical shape (trailing
+ *  slash included — the injected emitter, the top-off normalizer and law (c)
+ *  all read this ONE definition so emitter and law cannot drift apart). */
+const ORG_URL_CANON = `${SITE_URL}/`;
+/** The gap-fill logo: the per-kit og.png the missingOg gate guarantees. */
+const orgLogoCanon = (slug) => `${SITE_URL}/${slug}/img/og.png`;
 // JSON-LD license values and Organization nodes, keyed on the JSON shapes —
 // prose on a page that happens to write `"license": "..."` is not structured
 // data, so the fold is confined to ld+json blocks (and the build laws below
 // measure the same confined shape, keeping fold and law mutually exact).
 const LD_LICENSE_RE = /"license"\s*:\s*"[^"]*"/g;
 const LD_ORG_RE = /"@type"\s*:\s*"Organization"/;
+/** One `application/ld+json` block, capture-grouped open/body/close. */
+const LD_BLOCK_RE = /(<script\b[^>]*application\/ld\+json[^>]*>)([\s\S]*?)(<\/script>)/gi;
 /** The one spelling everything must end up speaking, in grep shape. */
 const LD_LICENSE_CANONICAL = `"license": ${JSON.stringify(ORG_LICENSE_SPDX)}`;
 
@@ -400,13 +412,37 @@ if (missingOg.length) {
 //  (b) the whole shipped landing corpus speaks exactly ONE JSON-LD license
 //      spelling, and it is the canonical SPDX URL (a lone-SPDX corpus with a
 //      stale second spelling elsewhere must still not pass).
+//  (c) every emitted landing carries EXACTLY ONE Organization node and that
+//      node speaks all five prescribed keys with canonical values (r1 review:
+//      (a)/(b) are presence/spelling censuses and cannot see a hand-authored
+//      node missing keys — the -018 url-less disease could rot right back in
+//      through six incomplete nodes while both earlier laws stayed green.
+//      url/license/name are checked against the single constants; logo is
+//      required as an absolute URL in string or ImageObject shape (a kept
+//      hand-authored kit asset passes — the asset's existence is the og-gate
+//      family's job); sameAs must cover ORG_SAME_AS as a subset (author
+//      extras are allowed; the four partial hand-authored arrays are extended
+//      by the emitter, so a subset-shaped failure means a source key the
+//      emitter never reached — a forked node or a rewritten block).
 {
   const orgless = [];
   const spellings = new Set();
+  const incomplete = [];
   for (const slug of emittedSiteDirs) {
-    const html = readFileSync(join(DIST, slug, 'index.html'), 'utf8');
+    const file = join(DIST, slug, 'index.html');
+    const html = readFileSync(file, 'utf8');
     if (!LD_ORG_RE.test(html)) orgless.push(slug);
     for (const m of html.matchAll(LD_LICENSE_RE)) spellings.add(m[0]);
+    const orgs = [];
+    for (const block of html.matchAll(LD_BLOCK_RE)) {
+      collectOrganizationNodes(parseLdJson(block[2], file), orgs);
+    }
+    if (orgs.length !== 1) {
+      incomplete.push(`${slug}: ${orgs.length} Organization nodes (law: exactly one)`);
+      continue;
+    }
+    const problems = organizationNodeProblems(orgs[0]);
+    if (problems.length) incomplete.push(`${slug}: ${problems.join(', ')}`);
   }
   if (orgless.length) {
     throw new Error(
@@ -419,6 +455,13 @@ if (missingOg.length) {
       `build: JSON-LD license spellings across dist/*/index.html must be exactly one ` +
         `(canonical ${LD_LICENSE_CANONICAL}); found ${spellings.size}:\n` +
         [...spellings].map((s) => `  ✗ ${s}`).join('\n'),
+    );
+  }
+  if (incomplete.length) {
+    throw new Error(
+      `build: Organization key-set law (S-website-16 (c)) violated on ` +
+        `${incomplete.length} landing(s):\n` +
+        incomplete.map((v) => `  ✗ ${v}`).join('\n'),
     );
   }
 }
@@ -482,32 +525,65 @@ function kitAccent(kit) {
 }
 
 /**
- * Fold + stamp the canonical Organization JSON-LD on ONE emitted landing
- * (S-website-16). Three rules, in order:
+ * Fold, stamp and top-off the canonical Organization JSON-LD on ONE emitted
+ * landing (S-website-16; key-completeness half is the r1 review cure).
+ * Three rules, in order:
  *
  *  1. Every `"license"` value inside every `application/ld+json` block is
  *     folded onto LD_LICENSE_CANONICAL. The four spellings in the corpus are
  *     the same fact about the same product; the entity graph should see it
- *     once (-051).
+ *     once (-051). Note what the fold does NOT do: it REPLACES existing values
+ *     only — a node with no license key at all is untouched by rule 1, which
+ *     is exactly the hole r1 review measured.
  *  2. A landing whose JSON-LD carries NO Organization node gets the canonical
  *     block emitted before `</head>` — data-only script type, so the shipped
  *     `script-src 'self'` never executes it (see the assertNoInlineExecutables
  *     exemption; and it rides after the CSP meta, which injectCspMeta stamps
  *     head-first).
- *  3. A landing that already hand-carries an Organization node keeps that
- *     node as THE org node (license folded per rule 1). The build law is one
- *     Organization per landing — the hand-authored @graph entries (six kits
- *     today, each already url/logo/sameAs-bearing) stay single; appending a
- *     second block would fork the entity again, which is the disease.
+ *  3. A landing that already hand-carries an Organization node keeps THAT node
+ *     as its org node — the build law is one Organization per landing and a
+ *     second block would fork the entity again. But kept does not mean
+ *     untouched: the node is topped off IN PLACE to the prescribed key set.
+ *     Measured source truth of the six hand-authored kits (cyber-tokyo,
+ *     neon-blossom, pop-art-explosion, retro-seventies, thunder-strike,
+ *     velocity-x — the first cut of this file claimed they were "each already
+ *     url/logo/sameAs-bearing", which r1 review proved false): NONE carries
+ *     `license`; `logo` is absent on retro-seventies and thunder-strike (the
+ *     other four name real kit assets — cyber-tokyo/velocity-x logo.svg,
+ *     neon-blossom icon-192.png, pop-art-explosion an ImageObject wrapping the
+ *     kit og.png — which are KEPT: an existing brand asset is not divergence);
+ *     `sameAs` is absent on thunder-strike and partial on the other five (four
+ *     name only the org profile, neon-blossom only the server repo); `url`
+ *     diverges from site identity on all six (three kit-scoped, two the
+ *     unslashed root, thunder-strike github.com/detain — -018's url-less
+ *     disease in its mirror form). All six do carry a `name` of "Phlix".
+ *     Top-off therefore: fill `name`/`logo`/`license` only where absent
+ *     (logo canonical = orgLogoCanon, the gate-confirmed per-kit og.png —
+ *     r1:236, the same canon rule 2 emits); set `license` to the SPDX canon
+ *     wherever it is not that string; normalize `url` to ORG_URL_CANON
+ *     wherever it diverges (the corpus must speak ONE site identity — the
+ *     root URL with trailing slash, identical to what rule 2 emits, so kit
+ *     scopes and the unslashed root normalize too; r1:236 asked for the rule
+ *     stated: this is it); overwrite any `sameAs` that is not an array into
+ *     the canon and EXTEND a present array with the missing canonical entries
+ *     (an author who adds a mastodon profile keeps it — the law only requires
+ *     the canon as a subset). Hand-authored EXTRA keys (@id, contactPoint,
+ *     @context, the @graph around them) are never removed or reordered: the
+ *     block is re-emitted via JSON round-trip, which preserves author order
+ *     and content; a present-but-divergent name has no automatic cure and
+ *     law (c) reds the build instead of silently overwriting identity.
  *
  * Fail-loud on a landing page without `</head>` (house law: a build that
- * cannot ship the law says so, it does not ship 79/80 and exit 0).
+ * cannot ship the law says so, it does not ship 79/80 and exit 0), and on an
+ * unparseable ld+json block — malformed JSON in the entity graph is not a
+ * warning condition (r1: all 141 blocks in the reviewed build parse clean,
+ * so this guard is live only against regressions).
  */
 function stampOrganizationLd(dst, slug) {
   const file = join(dst, 'index.html');
   const html = readFileSync(file, 'utf8');
   let out = html.replace(
-    /(<script\b[^>]*application\/ld\+json[^>]*>)([\s\S]*?)(<\/script>)/gi,
+    LD_BLOCK_RE,
     (match, open, body, close) => open + body.replace(LD_LICENSE_RE, LD_LICENSE_CANONICAL) + close,
   );
   if (!LD_ORG_RE.test(out)) {
@@ -522,15 +598,127 @@ function stampOrganizationLd(dst, slug) {
       '@context': 'https://schema.org',
       '@type': 'Organization',
       name: ORG_NAME,
-      url: `${SITE_URL}/`,
-      logo: `${SITE_URL}/${slug}/img/og.png`,
+      url: ORG_URL_CANON,
+      logo: orgLogoCanon(slug),
       sameAs: ORG_SAME_AS,
       license: ORG_LICENSE_SPDX,
     };
     const block = `  <script type="application/ld+json">\n${JSON.stringify(org, null, 2)}\n  </script>\n`;
     out = out.slice(0, head.index) + block + out.slice(head.index);
+  } else {
+    out = out.replace(LD_BLOCK_RE, (match, open, body, close) => {
+      const data = parseLdJson(body, file);
+      const orgs = collectOrganizationNodes(data);
+      if (!orgs.length) return match;
+      let touched = false;
+      for (const org of orgs) touched = topOffOrganizationNode(org, slug) || touched;
+      return touched ? open + JSON.stringify(data, null, 2) + close : match;
+    });
   }
   if (out !== html) writeFileSync(file, out, 'utf8');
+}
+
+/** Parse one ld+json body, failing the build on malformed JSON (named file). */
+function parseLdJson(body, file) {
+  try {
+    return JSON.parse(body);
+  } catch (e) {
+    throw new Error(
+      `build: malformed JSON inside an application/ld+json block of ${file}: ${e.message}`,
+      { cause: e },
+    );
+  }
+}
+
+/**
+ * Every Organization node in a parsed JSON-LD document, at any nesting —
+ * top-level, inside @graph, inside a foreign array — matching schema.org's
+ * legal `@type` forms (the exact string, or an array containing it). Read
+ * recursively so a hand-authored nesting shape (e.g. subjectOf) is never a
+ * hole through which a second incomplete org node could hide.
+ */
+function collectOrganizationNodes(node, acc = []) {
+  if (Array.isArray(node)) {
+    for (const item of node) collectOrganizationNodes(item, acc);
+  } else if (node && typeof node === 'object') {
+    const type = node['@type'];
+    if (type === 'Organization' || (Array.isArray(type) && type.includes('Organization'))) {
+      acc.push(node);
+    }
+    for (const key of Object.keys(node)) {
+      if (key !== '@type') collectOrganizationNodes(node[key], acc);
+    }
+  }
+  return acc;
+}
+
+/** Does a present sameAs already cover every canonical profile URL? */
+function sameAsCovering(sameAs) {
+  return Array.isArray(sameAs) && ORG_SAME_AS.every((url) => sameAs.includes(url));
+}
+
+/**
+ * Top one existing Organization node off to the prescribed key set, in place
+ * (mutation, not replacement — hand-authored extras survive). Returns whether
+ * anything changed so untouched blocks keep their exact original bytes.
+ * Key policies are documented at stampOrganizationLd rule 3; they mirror
+ * organizationNodeProblems() (law (c)) exactly — emitter and law one census.
+ */
+function topOffOrganizationNode(org, slug) {
+  let touched = false;
+  const fill = (key, value) => {
+    if (org[key] == null) {
+      org[key] = value;
+      touched = true;
+    }
+  };
+  fill('name', ORG_NAME);
+  fill('logo', orgLogoCanon(slug));
+  fill('url', ORG_URL_CANON);
+  if (typeof org.license !== 'string' || org.license !== ORG_LICENSE_SPDX) {
+    org.license = ORG_LICENSE_SPDX;
+    touched = true;
+  }
+  if (org.url !== ORG_URL_CANON) {
+    org.url = ORG_URL_CANON;
+    touched = true;
+  }
+  if (org.sameAs == null) {
+    org.sameAs = [...ORG_SAME_AS];
+    touched = true;
+  } else if (!sameAsCovering(org.sameAs)) {
+    org.sameAs = Array.isArray(org.sameAs)
+      ? [...org.sameAs, ...ORG_SAME_AS.filter((url) => !org.sameAs.includes(url))]
+      : [...ORG_SAME_AS];
+    touched = true;
+  }
+  return touched;
+}
+
+/**
+ * Law (c)'s census of one post-build Organization node: the five prescribed
+ * keys and their canonical values, as `missing:*` / `divergent:*` labels
+ * (empty array = complete). The emitter and this checker are the two readers
+ * of one law — change one, the other convicts in the next build.
+ */
+function organizationNodeProblems(org) {
+  const problems = [];
+  if (org.name == null) problems.push('missing:name');
+  else if (org.name !== ORG_NAME) problems.push(`divergent:name(${JSON.stringify(org.name)})`);
+  if (org.url == null) problems.push('missing:url');
+  else if (org.url !== ORG_URL_CANON) problems.push(`divergent:url(${JSON.stringify(org.url)})`);
+  const logoUrl =
+    typeof org.logo === 'string' ? org.logo : org.logo && typeof org.logo.url === 'string' ? org.logo.url : null;
+  if (org.logo == null) problems.push('missing:logo');
+  else if (!/^https?:\/\//.test(logoUrl ?? ''))
+    problems.push(`divergent:logo(${JSON.stringify(org.logo)})`);
+  if (org.sameAs == null) problems.push('missing:sameAs');
+  else if (!sameAsCovering(org.sameAs))
+    problems.push(`divergent:sameAs(${JSON.stringify(org.sameAs)})`);
+  if (org.license == null) problems.push('missing:license');
+  else if (org.license !== ORG_LICENSE_SPDX)
+    problems.push(`divergent:license(${JSON.stringify(org.license)})`);
+  return problems;
 }
 
 // cpSync filter: keep the deployable site, drop authoring artifacts
