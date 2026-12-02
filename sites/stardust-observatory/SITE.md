@@ -176,10 +176,12 @@ reveal in place rather than stranding them.
   shows its own `reward_copy`, "Precision words bring precision sight." (the
   listener stands down inside any field, never calls `preventDefault`, Esc exits);
   scrolling past the footer reveals a whisper.
-- **The mobile nav is CSS-only** — `navigation_model.fallback` calls the topbar
-  the standard accessible nav, so the ≤900px disclosure is a real focusable
-  checkbox plus `:checked ~ .nav-menu`, not a JS class. Script adds only
-  click-outside and Esc-to-close.
+- **The mobile nav is a disclosure button** — `navigation_model.fallback` calls
+  the topbar the standard accessible nav, so the ≤900px hamburger is a real
+  focusable `<button>` carrying the accessible name: it toggles `aria-expanded`
+  on itself and an `.is-open` class on the menu (the CSS-only checkbox hack was
+  retired in the estate-wide disclosure-button port). JS performs the toggle and
+  adds click-outside and Esc-to-close.
 - **Seasonal (`live-js`)** — a date-gate flips the variant's token overrides, swaps
   in the motif SVG and un-hides the banner during an `active_range`. Out of range,
   nothing renders.

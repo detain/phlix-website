@@ -132,6 +132,29 @@
         color: var(--color-primary);
       }
 
+      /* Skip link: off-screen until focused (mirrors css/base.css). */
+      .skip-link {
+        position: absolute;
+        top: -100%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--color-primary);
+        color: var(--color-text);
+        padding: var(--space-4) var(--space-6);
+        text-decoration: none;
+        z-index: 9999;
+        font-family: var(--font-ui);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .skip-link:focus {
+        top: 0;
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+
       .container {
         max-width: 600px;
         margin: 0 auto;
