@@ -55,6 +55,8 @@ sites/<slug>/
 ├── docs.html               Docs (link-out + summary)
 ├── hub.html                Phlix Hub
 ├── about.html              About + FAQ
+├── 404.html                Error page (§2A — the required ninth page;
+│                           tools/selfcheck.mjs fails a kit without it)
 ├── css/
 │   ├── base.css            reset, tokens (:root CSS variables), element defaults
 │   ├── theme.css           typography, layout containers, page structure
@@ -98,14 +100,20 @@ claims. It provides these blocks — wire each into the pages as noted:
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | `site`            | name, url, repo_org, locales, `social.{github,docs}`                                                                        | shell, footer, meta                                  |
 | `hero`            | eyebrow, headline, subheadline, `primary_cta`, `secondary_cta`                                                              | home hero                                            |
-| `pitch_bullets[]` | 7 one-line value props                                                                                                      | home "Why Phlix?"                                    |
-| `features[]`      | 8 × `{id,title,body,icon}`                                                                                                  | home overview + features page                        |
-| `clients[]`       | 5 × `{id,name,tagline,repo,highlights[],store_url,status}`                                                                  | clients + download                                   |
-| `ecosystem[]`     | 5 × `{name,repo,what}`                                                                                                      | download + docs                                      |
-| `faq[]`           | 6 × `{q,a}`                                                                                                                 | about                                                |
+| `pitch_bullets[]` | one-line value props — every entry of the `pitch_bullets` array, no assumed count                                        | home "Why Phlix?"                                    |
+| `features[]`      | one `{id,title,body,icon}` card per entry of the `features` array, no assumed count                                     | home overview + features page                        |
+| `clients[]`       | one `{id,name,tagline,repo,highlights[],store_url,status}` entry per item of the `clients` array, no assumed count      | clients + download                                   |
+| `ecosystem[]`     | one `{name,repo,what}` row per entry of the `ecosystem` array, no assumed count                                         | download + docs                                      |
+| `faq[]`           | one `{q,a}` pair per entry of the `faq` array, no assumed count                                                         | about                                                |
 | `footer`          | tagline + 3 `columns[]` of `{heading,links[]}`                                                                              | footer (all pages)                                   |
 | `install`         | `primary` (the real one-liner + `line_count`), `with_https`, `from_source` (**not** an install), `requirements`, `docs_url` | home + download — **copy, never retype**; see §19.22 |
 | `meta`            | description, keywords[], og_image, twitter_card                                                                             | `<head>` of every page                               |
+
+Enumerate each array at build time — `shared/content.json` is the count SSOT, and
+the deliberate absence of numbers in the table above is the point: a hardcoded
+count goes stale the day a fact is added (the `clients`, `ecosystem` and `faq`
+rows previously claimed 5×/5×/6×; the registry carried 7/9/8 when this was
+re-checked).
 
 You **may** restyle, reorder visually, and add brand-flavored **micro-copy**
 (section eyebrows, button labels, empty/aside lines, alt text) drawn from the
@@ -579,14 +587,17 @@ npm run build                                 # static dist/ (copies site folder
 npm run lint                                  # html + css + js lint (zero warnings)
 npm run linkcheck                             # broken-link sweep
 npm run a11y                                  # pa11y-ci accessibility
-npm test                                      # lint + linkcheck + meta
+npm test                                      # test:unit + lint + linkcheck + meta
 ```
 
 A site is build-valid when its folder contains an `index.html`; the build copies
-it to `dist/<slug>/` and minifies its CSS. **Tooling note:** the current
-`tools/build.mjs` and `tools/dev-server.mjs` scan the legacy `variants/`
-directory — when you adopt `sites/`, point those scanners at `sites/` (or build
-the folder list from `brand-kits/`). Lint must be **zero-warning** (ESLint flat
+it to `dist/<slug>/` and minifies its CSS. **Tooling note:** `tools/build.mjs`
+discovers one site per brand kit in `brand-kits/*.js` (asserted against the pin
+in `brand-kits/expected-kits.json`) and publishes its `sites/<slug>/` folder;
+`tools/dev-server.mjs` serves every `sites/<slug>/` folder that contains an
+`index.html`. Nothing scans `variants/` any more — that directory was removed on
+2026-06-30 and `tools/render.mjs` is legacy (see the header comment in
+`tools/dev-server.mjs`). Lint must be **zero-warning** (ESLint flat
 config; prefix deliberately-unused params with `_`). Do not mix stylelint majors.
 
 ---
@@ -661,8 +672,11 @@ grep -n "^ \* @" sites/<slug>/css/*.css     # must be empty
 Zero external font requests: no `fonts.googleapis.com`, no `fonts.gstatic.com`,
 no CDN — the CSP forbids it and the request simply fails. Every `@font-face`
 `src` must point at a WOFF2 that exists in the repo. The shared pool is
-`shared/assets/fonts/` (referenced as `../../assets/fonts/…` from a site's CSS)
-and `shared/data/font-sources.json` lists the 70 vendored OFL-1.1 families.
+`shared/assets/fonts/` (referenced as `../../assets/fonts/…` from a site's CSS);
+the vendored OFL-1.1 families are exactly those listed under the `families` key
+of `shared/data/font-sources.json` (maintained by `tools/vendor-fonts.mjs`).
+That registry is the count SSOT — check the key for what exists today; an
+earlier revision of this line hardcoded "70" and rotted on the next addition.
 
 If your kit names a family that is not in the pool, **escalate — do not
 substitute silently and do not add a CDN link.** Adding to the pool is a shared
