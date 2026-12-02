@@ -27,22 +27,77 @@ import { SITE_URL, buildSitemap, robotsTxt, sitemapUrls } from './gen-sitemap.mj
 import { CSP_META_TAG } from './csp.mjs';
 
 /**
- * Simple CSS minifier - removes comments, collapses whitespace, optimizes.
+ * CSS minifier - removes comments, collapses whitespace, optimizes - but is
+ * STRING-AWARE (finding phlix-website-006).
+ *
+ * The original ran its whitespace rules across the WHOLE stylesheet, quoted
+ * content included: `content: 'Cogsworth: '` minified down to
+ * `content:'Cogsworth:'`, silently deleting a visible trailing space from
+ * user-facing mascot labels (copper-steampunk components.css:748,
+ * pixel-dungeon components.css:715, among others). A CSS string's bytes are
+ * *content*, not formatting, and must survive the minifier byte-exact; the
+ * same hazard covers quoted data URIs whose internal commas, colons and runs
+ * of spaces are payload (SVG viewBox/path data).
+ *
+ * One scan splits the input into three kinds of segment:
+ *   * comments (slash-star through star-slash) are dropped IN THE SCAN, not
+ *     as a raw regex pre-pass: pre-passing comment removal would eat the
+ *     slash-star inside a quoted data URI, while pre-passing string capture
+ *     would let a prose apostrophe in a comment ("don't") open a fake string
+ *     - so comment removal and string capture must interleave
+ *     left-to-right in a single pass;
+ *   * quoted strings (single or double, backslash-escape aware, ended by a
+ *     raw newline when unterminated so one malformed quote cannot swallow
+ *     the rest of the file) are captured verbatim;
+ *   * everything else is squeezed with the original rules, unchanged.
  */
 function minifyCss(css) {
-  return (
-    css
-      // Remove CSS comments (/* ... */)
-      .replace(/\/\*[\s\S]*?\*\//g, '')
+  const segments = []; // code as plain strings; protected content as { str }
+  let code = '';
+  let i = 0;
+  while (i < css.length) {
+    const ch = css[i];
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      i = end === -1 ? css.length : end + 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      let j = i + 1;
+      while (j < css.length) {
+        if (css[j] === '\\') {
+          j += 2;
+          continue;
+        }
+        if (css[j] === ch || css[j] === '\n') break;
+        j += 1;
+      }
+      if (code) {
+        segments.push(code);
+        code = '';
+      }
+      segments.push({ str: css.slice(i, Math.min(j + 1, css.length)) });
+      i = j + 1;
+      continue;
+    }
+    code += ch;
+    i += 1;
+  }
+  if (code) segments.push(code);
+
+  const squeeze = (s) =>
+    s
       // Remove newlines and multiple spaces
       .replace(/\s+/g, ' ')
       // Remove space around { } : ; , >
       .replace(/\s*([{}:;,>])\s*/g, '$1')
       // Remove trailing semicolon before }
-      .replace(/;}/g, '}')
-      // Remove leading/trailing whitespace
-      .trim()
-  );
+      .replace(/;}/g, '}');
+  return segments
+    .map((seg) => (typeof seg === 'string' ? squeeze(seg) : seg.str))
+    .join('')
+    // Remove leading/trailing whitespace
+    .trim();
 }
 
 const ROOT = process.cwd();
