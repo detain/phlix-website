@@ -21,7 +21,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SITE_URL, buildSitemap, robotsTxt, sitemapUrls } from './gen-sitemap.mjs';
 import { CSP_META_TAG } from './csp.mjs';
@@ -345,6 +345,14 @@ const cspPages = injectCspMeta(DIST);
 // dead code the CSP refuses to run. The build enforces the cure's invariant.
 const inlineScan = assertNoInlineExecutables(DIST);
 
+// Font-url gate (finding phlix-website-003): every relative url() in a shipped
+// stylesheet must resolve to a file that is actually inside dist/. The audit's
+// 404s were refs written against the SOURCE tree layout (`../../shared/assets/…`,
+// `../fonts/…`) — those bytes exist in the checkout so an authoring-time check
+// waves them through, but the deploy root never ships them and the browser 404s.
+// Only dist-relative validation catches that class, so it lives here.
+const fontUrlScan = assertFontUrlsResolve(DIST);
+
 // Sitemap of every built site's canonical URLs + robots.txt that references it.
 // ROOT is passed explicitly: this script's root is `process.cwd()` so it can be
 // aimed at a fixture, while gen-sitemap.mjs defaults to a root derived from its
@@ -476,7 +484,9 @@ console.log(
     `+ index + 404 shim (${themed404Count} themed) + sitemap (${urls.length} URLs) ` +
     `+ CSP meta on ${cspPages} HTML page(s) ` +
     `+ script-src 'self' scan: ${inlineScan.scanned} page(s), 0 inline executables ` +
-    `(${inlineScan.exempt} data-only script blocks exempt) → ${DIST}`,
+    `(${inlineScan.exempt} data-only script blocks exempt) ` +
+    `+ font-url gate: ${fontUrlScan.checked} relative url(s) across ${fontUrlScan.files} dist CSS file(s) all resolve ` +
+    `→ ${DIST}`,
 );
 for (const k of kitSummaries) {
   console.log(`  ${k.built ? '✓' : '·'} ${k.slug}${k.built ? '' : ' (no site yet)'}`);
@@ -1039,4 +1049,68 @@ function assertNoInlineExecutables(dir) {
     );
   }
   return { scanned: files.length, exempt };
+}
+
+// Font-url gate (finding phlix-website-003). Scans every CSS file that landed
+// in dist/ and requires each RELATIVE url() reference to resolve to a real
+// file within dist/. Skips, by design:
+//   * absolute/protocol-relative refs (http:, https:, //) — external assets
+//     are a CSP question (see tools/selfcheck.mjs for the authoring-time ban
+//     on remote FONT hosts), not a dist-existence question;
+//   * data: URIs and any ref containing a fragment (# or %23 — inlining SVG
+//     markers reference url(#id) at runtime; the literal url(%23noise) form
+//     survives minification inside a data: payload);
+//   * query strings (stripped before the existence check).
+function assertFontUrlsResolve(dir) {
+  const files = [];
+  const walk = (d) => {
+    for (const entry of readdirSync(d, { withFileTypes: true })) {
+      const fullPath = join(d, entry.name);
+      if (entry.isDirectory()) walk(fullPath);
+      else if (entry.isFile() && entry.name.endsWith('.css')) files.push(fullPath);
+    }
+  };
+  walk(dir);
+  const dead = [];
+  let checked = 0;
+  for (const file of files) {
+    const css = readFileSync(file, 'utf8');
+    const rel = file.slice(dir.length + 1);
+    for (const m of css.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/g)) {
+      const ref = m[2].trim();
+      if (!ref) continue;
+      if (/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(ref)) continue; // absolute / protocol-relative
+      if (/^data:/i.test(ref)) continue;
+      // In-document fragment references, literal or percent-encoded: SVG filter
+      // ids (url(#n)) and the %23 form that survives minification inside data:
+      // payloads can never be files.
+      if (ref.includes('#') || /^%23/i.test(ref)) continue;
+      const clean = ref.split('?')[0];
+      if (!clean) continue;
+      checked++;
+      const target = resolve(dirname(file), clean);
+      // Must land inside dist/ AND exist. A ref that escapes the deploy root
+      // can never be served from it (site CSS lives at dist/<slug>/css/, so
+      // the shipped pool is reachable at ../../assets/… from there).
+      const inside = target === dir || target.startsWith(dir + sep);
+      if (!inside || !existsSync(target)) {
+        dead.push(`${rel}: url(${ref}) → ${inside ? 'missing file' : 'escapes dist/'}`);
+      }
+    }
+  }
+  if (dead.length) {
+    throw new Error(
+      [
+        `build: ${dead.length} relative url() reference(s) in dist/ do not resolve —`,
+        `they would 404 at runtime (finding phlix-website-003). Font refs must use the`,
+        `shipped pool scheme ../../assets/fonts/<family>-<weight>-latin.woff2`,
+        `(see tools/vendor-fonts.mjs):`,
+        ...dead.slice(0, 20).map((d) => `  ✗ ${d}`),
+        dead.length > 20 ? `  … and ${dead.length - 20} more` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    );
+  }
+  return { files: files.length, checked };
 }

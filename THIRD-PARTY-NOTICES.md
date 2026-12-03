@@ -5,7 +5,7 @@ material in the tree that is **not** ours and is redistributed under its own ter
 
 ## Fonts
 
-190 WOFF2 files across 71 families are vendored under
+205 WOFF2 files across 80 families are vendored under
 `shared/assets/fonts/` and published at `/assets/fonts/` by `tools/build.mjs`.
 All are under the **SIL Open Font License 1.1**, whose text is bundled beside them
 at [shared/assets/fonts/OFL.txt](shared/assets/fonts/OFL.txt).
@@ -27,6 +27,7 @@ Regenerate with `node tools/gen-font-notices.mjs`.
 | Barlow Semi Condensed | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/barlowsemicondensed/OFL.txt) | Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) |
 | Bebas Neue | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/OFL.txt) | Copyright © 2010 by Dharma Type. |
 | Black Han Sans | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/blackhansans/OFL.txt) | Copyright 2015 The Black Han Sans Project Authors (https://github.com/zesstype/Black-Han-Sans) |
+| Black Ops One | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/blackopsone/OFL.txt) | Copyright 2022 The Black-Ops Project Authors (https://github.com/googlefonts/googlefonts-project-template) |
 | Boogaloo | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/boogaloo/OFL.txt) | Copyright (c) 2011, John Vargas Beltr�n� (www.johnvargasbeltran.com\|john.vargasbeltran@gmail.com), with Reserved Font Name Boogaloo. |
 | Cinzel | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/OFL.txt) | Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel) |
 | Cinzel Decorative | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/cinzeldecorative/OFL.txt) | Copyright (c) 2012 Natanael Gama (info@ndiscovered.com), with Reserved Font Name 'Cinzel' |
@@ -71,6 +72,8 @@ Regenerate with `node tools/gen-font-notices.mjs`.
 | Orbitron | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/orbitron/OFL.txt) | Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name: "Orbitron" |
 | Oswald | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/OFL.txt) | Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont) |
 | Pacifico | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/OFL.txt) | Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico) |
+| Patrick Hand | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/patrickhand/OFL.txt) | Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at) |
+| Permanent Marker | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/permanentmarker/OFL.txt) | **notice not retrieved — see the licence URL** |
 | Playfair Display | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt) | Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display" |
 | Poiret One | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/poiretone/OFL.txt) | Copyright 2011 The Poiret One Project Authors (https://github.com/alexeiva/poiretone) |
 | Press Start 2P | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/pressstart2p/OFL.txt) | Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P". |
@@ -78,6 +81,9 @@ Regenerate with `node tools/gen-font-notices.mjs`.
 | Rajdhani | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/rajdhani/OFL.txt) | Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com). |
 | Raleway | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/raleway/OFL.txt) | Copyright 2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name "Raleway". |
 | Rampart One | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/rampartone/OFL.txt) | Copyright 2020 The Rampart Project Authors (https://github.com/fontworks-fonts/Rampart) |
+| Roboto | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/OFL.txt) | Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic) |
+| Roboto Condensed | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/robotocondensed/OFL.txt) | Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic) |
+| Russo One | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/russoone/OFL.txt) | Copyright (c) 2011-2012, Jovanny Lemonad (jovanny.ru), with Reserved Font Name "Russo" |
 | Share Tech Mono | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/sharetechmono/OFL.txt) | Copyright (c) 2012, Carrois Type Design, Ralph du Carrois (post@carrois.com www.carrois.com), with Reserved Font Name 'Share' |
 | Silkscreen | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/silkscreen/OFL.txt) | Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen) |
 | Source Code Pro | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/sourcecodepro/OFL.txt) | Copyright 2010, 2012 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe Systems Incorporated in the United States and/or other countries. |
@@ -85,6 +91,9 @@ Regenerate with `node tools/gen-font-notices.mjs`.
 | Source Serif 4 | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/OFL.txt) | Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif) |
 | Space Grotesk | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/OFL.txt) | Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk) |
 | Space Mono | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/OFL.txt) | Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono) |
+| Special Elite | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/specialelite/OFL.txt) | **notice not retrieved — see the licence URL** |
 | Syne | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/syne/OFL.txt) | Copyright 2017 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface) |
+| Teko | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/teko/OFL.txt) | Copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko) |
 | Uncial Antiqua | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/uncialantiqua/OFL.txt) | Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Uncial Antiqua" |
+| VT323 | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/OFL.txt) | Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com) |
 | Zilla Slab | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/zillaslab/OFL.txt) | Copyright 2017, The Mozilla Foundation |

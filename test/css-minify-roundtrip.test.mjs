@@ -98,6 +98,12 @@ function makeRoot(sites) {
   tempRoots.push(dir);
   mkdirSync(join(dir, 'brand-kits'), { recursive: true });
   mkdirSync(join(dir, 'sites'), { recursive: true });
+  // The build's font-url gate (phlix-website-003) validates every relative
+  // url() in emitted CSS against the shipped pool, so a fixture that copies
+  // REAL sites must also carry the real shared/ tree the build copies into
+  // dist/assets/. Without it the gate would convict the fixture, not the
+  // minifier this law is about.
+  cpSync(join(ROOT, 'shared'), join(dir, 'shared'), { recursive: true, dereference: true });
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ type: 'module' }, null, 2), 'utf8');
   writeFileSync(join(dir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8'), 'utf8');
   writeFileSync(
