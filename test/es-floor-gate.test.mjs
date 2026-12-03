@@ -4,8 +4,9 @@
 // classic deferred main.js of 14 kits, which parse-dies on pre-2020 engines;
 // eslint's ecmaVersion:'latest' accepted it and nothing else checked. The gate
 // asserts the whole shipped JS corpus parses at ES2019, warn-then-block while
-// S-website-20/33 clear the measured 35-file debt list (probe 2026-12-03 @
-// c99b4d6c), hard-blocking any file OUTSIDE that baseline.
+// S-website-20/33 clear the measured debt list (35 files probed 2026-12-03 @
+// c99b4d6c; 27 rows remain — S-website-29 deleted 8 when it pruned those files
+// as unreferenced), hard-blocking any file OUTSIDE that baseline.
 //
 // Mirror law: deploy-gate.test.mjs pins set-equality between lint.yml and
 // pages.yml's gates commands — this file additionally pins that the new leg is
@@ -46,10 +47,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // (stale) and in the gate (stale) — the list cannot quietly drift either way.
 const BASELINE_FILES = [
   'sites/android-dreams/js/main.js',
-  'sites/apex-predator/js/captured.js',
-  'sites/apex-predator/js/track.js',
-  'sites/bio-engineering/js/animations.js',
-  'sites/bio-engineering/js/particles.js',
   'sites/bioluminescent-reef/js/main.js',
   'sites/cavern-depths/js/main.js',
   'sites/chrome-velocity/js/main.js',
@@ -73,13 +70,9 @@ const BASELINE_FILES = [
   'sites/ricochet/js/main.js',
   'sites/session-studio/js/main.js',
   'sites/speedrun-timer/js/main.js',
-  'sites/stellar-command/js/effects.js',
   'sites/synthwave-sunset/js/main.js',
   'sites/terraform/js/main.js',
   'sites/time-machine/js/main.js',
-  'sites/void-walker/js/glitch.js',
-  'sites/void-walker/js/particles.js',
-  'sites/void-walker/js/portal.js',
 ].sort();
 
 // phlix-website-008 names exactly these fourteen kits (their main.js files).
@@ -105,7 +98,7 @@ const NAMED_008 = BASELINE_FILES.filter(
 );
 
 /** es-check 9.9.1 report shape, exactly as the 2026-12-03 probe captured it. */
-function escheckReport(files, checked = 175) {
+function escheckReport(files, checked = 152) {
   const lines = [`info: ES-Check: checking ${checked} files...`];
   if (files.length > 0) {
     lines.push(`error: ES-Check: there were ${files.length} ES version matching errors.`);
@@ -126,9 +119,9 @@ function escheckReport(files, checked = 175) {
 }
 
 describe('baseline integrity (the scoreboard)', () => {
-  it('carries exactly the 35 files the 2026-12-03 es2019 probe measured', () => {
+  it('carries exactly the 27 files left of the 35 the 2026-12-03 es2019 probe measured', () => {
     assert.deepEqual([...BASELINE_PENDING_FIXES.keys()].sort(), BASELINE_FILES);
-    assert.equal(BASELINE_FILES.length, 35);
+    assert.equal(BASELINE_FILES.length, 27);
   });
 
   it('names every finding-008 kit among the fourteen, classed 008', () => {
@@ -154,7 +147,10 @@ describe('baseline integrity (the scoreboard)', () => {
   it('target, patterns and corpus floor are the measured ones', () => {
     assert.equal(ES_TARGET, 'es2019');
     assert.deepEqual(CHECK_PATTERNS, ['sites/*/js/*.js', 'shared/assets/js/*.js']);
-    assert.ok(MIN_CHECKED_FILES >= 175, 'floor may only be raised from the 2026-12-03 measurement, never lowered');
+    assert.ok(
+      MIN_CHECKED_FILES >= 152,
+      'floor may only be raised from the measured corpus (175 at the 2026-12-03 probe; 152 re-anchored by S-website-29 after pruning 23 unreferenced JS files), never lowered',
+    );
   });
 });
 
@@ -174,7 +170,7 @@ describe('decide() — warn-then-block semantics', () => {
   it('PASSES fully green only when nothing fails AND the baseline has been emptied', () => {
     // exit 0, zero failures, baseline FULL → every row is stale: warn-only debt
     // cannot persist silently once the floor would be fully enforceable.
-    const full = decide({ exitCode: 0, output: escheckReport([], 175) });
+    const full = decide({ exitCode: 0, output: escheckReport([], 152) });
     assert.equal(full.code, EXIT_VIOLATION);
     assert.deepEqual(full.stale, BASELINE_FILES);
 
@@ -187,7 +183,7 @@ describe('decide() — warn-then-block semantics', () => {
     } finally {
       for (const [k, v] of snapshot) BASELINE_PENDING_FIXES.set(k, v);
     }
-    assert.equal(BASELINE_PENDING_FIXES.size, 35, 'fixture must restore the baseline exactly');
+    assert.equal(BASELINE_PENDING_FIXES.size, 27, 'fixture must restore the baseline exactly');
   });
 
   it('reddens on ANY un-baselined failing file (the whole point)', () => {
@@ -230,7 +226,7 @@ describe('decide() — anti-neutering (structural errors are never green)', () =
   });
 
   it('nonzero exit naming zero files exits 2 (broken run, unread verdict)', () => {
-    const v = decide({ exitCode: 1, output: escheckReport([], 175) });
+    const v = decide({ exitCode: 1, output: escheckReport([], 152) });
     assert.equal(v.code, EXIT_STRUCTURE_ERROR);
     assert.match(v.problems.join('\n'), /while naming ZERO failing files/);
   });

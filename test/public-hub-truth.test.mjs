@@ -257,10 +257,14 @@ test('law 2+3: the Pages artifact of a real build carries zero forbidden claims 
   const dist = join(dir, 'dist');
 
   const files = walk(dist);
-  // Non-vacuity floor for the artifact scan: the published tree is ~2.2k
-  // files / 723 HTML pages at cure time. If the build ever collapses to an
-  // empty-ish tree, a green claim-scan would be vacuous — so scale is pinned.
-  assert.ok(files.length >= 2000, `artifact has ${files.length} files; the scan is vacuous`);
+  // Non-vacuity floor for the artifact scan: the published tree measured
+  // 1,922 files / 723 HTML pages after S-website-29's dist sweep pruned 318
+  // unreferenced shipped files (272 site assets + 12 font faces that sat on
+  // disk outside the license registry, + 34 restored-declared accounted;
+  // measured at red 2026-12-03). Floor re-anchored 2000→1900 from that
+  // measurement — scale pinning stays honest, just smaller. If the build ever
+  // collapses below this, a green claim-scan would be vacuous.
+  assert.ok(files.length >= 1900, `artifact has ${files.length} files; the scan is vacuous`);
   assert.ok(
     files.filter((f) => f.endsWith('.html')).length >= 700,
     'artifact HTML count collapsed below the published set',

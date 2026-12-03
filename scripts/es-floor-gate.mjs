@@ -15,8 +15,10 @@
  *
  * WARN-THEN-BLOCK SEMANTICS (the repo's gate philosophy — see
  * scripts/audit-gate.mjs for the pattern): the corpus does not pass this floor
- * today. The full measured ES2019 failure set (35 files, probed 2026-12-03 at
- * c99b4d6c) is BASELINE_PENDING_FIXES below; while the failing set is a subset
+ * today. The measured ES2019 failure set (35 files probed 2026-12-03 at
+ * c99b4d6c; 27 rows remain — S-website-29 deleted 8 rows on 2026-12-03 when it
+ * pruned those files as unreferenced shipped JS) is BASELINE_PENDING_FIXES
+ * below; while the failing set is a subset
  * of the baseline the gate prints ::warning:: annotations and exits 0, so the
  * serial fix work (S-website-20/33, same-file ownership of these sites' JS)
  * proceeds without a red deploy on every push. The moment ANY file outside
@@ -66,11 +68,14 @@ export const ES_TARGET = 'es2019';
 export const CHECK_PATTERNS = ['sites/*/js/*.js', 'shared/assets/js/*.js'];
 
 /**
- * Corpus floor from the 2026-12-03 probe (175 files). File counts only grow
- * as kits are added; a drop means the patterns stopped matching shipped JS,
- * which is a vacuous-green vector, not a win.
+ * Corpus floor from the 2026-12-03 probe (175 files), re-anchored to 152 the
+ * same day by S-website-29: its dist sweep pruned 23 unreferenced shipped JS
+ * files (8 of them baselined rows below), 175→152, measured at red rather
+ * than guessed. File counts only grow as kits are added; a drop below 152
+ * means the patterns stopped matching shipped JS, which is a vacuous-green
+ * vector, not a win.
  */
-export const MIN_CHECKED_FILES = 175;
+export const MIN_CHECKED_FILES = 152;
 
 /** Fix lanes that must delete entries as they clear, and the escalation frame. */
 export const SERIAL_POINTER = 'S-website-20/33';
@@ -102,8 +107,6 @@ const BASELINE_ROWS = [
   ['sites/psychedelic-groove/js/main.js', '008', '50:32'],
   ['sites/quantum-stream/js/main.js', '008', '159:39'],
   ['sites/renaissance-atelier/js/main.js', '008', '66:13'],
-  ['sites/apex-predator/js/captured.js', 'es2020', '201:61'],
-  ['sites/apex-predator/js/track.js', 'es2020', '154:73'],
   ['sites/cavern-depths/js/main.js', 'es2020', '86:10'],
   ['sites/demolition-crew/js/particles.js', 'es2020', '15:28'],
   ['sites/easter-egg/js/main.js', 'es2020', '25:18'],
@@ -113,16 +116,10 @@ const BASELINE_ROWS = [
   ['sites/popcorn-palace/js/main.js', 'es2020', '86:10'],
   ['sites/session-studio/js/main.js', 'es2020', '87:10'],
   ['sites/speedrun-timer/js/main.js', 'es2020', '25:35'],
-  ['sites/stellar-command/js/effects.js', 'es2020', '32:11'],
   ['sites/synthwave-sunset/js/main.js', 'es2020', '24:35'],
   ['sites/time-machine/js/main.js', 'es2020', '23:35'],
-  ['sites/bio-engineering/js/animations.js', 'esm', '6:0'],
-  ['sites/bio-engineering/js/particles.js', 'esm', '6:0'],
   ['sites/demolition-crew/js/demo-mode.js', 'esm', '130:0'],
   ['sites/demolition-crew/js/main.js', 'esm', '6:0'],
-  ['sites/void-walker/js/glitch.js', 'esm', '332:0'],
-  ['sites/void-walker/js/particles.js', 'esm', '179:0'],
-  ['sites/void-walker/js/portal.js', 'esm', '234:0'],
 ];
 
 const REMOVAL_PLAN =

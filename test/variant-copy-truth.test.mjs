@@ -1431,8 +1431,10 @@ test('law 2: the Pages artifact of a real build carries zero forbidden claims', 
 
   const files = walk(dist);
   // Non-vacuity floor (same scale law as public-hub-truth law 2): an empty
-  // artifact would make this scan green for the wrong reason.
-  assert.ok(files.length >= 2000, `artifact has ${files.length} files; the scan is vacuous`);
+  // artifact would make this scan green for the wrong reason. Re-anchored
+  // 2000→1900 at the 2026-12-03 measured red: S-website-29's dist sweep
+  // pruned 318 unreferenced shipped files; the tree now measures 1,922.
+  assert.ok(files.length >= 1900, `artifact has ${files.length} files; the scan is vacuous`);
   assert.ok(
     files.filter((f) => f.endsWith('.html')).length >= 700,
     'artifact HTML count collapsed below the published set',

@@ -73,17 +73,24 @@ const PREFIX_RULES = [
 ];
 
 // Measured on 2026-08-07 at the S268 branch point, over 448 files: 952 prefixed
-// identifiers, of which 842 are `-webkit-` and 110 are `-moz-`.
+// identifiers, of which 842 are `-webkit-` and 110 are `-moz-`. Re-anchored
+// 2026-12-03 at S-website-29's measured red — that lane's dist sweep deleted
+// 29 unreferenced shipped CSS files (448→419; deletions intentional, the edit
+// path this file's header sanctions, reviewed in the same commit). Every floor
+// below is the surviving corpus's real count: nothing was relaxed beneath it.
+// Three idents lived ONLY in deleted dead CSS and lost their rows:
+// -webkit-min-device-pixel-ratio (2), -moz-selection (1),
+// -webkit-optimize-contrast (1).
 const BASELINE = {
-  '-webkit-scrollbar-thumb': 184,
-  '-webkit-font-smoothing': 114,
+  '-webkit-scrollbar-thumb': 178,
+  '-webkit-font-smoothing': 109,
   '-webkit-text-size-adjust': 110,
-  '-moz-osx-font-smoothing': 109,
-  '-webkit-scrollbar': 93,
-  '-webkit-scrollbar-track': 92,
-  '-webkit-text-fill-color': 63,
-  '-webkit-background-clip': 58,
-  '-webkit-backdrop-filter': 49,
+  '-moz-osx-font-smoothing': 104,
+  '-webkit-scrollbar': 90,
+  '-webkit-scrollbar-track': 89,
+  '-webkit-text-fill-color': 59,
+  '-webkit-background-clip': 54,
+  '-webkit-backdrop-filter': 47,
   '-webkit-details-marker': 47,
   '-webkit-text-stroke': 8,
   '-webkit-mask-image': 6,
@@ -91,17 +98,14 @@ const BASELINE = {
   '-webkit-mask-composite': 3,
   '-webkit-overflow-scrolling': 3,
   '-webkit-appearance': 2,
-  '-webkit-min-device-pixel-ratio': 2,
-  '-moz-selection': 1,
   '-webkit-mask-position': 1,
   '-webkit-mask-repeat': 1,
   '-webkit-mask-size': 1,
-  '-webkit-optimize-contrast': 1,
   '-webkit-user-select': 1,
 };
 
 /** Total occurrences of each bare prefix, as a plain substring count. */
-const PREFIX_TOTALS = { '-webkit-': 842, '-moz-': 110 };
+const PREFIX_TOTALS = { '-webkit-': 812, '-moz-': 104 };
 
 /** Files scanned when the baseline was taken. A large drop means a broken scan. */
 const BASELINE_FILE_COUNT = 448;

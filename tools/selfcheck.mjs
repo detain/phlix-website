@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // selfcheck.mjs — per-kit mechanical gate for the site-regeneration program.
 //
+//   node tools/selfcheck.mjs            -> dist sweep: every file under dist/
+//                                         must be referenced by a live shipped
+//                                         page/asset or allowlisted (S-website-29)
 //   node tools/selfcheck.mjs --site <slug>
 //   node tools/selfcheck.mjs --all
 //
@@ -408,6 +411,261 @@ function checkSite(slug) {
   return { slug, fails, warns, notes };
 }
 
+/* ── dist sweep (S-website-29) ─────────────────────────────────────────── */
+//
+// Every file that ships in dist/ must be reachable: referenced by a LIVE
+// shipped page or asset, named in the allowlist below, or listed by the root
+// sitemap. Liveness is transitive only through LIVE referrers (a dead file's
+// references confer no life), computed as a fixed point. `dist/` is untracked
+// build output: run `npm run build` first.
+//
+// Motivation: finding phlix-website-038 — generated kits shipped dead JS/CSS/
+// font/image leftovers that no page loads. The gate turns "we promise to prune"
+// into a mechanical law.
+
+const DIST = join(ROOT, 'dist');
+let SITE_URL = '';
+try {
+  SITE_URL = String(
+    JSON.parse(readFileSync(join(SHARED, 'content.json'), 'utf8')).site.url ?? '',
+  ).replace(/\/+$/, '');
+} catch {
+  /* content.json absent: full-site URL refs simply won't resolve */
+}
+
+// Reduce a full https ref to a dist-relative path when it points at THIS site
+// (GitHub Pages base path included); foreign URLs confer no references.
+function sweepLocalize(raw) {
+  if (!SITE_URL || !raw.startsWith(SITE_URL + '/')) return null;
+  return raw.slice(SITE_URL.length + 1);
+}
+
+// Referrers we can read as text and scan for path mentions.
+const SWEEP_TEXT_EXT = /\.(?:html?|css|js|mjs|json|webmanifest|xml|txt|svg)$/i;
+// A token is treated as a path mention only if it looks like a file or dir.
+const SWEEP_PATH_TOKEN =
+  /\.(?:png|jpe?g|gif|svg|css|js|mjs|json|webmanifest|xml|txt|ico|webp|woff2?|html?|map)(?:$|[?#])/i;
+
+// Platform/meta files pages cannot reference but that must ship, with the law
+// that requires each of them.
+const SWEEP_ALLOW = [
+  { re: /^_headers$/, why: 'hosting config read by Pages, not by pages' },
+  {
+    // Authoring contract §10: every kit ships its own protocol trio; the root
+    // copies are the only ones crawlers functionally fetch, but per-site copies
+    // are required by check 13 below and covered by check-meta.mjs rule 3
+    // (sites/<slug>/404.html deliberately not exempt, reached via root shim).
+    re: /^(?:[^/]+\/)?(?:robots\.txt|sitemap\.xml|404\.html)$/,
+    why: 'protocol trio (authoring contract §10 / check 13 / check-meta rule 3)',
+  },
+  {
+    re: /^assets\/fonts\/(?:OFL\.txt|THIRD-PARTY-NOTICES\.md)$/,
+    why: 'license compliance docs; build copies shared/assets unfiltered',
+  },
+  {
+    re: /(?:^|\/)og\.(?:png|svg)$/,
+    why: 'Open Graph images required by the build missingOg gate; consumed by social crawlers',
+  },
+  {
+    re: /^chrome-velocity\/content\.json$/,
+    why: 'documented per-site content.json exception (fix-license-facts.mjs)',
+  },
+  {
+    re: /^assets\/js\/(?:kit-manifest|error-manifest)\.js$/,
+    why: 'build-injected manifests (tools/build.mjs)',
+  },
+];
+
+// The font pool is governed by shared/data/font-sources.json (phlix-website-036
+// license bijection): every registry-declared face ships whether or not a
+// stylesheet currently points at it, and test/license-gate + test/csp-gate
+// enforce that contract file-by-file. Absent registry → fail loud inside
+// sweepPoolFaces(); a silently skipped contract is the vacuous-green class.
+const FONT_REGISTRY = join(ROOT, 'shared', 'data', 'font-sources.json');
+
+function sweepPoolFaces() {
+  const pool = 'assets/fonts/';
+  const out = new Set();
+  if (!existsSync(FONT_REGISTRY)) {
+    throw new Error(`[sweep] font registry ${FONT_REGISTRY} missing — the license bijection cannot be honoured`);
+  }
+  const reg = JSON.parse(readFileSync(FONT_REGISTRY, 'utf8'));
+  for (const fam of Object.values(reg.families ?? {})) {
+    for (const face of Object.values(fam.faces ?? {})) {
+      if (typeof face?.file === 'string') out.add(pool + face.file);
+    }
+  }
+  return out;
+}
+
+function sweepWalk(dir, prefix, out) {
+  for (const name of readdirSync(dir).sort()) {
+    const abs = join(dir, name);
+    const rel = prefix ? `${prefix}/${name}` : name;
+    if (statSync(abs).isDirectory()) sweepWalk(abs, rel, out);
+    else out.set(rel, statSync(abs).size);
+  }
+  return out;
+}
+
+function sweepNormalize(p) {
+  let s = p.replace(/^\.\//, '').replace(/\/+$/, '');
+  const parts = [];
+  for (const seg of s.split('/')) {
+    if (!seg || seg === '.') continue;
+    if (seg === '..') {
+      if (!parts.length) return null; // escapes dist root
+      parts.pop();
+      continue;
+    }
+    parts.push(seg);
+  }
+  return parts.join('/');
+}
+
+// Extract candidate path mentions from a referrer's text.
+function sweepTokens(text) {
+  const found = new Set();
+  const push = (raw) => {
+    if (!raw) return;
+    let t = raw.trim();
+    t = t.replace(/^url\(\s*['"]?/, '').replace(/['"]?\s*\)$/, '');
+    if (!t || /^(?:data:|mailto:|javascript:|#)/i.test(t)) return;
+    if (/^https?:\/\//i.test(t)) {
+      t = sweepLocalize(t) ?? '';
+      if (!t) return;
+    }
+    t = t.split(/[?#]/)[0];
+    if (!t) return;
+    if (!SWEEP_PATH_TOKEN.test(t) && !t.endsWith('/')) return;
+    found.add(t);
+  };
+  for (const m of text.matchAll(/(?:href|src|poster|content)\s*=\s*["']([^"']*)["']/gi)) push(m[1]);
+  for (const m of text.matchAll(/srcset\s*=\s*["']([^"']*)["']/gi))
+    for (const part of m[1].split(',')) push(part.trim().split(/\s+/)[0]);
+  for (const m of text.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi)) push(m[2]);
+  for (const m of text.matchAll(/["']([^"\n"]{1,300})["']/g)) push(m[1]);
+  for (const m of text.matchAll(/<loc>([^<]+)<\/loc>/g)) push(m[1]);
+  return found;
+}
+
+// Resolve a token written in a referrer at `fromRel` to dist-relative paths
+// (absolute, or relative to each ancestor dir up to the referrer's site root).
+function sweepResolve(token, fromRel, files) {
+  const out = new Set();
+  const dirOf = (rel) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
+  const tryPath = (p) => {
+    const n = sweepNormalize(p);
+    if (!n) return;
+    if (files.has(n)) {
+      out.add(n);
+      return;
+    }
+    if (files.has(`${n}/index.html`)) {
+      out.add(`${n}/index.html`);
+      return;
+    }
+    if (files.has(`${n}.html`)) out.add(`${n}.html`);
+  };
+  if (token.startsWith('/')) {
+    tryPath(token.slice(1));
+    return out;
+  }
+  const siteRoot = fromRel.includes('/') ? fromRel.split('/')[0] : '';
+  const chain = new Set(['']);
+  if (siteRoot) chain.add(siteRoot);
+  let d = dirOf(fromRel);
+  for (;;) {
+    chain.add(d);
+    if (!d || d === siteRoot) break;
+    d = dirOf(d);
+  }
+  for (const base of chain) tryPath(base ? `${base}/${token}` : token);
+  return out;
+}
+
+function runDistSweep() {
+  if (!existsSync(DIST)) {
+    console.error('[sweep] dist/ missing — run `npm run build` first');
+    return 1;
+  }
+  const files = sweepWalk(DIST, '', new Map());
+  const poolFaces = sweepPoolFaces();
+  const allowed = new Set();
+  for (const rel of files.keys()) {
+    if (SWEEP_ALLOW.some((a) => a.re.test(rel)) || poolFaces.has(rel)) allowed.add(rel);
+  }
+  const live = new Set();
+  const queue = [];
+  const markLive = (rel) => {
+    if (live.has(rel)) return;
+    live.add(rel);
+    queue.push(rel);
+  };
+
+  // Seeds: root home + every page the root sitemap lists.
+  markLive('index.html');
+  // Allowlisted text files cannot be orphans, but their references still
+  // confer life (root 404.html loads the build-injected error-shim.js;
+  // per-site sitemaps list kit pages by absolute site URL).
+  for (const rel of allowed) if (SWEEP_TEXT_EXT.test(rel)) markLive(rel);
+  if (files.has('sitemap.xml')) {
+    const sm = readFileSync(join(DIST, 'sitemap.xml'), 'utf8');
+    for (const m of sm.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+      const t = sweepLocalize(m[1]);
+      if (!t) continue;
+      for (const rel of sweepResolve('/' + t, 'sitemap.xml', files)) {
+        if (rel.endsWith('.html')) markLive(rel);
+      }
+    }
+  }
+
+  // Fixed point: live text files propagate liveness to what they mention.
+  while (queue.length) {
+    const rel = queue.pop();
+    if (!SWEEP_TEXT_EXT.test(rel)) continue; // binaries confer no references
+    let text;
+    try {
+      text = readFileSync(join(DIST, rel), 'utf8');
+    } catch {
+      continue;
+    }
+    for (const token of sweepTokens(text)) {
+      for (const target of sweepResolve(token, rel, files)) {
+        if (allowed.has(target)) continue;
+        if (target === rel) continue; // self-reference is not life
+        if (target.endsWith('.html')) {
+          if (!live.has(target)) markLive(target);
+        } else if (!live.has(target)) {
+          live.add(target);
+          queue.push(target);
+        }
+      }
+    }
+  }
+
+  const orphans = [];
+  let bytes = 0;
+  for (const [rel, size] of files) {
+    if (allowed.has(rel) || live.has(rel)) continue;
+    if (rel === 'index.html') continue;
+    orphans.push([rel, size]);
+    bytes += size;
+  }
+  console.log(
+    `[sweep] ${files.size} files in dist — ${live.size} live, ${allowed.size} allowlisted, ` +
+      `${orphans.length} unreferenced (${bytes.toLocaleString('en-US')} bytes)`,
+  );
+  if (orphans.length) {
+    for (const [rel, size] of orphans.sort((a, b) => b[1] - a[1])) {
+      console.log(`   ✗ ${rel}  ${size}B`);
+    }
+    console.error(`[sweep] FAIL — ${orphans.length} unreferenced shipped file(s); prune at source`);
+    return 1;
+  }
+  return 0;
+}
+
 /* ── cli ───────────────────────────────────────────────────────────────── */
 
 const argv = process.argv.slice(2);
@@ -415,9 +673,11 @@ const siteFlag = argv.indexOf('--site');
 const slugArg = siteFlag === -1 ? null : argv[siteFlag + 1];
 const all = argv.includes('--all');
 
+// Bare invocation runs the dist sweep leg (the shipping gate). Per-kit
+// authoring checks stay behind --site/--all so the sweep verdict is not
+// entangled with in-flight authoring debt.
 if (!all && !slugArg) {
-  console.error('usage: node tools/selfcheck.mjs --site <slug> | --all');
-  process.exit(1);
+  process.exit(runDistSweep());
 }
 
 const slugs = all
