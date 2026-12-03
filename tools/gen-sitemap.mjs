@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// gen-sitemap.mjs — emit a sitemap of every page's canonical URL (Step B1/B2).
+// gen-sitemap.mjs — emit a sitemap of every page's canonical URL (Step B1/B2),
+// each <url> carrying the <lastmod> of its git-tracked source page
+// (finding phlix-website-041 — bare <loc> entries ship no freshness signal).
 //
 // Exposes buildSitemap()/sitemapUrls() so build.mjs can fold sitemap +
 // robots.txt emission into the static build, and can also be run standalone:
@@ -14,6 +16,7 @@
 // Canonical URLs are derived from the same rule as tools/fix-meta.mjs /
 // check-meta.mjs:  <site.url>/<slug>/  for index.html else  <site.url>/<slug>/<page>.html
 
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -89,8 +92,80 @@ export function sitemapUrls(onlySlug = null, root = ROOT) {
   return [...urls].sort();
 }
 
-export function buildSitemap(urls = sitemapUrls()) {
-  const body = urls.map((u) => `  <url>\n    <loc>${u}</loc>\n  </url>`).join('\n');
+/**
+ * The git-tracked SOURCE file behind a canonical URL (finding phlix-website-041).
+ * The site-wide walker reads `dist/`, but dist bytes are build output — the
+ * freshness signal must come from the source the author commits, because the
+ * build runs on every deploy and its mtimes would all read "today". The map is
+ * the inverse of sitemapUrls(): `SITE_URL/<slug>/` ships from
+ * `sites/<slug>/index.html`, `SITE_URL/<slug>/<file>` from `sites/<slug>/<file>`,
+ * and the gallery `SITE_URL/` from the root `index.html` template.
+ */
+function sourcePathFor(url) {
+  if (url === `${SITE_URL}/`) return 'index.html';
+  const rel = url.slice(SITE_URL.length + 1);
+  return join('sites', rel.endsWith('/') ? `${rel}index.html` : rel);
+}
+
+/**
+ * Map of repo-relative source path → the ISO-8601 committer date (`%cI`) of the
+ * newest commit touching it — exactly what `git log -1 --format=%cI -- <path>`
+ * answers per file, but collected in ONE history walk (a 645-URL sitemap may not
+ * fork 645 git processes per build). `--no-renames` keeps every line a plain
+ * path; walking newest-first and keeping the first sighting per path pins each
+ * file to its own last change.
+ *
+ * Returns `null` when `root` is not a git checkout (a fixture build, a tarball
+ * install): no map is a fact about the environment, and inventing one from file
+ * mtimes would ship a freshness signal the repo cannot vouch for.
+ */
+let lastmodCache = null;
+function gitLastmodMap(root) {
+  if (lastmodCache) return lastmodCache;
+  let out;
+  try {
+    out = execFileSync('git', ['log', '--no-renames', '--name-only', '--format=%x00%cI', '--', 'sites', 'index.html'], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch {
+    return null;
+  }
+  const map = new Map();
+  let date = null;
+  for (const line of out.split('\n')) {
+    if (line.startsWith('\u0000')) {
+      date = line.slice(1).trim();
+      continue;
+    }
+    const path = line.trim();
+    if (path && date && !map.has(path)) map.set(path, date);
+  }
+  if (map.size === 0) return null;
+  lastmodCache = map;
+  return map;
+}
+
+export function buildSitemap(urls = sitemapUrls(), root = ROOT) {
+  const lastmod = gitLastmodMap(root);
+  const body = urls
+    .map((u) => {
+      // `<lastmod>` is optional per sitemaps.org, and it is emitted exactly when
+      // the page's SOURCE is git-tracked (finding phlix-website-041): a bare
+      // <loc> corpus forces Google to guess crawl priority across 79
+      // near-identical kits, while a real per-page commit date says which pages
+      // actually move. Fixture builds (sources absent from `root`) therefore
+      // ship the old bare form — the tag is a fact about the repo, never a
+      // timestamp invented at build time, which would reset every "freshness"
+      // reading on each deploy.
+      const date = lastmod?.get(sourcePathFor(u));
+      return (
+        `  <url>\n    <loc>${u}</loc>${date ? `\n    <lastmod>${date}</lastmod>` : ''}\n  </url>`
+      );
+    })
+    .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
 
