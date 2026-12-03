@@ -510,6 +510,18 @@
         align-items: start;
       }
 
+      /* S-website-17: the build ships the no-JS card grid as a <ul>; the
+         cards are list cells and the .variant-card link owns the surface. */
+      ul.variants-grid {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .variant-item {
+        min-width: 0;
+      }
+
       .variant-card {
         position: relative;
         /* Tint the whole card with the variant's own brand color. */
@@ -989,7 +1001,7 @@
         <p class="subtitle">Brand-kit site previews — hover to enlarge, click to open.</p>
         <p class="gallery-count" aria-live="polite"></p>
         <div id="variants-container">
-          <!-- Brand-kit cards are injected here by JavaScript -->
+          <!-- The build replaces this comment with static kit cards; gallery.js enhances. -->
         </div>
         <div class="gallery-more-wrap">
           <button type="button" class="btn btn-secondary gallery-more" hidden>

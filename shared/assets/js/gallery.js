@@ -74,6 +74,21 @@ function applyAllPreviewScales() {
   });
 }
 
+// Size every shipped preview to its card width once (cards are laid out),
+// then keep them correct as the grid reflows on resize. One batched
+// measure/write pass, and the resize listener is bound at most once per page.
+let resizeBound = false;
+function bindPreviewScaleResize() {
+  applyAllPreviewScales();
+  if (resizeBound) return;
+  resizeBound = true;
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(applyAllPreviewScales, 150);
+  });
+}
+
 // IntersectionObserver for lazy loading iframes
 let iframeObserver;
 const loadedIframes = new WeakSet();
@@ -104,6 +119,47 @@ function loadIframe(iframe) {
   loadedIframes.add(iframe);
 }
 
+// ---------------------------------------------------------------------------
+// Static enhancement (S-website-17, finding phlix-website-023).
+//
+// The built page ships its cards as <li> markup from the build. A static
+// card deliberately carries NO iframe node — 79 parallel document loads at a
+// visitor who turned JavaScript off would be hostile — so the preview frame
+// is CREATED on first intersection and pointed at the card's own canonical
+// href (the ./<slug>/ form the card already carries: phlix-website-019).
+// ---------------------------------------------------------------------------
+let previewObserver;
+const previewedCards = new WeakSet();
+
+function attachStaticPreview(card) {
+  if (previewedCards.has(card)) return;
+  const container = card.querySelector('.preview-container');
+  const src = card.getAttribute('href');
+  if (!container || !src) return;
+  previewedCards.add(card);
+  const holder = container.querySelector('.placeholder');
+  if (holder && !holder.textContent) holder.textContent = 'Loading preview…';
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('src', src);
+  iframe.setAttribute('loading', 'lazy');
+  iframe.title = `${card.getAttribute('title') || ''} preview`;
+  iframe.onload = () => iframe.classList.add('loaded');
+  container.appendChild(iframe);
+}
+
+function initStaticPreviewObserver() {
+  previewObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        previewObserver.unobserve(entry.target);
+        attachStaticPreview(entry.target);
+      }
+    },
+    { rootMargin: '100px', threshold: 0.1 },
+  );
+}
+
 // Render one brand-kit card. Built kits are clickable anchors with a
 // live iframe preview; unbuilt kits are dimmed, non-interactive tiles.
 function renderKitCard(kit, index) {
@@ -111,7 +167,11 @@ function renderKitCard(kit, index) {
   const card = document.createElement(built ? 'a' : 'div');
   card.className = 'variant-card' + (built ? '' : ' unbuilt');
   if (built) {
-    card.href = `./${kit.slug}/index.html`;
+    // Canonical directory form (phlix-website-019): the same URL
+    // <link rel="canonical"> and sitemap.xml advertise. The ./<slug>/index.html
+    // suffix worked only by riding a Pages 301 — an extra round-trip and a
+    // Referer leak on every card click, and a second URL identity per kit.
+    card.href = `./${kit.slug}/`;
   } else {
     // Unbuilt tiles are non-interactive divs; tabindex=-1 keeps them out of the
     // tab order but lets "Show all" move focus onto one when it is the first
@@ -145,7 +205,7 @@ function renderKitCard(kit, index) {
 
   const previewHtml = built
     ? `<div class="placeholder">Loading preview…</div>
-             <iframe data-src="./${esc(kit.slug)}/index.html" loading="lazy" title="${esc(kit.name)} preview"></iframe>
+             <iframe data-src="./${esc(kit.slug)}/" loading="lazy" title="${esc(kit.name)} preview"></iframe>
              <div class="preview-overlay"></div>`
     : `<div class="pending">Site not built yet</div>`;
 
@@ -204,8 +264,105 @@ function splitFeatured(kits) {
   return { featured, rest: kits.filter((k) => !picked.has(k)) };
 }
 
+// Turn the build's static grid into the same showcase the dynamic renderer
+// produces: featured rows first (appendChild of an existing child is a
+// move), the tail hidden behind "Show all", the count line written, and lazy
+// previews attached. If the shipped markup and the manifest disagree — one
+// edited without the other — nothing is touched: the static page is already
+// a complete, canonical gallery, and JS must not fight a page it misreads.
+function enhanceStaticGallery(grid) {
+  const items = Array.from(grid.children);
+  const bySlug = new Map();
+  for (const li of items) bySlug.set(li.getAttribute('data-slug'), li);
+
+  const builtCount = KITS.filter((k) => k.built).length;
+  const { featured, rest } = splitFeatured(KITS);
+  const rows = [];
+  for (const k of featured.concat(rest)) {
+    const li = bySlug.get(k.slug);
+    if (li) rows.push(li);
+  }
+  if (rows.length !== items.length) return;
+
+  for (const li of rows) grid.appendChild(li);
+  for (let i = featured.length; i < rows.length; i++) rows[i].hidden = true;
+
+  const count = document.querySelector('.gallery-count');
+  function setCount(shown) {
+    if (!count) return;
+    count.textContent =
+      shown < KITS.length
+        ? `${shown} featured of ${KITS.length} brand kits · ${builtCount} live`
+        : `${KITS.length} brand kits · ${builtCount} live`;
+  }
+  setCount(featured.length);
+
+  initStaticPreviewObserver();
+  for (const li of items) {
+    if (li.getAttribute('data-built') !== '1') continue;
+    const card = li.querySelector('a.variant-card');
+    if (card) previewObserver.observe(card);
+  }
+
+  const more = document.querySelector('.gallery-more');
+  if (more && rest.length) {
+    more.textContent = `Show all ${KITS.length} brand kits`;
+    more.hidden = false;
+    more.addEventListener(
+      'click',
+      () => {
+        more.hidden = true;
+        setCount(KITS.length);
+        let firstRevealed = null;
+        for (const k of rest) {
+          const li = bySlug.get(k.slug);
+          li.hidden = false;
+          if (!firstRevealed) firstRevealed = li.querySelector('.variant-card');
+        }
+        // The tail was display:none while measured — (re)size every visible
+        // preview now, and keep them correct as the grid reflows.
+        bindPreviewScaleResize();
+        // Keep keyboard users in place: focus moves to the first card the
+        // click revealed, not back to the top of the page.
+        if (firstRevealed && typeof firstRevealed.focus === 'function') {
+          firstRevealed.focus({ preventScroll: true });
+        }
+      },
+      { once: true },
+    );
+  }
+  bindPreviewScaleResize();
+}
+
+// The hover instruction belongs to the gallery, not to the page: only show
+// it while the gallery section is actually on screen.
+function wireHoverHint(container) {
+  const hint = document.querySelector('.hover-hint');
+  if (hint) {
+    new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          hint.classList.toggle('shown', entry.isIntersecting);
+        }
+      },
+      { rootMargin: '-20% 0px -20% 0px' },
+    ).observe(container);
+  }
+}
+
 function init() {
   const container = document.getElementById('variants-container');
+
+  // S-website-17: the built page ships its cards as static markup; in that
+  // world gallery.js only filters and previews. The dynamic renderer below
+  // stays the fallback for pages that carry no static grid (a fixture root,
+  // an older deploy).
+  const staticGrid = document.getElementById('variants-static');
+  if (staticGrid) {
+    if (KITS) enhanceStaticGallery(staticGrid);
+    wireHoverHint(container);
+    return;
+  }
 
   if (!KITS) {
     container.innerHTML =
@@ -245,7 +402,6 @@ function init() {
   // them can shift, and the entrance stagger (animationDelay) already
   // staged the cards' appearance. "Show all" reuses the same chunker.
   const CARDS_PER_FRAME = 24;
-  let resizeBound = false;
   function appendCards(list, onFirstChunk) {
     let cursor = 0;
     function buildNextChunk() {
@@ -257,17 +413,9 @@ function init() {
         requestAnimationFrame(buildNextChunk);
         return;
       }
-      // Cards are laid out now — size every preview to its card width (one
-      // batched measure/write pass, never a read per card), and keep them
-      // correct as the grid reflows on resize.
-      applyAllPreviewScales();
-      if (resizeBound) return;
-      resizeBound = true;
-      let resizeTimer;
-      window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(applyAllPreviewScales, 150);
-      });
+      // Cards are laid out now — size every preview to its card width and
+      // keep them correct as the grid reflows on resize.
+      bindPreviewScaleResize();
     }
     requestAnimationFrame(buildNextChunk);
   }
@@ -298,17 +446,7 @@ function init() {
 
   // The hover instruction belongs to the gallery, not to the page: only
   // show it while the gallery section is actually on screen.
-  const hint = document.querySelector('.hover-hint');
-  if (hint) {
-    new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          hint.classList.toggle('shown', entry.isIntersecting);
-        }
-      },
-      { rootMargin: '-20% 0px -20% 0px' },
-    ).observe(container);
-  }
+  wireHoverHint(container);
 }
 
 init();

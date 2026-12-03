@@ -106,6 +106,15 @@ const SRC_SITES = resolve(ROOT, 'sites');
 const SRC_SHARED = resolve(ROOT, 'shared');
 const DIST = resolve(ROOT, 'dist');
 
+// The anchor the root template carries inside #variants-container. The build
+// REPLACES it with the static grid; a template that quietly loses the anchor
+// would silently ship the old JS-only gallery, so index.html fails loud.
+// Declared with the top consts on purpose: injectStaticGallery (a hoisted
+// function) reads it during the main build flow below, so a const declared
+// after that flow would still be in its temporal dead zone at call time.
+const STATIC_GALLERY_ANCHOR =
+  '<!-- The build replaces this comment with static kit cards; gallery.js enhances. -->';
+
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 
@@ -840,6 +849,158 @@ function writeManifest(name, content) {
   writeFileSync(join(dir, name), content, 'utf8');
 }
 
+/**
+ * Static gallery markup (S-website-17, findings phlix-website-023 + -019).
+ *
+ * The root page used to ship an EMPTY #variants-container and let gallery.js
+ * render every card at first paint: no JavaScript, no links — the brand-kit
+ * sites were invisible to a script-less browser, to curl, and to any crawler
+ * that refuses to execute page JS. The build now emits the full card list as
+ * semantic `<li>` markup from the SAME kit summary data it writes into
+ * assets/js/kit-manifest.js, in the same order; gallery.js keeps only what
+ * JavaScript is actually for — the featured-first showcase, the count, and
+ * lazy iframe previews (and still renders the whole grid itself if no static
+ * markup shipped, e.g. a repo-opened page or a fixture root).
+ *
+ * Card links use the canonical directory form `./<slug>/` — the one form
+ * <link rel="canonical"> and sitemap.xml already speak — so a card click
+ * never travels through an `index.html` suffix that Pages would 301.
+ *
+ * Previews are the one thing static markup deliberately omits: a card
+ * carries its accent-tinted panel and its text, but firing 79 iframe loads
+ * at a visitor who chose not to run JS would be hostile. gallery.js adds
+ * them lazily on first intersection.
+ */
+
+/** Mirror of gallery.js's chip palette (that file is a browser classic
+ *  script, not importable here). Drift between the two would only shift the
+ *  accent-chip pick of the DYNAMIC fallback renderer, never the shipped
+ *  dist page, so the mirror is deliberate — keep both honest in review. */
+function galleryHexLum(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return 0.5;
+  const n = parseInt(m[1], 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function galleryChipPalette(colors, accent) {
+  const cols = (colors || []).filter((c) => {
+    const l = galleryHexLum(c);
+    return l > 0.22 && l < 0.9;
+  });
+  return cols.length ? cols : [accent];
+}
+
+function escAttr(s) {
+  return String(s == null ? '' : s).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+}
+
+/** One <li> per kit — the no-JS / crawler view, same classes as renderKitCard. */
+function galleryCardStatic(kit) {
+  const built = !!kit.built;
+  const slug = escAttr(kit.slug);
+  const name = escAttr(kit.name || kit.slug);
+  const accent = escAttr(kit.accent || '#e8ff47');
+  const tagline = escAttr(kit.tagline || kit.archetype || '');
+  const personality = Array.isArray(kit.personality) ? kit.personality.slice(0, 3) : [];
+  const colors = (kit.colors || []).slice(0, 6);
+  const chipCols = galleryChipPalette(kit.colors, kit.accent || '#e8ff47');
+
+  const taglineHtml = tagline ? `<div class="variant-variation">${tagline}</div>` : '';
+  const personalityHtml = personality.length
+    ? `<div class="variant-personality">${personality
+        .map(
+          (p, i) =>
+            `<span class="chip" style="--chip-color:${escAttr(chipCols[i % chipCols.length])}">${escAttr(p)}</span>`,
+        )
+        .join('')}</div>`
+    : '';
+  const swatchHtml = colors
+    .map((c) => `<span class="swatch" style="background:${escAttr(c)}"></span>`)
+    .join('');
+  const statusHtml = built
+    ? '<span class="set-tag">Live</span>'
+    : '<span class="status-tag pending-tag">Pending</span>';
+
+  const previewHtml = built
+    ? `
+          <div class="preview-container">
+            <div class="placeholder"></div>
+            <div class="preview-overlay"></div>
+          </div>`
+    : `
+          <div class="preview-container">
+            <div class="pending">Site not built yet</div>
+          </div>`;
+
+  const infoHtml = `
+        <div class="variant-info">
+          <div class="variant-name">${name}</div>
+          ${taglineHtml}
+          ${personalityHtml}
+          <div class="variant-swatches">
+            ${statusHtml}
+            ${swatchHtml}
+          </div>
+        </div>`;
+
+  const card = built
+    ? `<a class="variant-card" href="./${slug}/" title="${name}" style="--set-color: ${accent}">${previewHtml}${infoHtml}
+      </a>`
+    : `<div class="variant-card unbuilt" tabindex="-1" title="${name} (site not built yet)" style="--set-color: ${accent}">${previewHtml}${infoHtml}
+      </div>`;
+
+  return `      <li class="variant-item" data-slug="${slug}" data-built="${built ? '1' : '0'}">
+        ${card}
+      </li>`;
+}
+
+function galleryStaticHtml(kits) {
+  return `<ul class="variants-grid" id="variants-static" aria-label="Brand-kit sites">
+${kits.map(galleryCardStatic).join('\n')}
+        </ul>`;
+}
+
+// See STATIC_GALLERY_ANCHOR by the top consts for why the template anchor is a
+// fail-loud contract (phlix-website-023).
+function injectStaticGallery(html, kits) {
+  if (!html.includes('id="variants-container"')) {
+    // A stub/fixture root with no gallery section at all (test builders
+    // write these): nothing to inject — the contract lives in the real page.
+    return html;
+  }
+  if (!html.includes(STATIC_GALLERY_ANCHOR)) {
+    throw new Error(
+      `build: index.html ships #variants-container without the static-gallery anchor ` +
+        `${STATIC_GALLERY_ANCHOR} — index.html and tools/build.mjs drifted, and the ` +
+        `root gallery would silently regress to JS-only cards (phlix-website-023).`,
+    );
+  }
+  const out = html.replace(STATIC_GALLERY_ANCHOR, galleryStaticHtml(kits));
+  // The S-website-17 acceptance censuses, as fail-loud build laws:
+  const cards = (out.match(/class="variant-card/g) || []).length;
+  if (cards !== kits.length) {
+    throw new Error(
+      `build: static gallery shipped ${cards} card(s) for ${kits.length} kit(s) — ` +
+        `a kit lost its no-JS link (phlix-website-023).`,
+    );
+  }
+  if (/href="[^"]*\/index\.html"/.test(out)) {
+    throw new Error(
+      `build: a root gallery link uses the non-canonical ./<slug>/index.html form — ` +
+        `card href, <link rel="canonical"> and sitemap.xml must agree on ./<slug>/ ` +
+        `(phlix-website-019).`,
+    );
+  }
+  return out;
+}
+
 function indexPage(kits) {
   const template = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
   assertLandingHero(template);
@@ -854,7 +1015,10 @@ function indexPage(kits) {
   // template loads the renderer lives in root-value-prop law 5 and the
   // dist-side assertions in csp-gate law 5 (a builder that silently accepted
   // a reference-less REAL page is caught there, by the real page).
-  const html = template.replace('shared/assets/js/gallery.js', 'assets/js/gallery.js');
+  const html = injectStaticGallery(
+    template.replace('shared/assets/js/gallery.js', 'assets/js/gallery.js'),
+    kits,
+  );
   writeManifest('kit-manifest.js', `window.__PHLIX_KITS__=${JSON.stringify(kits)};`);
   return html.replace('</head>', `  <script src="assets/js/kit-manifest.js"></script>\n</head>`);
 }
