@@ -14,6 +14,18 @@
 //   4. NO two distinct files share a canonical URL  (B1 collision detector)
 //   5. og:image / twitter:image absolute and end with .png  (not .svg/relative)
 //   6. twitter:card === summary_large_image
+//   7. NO two distinct files share an effective <title>      (S-website-10)
+//   8. NO two different kit dirs share an effective description (same-kit
+//      repetition is the declared per-page-type allowance: one kit, one brand
+//      line — finding phlix-website-009 measured a ~550-page clone family)
+//   9. NO two different kit dirs share effective keywords, except the declared
+//      allowlist: the shared product-keywords SSOT join from content.json
+//
+// "Effective" means post-derivation: rules 7-9 pass every value through the
+// SAME predicates tools/build.mjs applies when it copies sites/ into dist/
+// (tools/meta-derive.mjs). CI runs `npm run meta` BEFORE `npm run build`, so a
+// gate that read raw source bytes would judge strings that never ship; sharing
+// the predicates keeps gate and artifact exact by construction.
 //
 // Scope note — sites/<slug>/404.html is deliberately NOT exempt from any rule.
 // It is `noindex` and is only ever reached through the root 404 shim, but
@@ -30,6 +42,15 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { globSync } from 'glob';
+import {
+  collectKeywordDuplicates,
+  deriveDescription,
+  deriveKeywords,
+  deriveTitle,
+  extractPageMeta,
+  loadSiteNames,
+  normalizeMeta,
+} from './meta-derive.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // The hand-authored brand-kit sites. (Was `variants/` until that directory was
@@ -38,6 +59,19 @@ const SITES = join(ROOT, 'sites');
 
 const content = JSON.parse(readFileSync(join(ROOT, 'shared', 'content.json'), 'utf8'));
 const SITE_URL = String(content.site.url).replace(/\/+$/, '');
+
+// Rules 7-9 identity inputs, read the same way tools/build.mjs reads them.
+const NAMES = await loadSiteNames({ sitesDir: SITES, kitsDir: join(ROOT, 'brand-kits') });
+const DUPLICATE_KEYWORD_KEYS = collectKeywordDuplicates({
+  sitesDir: SITES,
+  names: NAMES,
+  ssotKeywords: content.meta.keywords,
+});
+// Declared allowlist (rule 9): the product-keywords SSOT join is shared
+// corpus-wide by design; deriveKeywords() leaves it untouched, so the gate must
+// too. Title/description allowlists are empty — derivation measured zero
+// residual duplicates for both.
+const SSOT_KEYWORD_KEY = normalizeMeta(content.meta.keywords.join(', '));
 
 /** All elements matching a regex, with their `content`/`href` attribute value extracted. */
 function findAll(html, elementRe, attr) {
@@ -54,6 +88,9 @@ function findAll(html, elementRe, attr) {
 
 const errors = [];
 const canonicalOwners = new Map(); // canonical URL -> first file that claimed it
+const titleOwners = new Map(); // effective normalized <title> -> first file (rule 7)
+const descriptionOwners = new Map(); // effective normalized description -> first slug (rule 8)
+const keywordOwners = new Map(); // effective normalized keywords -> first slug (rule 9)
 
 const files = globSync('*/*.html', { cwd: SITES }).sort();
 if (files.length === 0) {
@@ -127,6 +164,65 @@ for (const rel of files) {
   if (twCard != null && twCard !== 'summary_large_image') {
     fail(`twitter:card "${twCard}" !== "summary_large_image"`);
   }
+
+  // (7-9) corpus uniqueness over the EFFECTIVE (post-derivation) values — the
+  // strings that actually ship once tools/build.mjs has run its fifth
+  // transformation (S-website-10; findings phlix-website-009/-024).
+  const ident = NAMES.get(slug) ?? { name: slug, tagline: '' };
+  const page = extractPageMeta(html);
+  const effTitle = deriveTitle({
+    title: page.title,
+    file,
+    name: ident.name,
+    tagline: ident.tagline,
+  });
+  const effDescription = deriveDescription({
+    description: page.description,
+    file,
+    name: ident.name,
+    tagline: ident.tagline,
+    ssot: content.meta.description,
+  });
+  const effKeywords = deriveKeywords({
+    keywords: page.keywords,
+    name: ident.name,
+    duplicateKeys: DUPLICATE_KEYWORD_KEYS,
+    ssotKeywords: content.meta.keywords,
+  });
+
+  if (effTitle != null) {
+    const key = normalizeMeta(effTitle);
+    const owner = titleOwners.get(key);
+    if (owner !== undefined) {
+      fail(`title "${effTitle}" duplicates ${owner} (S-website-10 rule 7)`);
+    } else {
+      titleOwners.set(key, rel);
+    }
+  }
+  if (effDescription != null) {
+    const key = normalizeMeta(effDescription);
+    const owner = descriptionOwners.get(key);
+    if (owner !== undefined && owner !== slug) {
+      fail(
+        `description "${effDescription}" shared across kits "${owner}" and "${slug}" (S-website-10 rule 8)`,
+      );
+    } else if (owner === undefined) {
+      descriptionOwners.set(key, slug);
+    }
+  }
+  if (effKeywords != null) {
+    const key = normalizeMeta(effKeywords);
+    if (key !== SSOT_KEYWORD_KEY) {
+      const owner = keywordOwners.get(key);
+      if (owner !== undefined && owner !== slug) {
+        fail(
+          `keywords "${effKeywords}" shared across kits "${owner}" and "${slug}" (S-website-10 rule 9)`,
+        );
+      } else if (owner === undefined) {
+        keywordOwners.set(key, slug);
+      }
+    }
+  }
 }
 
 if (errors.length) {
@@ -136,4 +232,9 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`[check-meta] OK — ${files.length} html file(s) have correct per-page meta`);
+console.log(
+  `[check-meta] OK — ${files.length} html file(s) have correct per-page meta ` +
+    `+ corpus uniqueness (${titleOwners.size} distinct titles, ` +
+    `${descriptionOwners.size} distinct kit descriptions, ` +
+    `${keywordOwners.size} distinct kit keyword sets + shared SSOT allowlist)`,
+);

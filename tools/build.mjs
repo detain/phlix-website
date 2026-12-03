@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Static build: for every brand kit in brand-kits/*.js, copy its hand-authored
 // site (sites/<slug>/) into dist/<slug>/. Authoring artifacts are dropped; the
-// pages themselves receive exactly four transformations — CSP <meta>
-// injection, CSS minification, JSON-LD Organization normalization, and
-// ?v=<sha8> fingerprinting of same-tree CSS/JS references — and nothing else.
+// pages themselves receive exactly five transformations — CSP <meta>
+// injection, CSS minification, JSON-LD Organization normalization,
+// ?v=<sha8> fingerprinting of same-tree CSS/JS references, and per-kit
+// <title>/description/keywords derivation (tools/meta-derive.mjs; findings
+// phlix-website-009 + phlix-website-024, step S-website-10) — and nothing else.
 // The build also generates the root dist/index.html gallery,
 // 404.html, robots.txt, sitemap.xml and assets/js/kit-manifest.js; the gallery
 // marks which kits have an authored site and which are still awaiting one.
@@ -31,6 +33,13 @@ import { pathToFileURL } from 'node:url';
 import { SITE_URL, buildSitemap, robotsTxt, sitemapUrls } from './gen-sitemap.mjs';
 import { CSP_META_TAG } from './csp.mjs';
 import { kitAccent, kitColors, kitDisplayName } from './kit-schema.mjs';
+import {
+  collectKeywordDuplicates,
+  deriveSiteMeta,
+  extractPageMeta,
+  loadSiteNames,
+  normalizeMeta,
+} from './meta-derive.mjs';
 
 /**
  * CSS minifier - removes comments, collapses whitespace, optimizes - but is
@@ -251,6 +260,18 @@ const LD_BLOCK_RE = /(<script\b[^>]*application\/ld\+json[^>]*>)([\s\S]*?)(<\/sc
 /** The one spelling everything must end up speaking, in grep shape. */
 const LD_LICENSE_CANONICAL = `"license": ${JSON.stringify(ORG_LICENSE_SPDX)}`;
 
+// Per-kit meta identity + corpus keyword duplicates, read ONCE over the sites/
+// sources (S-website-10). check-meta.mjs calls the same two readers, so the
+// gate and the build judge identical values despite CI running `npm run meta`
+// before `npm run build`.
+const siteNames = await loadSiteNames({ sitesDir: SRC_SITES, kitsDir: SRC_KITS });
+const duplicateKeywordKeys = collectKeywordDuplicates({
+  sitesDir: SRC_SITES,
+  names: siteNames,
+  ssotKeywords: LANDING_CONTENT.meta.keywords,
+});
+const metaDerive = { pages: 0, changedPages: 0, titles: 0, descriptions: 0, keywords: 0 };
+
 const kitSummaries = [];
 const errorKits = {};
 // Every kit that could not be turned into a usable object, with the reason.
@@ -286,6 +307,23 @@ for (const file of kitFiles) {
     fixSymlinks(dst);
     minifyCssDir(dst);
     stampOrganizationLd(dst, slug);
+    // Fifth transformation (S-website-10): re-voice the generic title /
+    // description / keyword clone families into kit-specific, corpus-unique
+    // values. Identity comes from the same reader the gate uses; a kit that
+    // kitDisplayName() rejects fails the build later in this loop anyway.
+    const ident = siteNames.get(slug) ?? { name: kitDisplayName(kit, slug), tagline: '' };
+    const derived = deriveSiteMeta(dst, {
+      name: ident.name,
+      tagline: ident.tagline,
+      ssotDescription: LANDING_CONTENT.meta.description,
+      ssotKeywords: LANDING_CONTENT.meta.keywords,
+      duplicateKeywordKeys,
+    });
+    metaDerive.pages += derived.pages;
+    metaDerive.changedPages += derived.changedPages;
+    metaDerive.titles += derived.titles;
+    metaDerive.descriptions += derived.descriptions;
+    metaDerive.keywords += derived.keywords;
   }
 
   // Per-kit data for the root 404 shim: which kits own a themed 404 page, and
@@ -524,6 +562,66 @@ if (missingOg.length) {
   }
 }
 
+// S-website-10 dist laws — acceptance is about the SHIPPED artifact ("zero dist
+// pages share a title"), and check-meta.mjs runs against sites/ sources, so the
+// build re-measures the post-derivation corpus itself: every emitted page
+// (root gallery/404 + all kit dirs' top-level HTML — the exact population the
+// CSP/fingerprint walks cover) must carry a globally-unique effective <title>,
+// a description unique across kit dirs (within-kit repetition is the by-design
+// per-page-type allowance: one kit, one brand line), and keywords unique across
+// kit dirs except the declared shared SSOT product-keyword allowlist. This is
+// the belt that makes a derivation/gate drift impossible to ship.
+{
+  const titleOwners = new Map();
+  const descOwners = new Map();
+  const kwOwners = new Map();
+  const ssotKey = normalizeMeta(LANDING_CONTENT.meta.keywords.join(', '));
+  const dupes = [];
+  const pages = [
+    ...readdirSync(DIST)
+      .filter((f) => f.endsWith('.html'))
+      .map((f) => ({ slug: '@root', file: f })),
+    ...emittedSiteDirs.flatMap((slug) =>
+      readdirSync(join(DIST, slug))
+        .filter((f) => f.endsWith('.html'))
+        .map((file) => ({ slug, file })),
+    ),
+  ];
+  for (const { slug, file } of pages) {
+    const rel = slug === '@root' ? file : `${slug}/${file}`;
+    const meta = extractPageMeta(readFileSync(join(DIST, rel), 'utf8'));
+    if (meta.title != null) {
+      const key = normalizeMeta(meta.title);
+      const owner = titleOwners.get(key);
+      if (owner !== undefined) dupes.push(`title "${meta.title}" shared by ${owner} and ${rel}`);
+      else titleOwners.set(key, rel);
+    }
+    if (meta.description != null) {
+      const key = normalizeMeta(meta.description);
+      const owner = descOwners.get(key);
+      if (owner !== undefined && owner !== slug) {
+        dupes.push(`description shared by kit "${owner}" and "${slug}" (${rel})`);
+      } else if (owner === undefined) descOwners.set(key, slug);
+    }
+    if (meta.keywords != null) {
+      const key = normalizeMeta(meta.keywords);
+      if (key !== ssotKey) {
+        const owner = kwOwners.get(key);
+        if (owner !== undefined && owner !== slug) {
+          dupes.push(`keywords "${meta.keywords}" shared by kit "${owner}" and "${slug}" (${rel})`);
+        } else if (owner === undefined) kwOwners.set(key, slug);
+      }
+    }
+  }
+  if (dupes.length) {
+    throw new Error(
+      `build: meta uniqueness law (S-website-10) failed — ${dupes.length} duplicate(s):\n` +
+        dupes.slice(0, 20).map((d) => `  ✗ ${d}`).join('\n') +
+        (dupes.length > 20 ? `\n  … and ${dupes.length - 20} more` : ''),
+    );
+  }
+}
+
 // State the denominator. "76 brand kit(s), 76 built site(s)" was the original
 // lie: both numbers counted only the kits that loaded, so the sentence was true
 // and useless. The first number below is the file count from the brand-kits/
@@ -537,6 +635,8 @@ console.log(
     `(${inlineScan.exempt} data-only script blocks exempt) ` +
     `+ font-url gate: ${fontUrlScan.checked} relative url(s) across ${fontUrlScan.files} dist CSS file(s) all resolve ` +
     `+ asset fingerprint: ${assetStamp.refs} css/js ref(s) → ${assetStamp.assets} file hash(es) across ${assetStamp.pages} page(s) ` +
+    `+ meta derivation: ${metaDerive.changedPages}/${metaDerive.pages} kit page(s) re-voiced ` +
+    `(titles ${metaDerive.titles}, descriptions ${metaDerive.descriptions}, keywords ${metaDerive.keywords}) ` +
     `→ ${DIST}`,
 );
 for (const k of kitSummaries) {
