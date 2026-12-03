@@ -247,9 +247,9 @@ const brandKit = {
     },
     neutral: {
       name: "Dusk Mauve",
-      hex: "#5A4A70",
-      rgb: "rgb(90, 74, 112)",
-      hsl: "hsl(270, 20%, 36%)",
+      hex: "#8A7A9A",
+      rgb: "rgb(138, 122, 154)",
+      hsl: "hsl(270, 14%, 54%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces.",
       contrast_targets: ["cosmic_earth"],
     },

@@ -249,9 +249,9 @@ const brandKit = {
     },
     neutral: {
       name: "Sea Sage",
-      hex: "#3A6060",
-      rgb: "rgb(58, 96, 96)",
-      hsl: "hsl(180, 25%, 30%)",
+      hex: "#548B8B",
+      rgb: "rgb(84, 139, 139)",
+      hsl: "hsl(180, 25%, 44%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces.",
       contrast_targets: ["lagoon_depths"],
     },

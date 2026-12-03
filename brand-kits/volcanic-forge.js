@@ -230,9 +230,9 @@ const brandKit = {
     },
     tertiary: {
       name: "Ember Gold",
-      hex: "#D4820A",
-      rgb: "rgb(212, 130, 10)",
-      hsl: "hsl(37, 91%, 44%)",
+      hex: "#B86C08",
+      rgb: "rgb(184, 108, 8)",
+      hsl: "hsl(34, 92%, 38%)",
       usage: "Ratings, badges, star marks, sulfur-crystal accents.",
       contrast_targets: ["obsidian", "basalt_dark"],
     },

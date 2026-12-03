@@ -222,9 +222,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Ultra Violet",
-      hex: "#9B00FF",
-      rgb: "rgb(155, 0, 255)",
-      hsl: "hsl(272, 100%, 50%)",
+      hex: "#AF33FF",
+      rgb: "rgb(175, 51, 255)",
+      hsl: "hsl(276, 100%, 60%)",
       usage: "Primary CTAs, active states, the blacklight anchor — the quintessential psychedelic purple.",
       contrast_targets: ["blacklight_indigo", "deep_purple_haze"],
     },
@@ -246,9 +246,9 @@ const brandKit = {
     },
     neutral: {
       name: "Muted Mauve",
-      hex: "#6B5080",
-      rgb: "rgb(107, 80, 128)",
-      hsl: "hsl(272, 23%, 41%)",
+      hex: "#8A6BA2",
+      rgb: "rgb(138, 107, 162)",
+      hsl: "hsl(274, 23%, 53%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces.",
       contrast_targets: ["blacklight_indigo"],
     },
@@ -396,9 +396,9 @@ const brandKit = {
 
   fonts: {
     headline: {
-      family: "Lobster",
+      family: "Fredoka One",
       weight: [400],
-      fallbacks: ["Pacifico", "Righteous", "cursive"],
+      fallbacks: ["Lobster", "Pacifico", "Righteous", "cursive"],
       usage: "Dramatic page titles, hero headlines — swirling, organic, hand-lettered psychedelic feel.",
       tracking: "0.01em",
       line_height: 1.1,

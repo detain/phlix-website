@@ -36,6 +36,7 @@ import { pathToFileURL } from 'node:url';
 import { SITE_URL, buildSitemap, robotsTxt, sitemapUrls } from './gen-sitemap.mjs';
 import { CSP_META_TAG } from './csp.mjs';
 import { kitAccent, kitColors, kitDisplayName } from './kit-schema.mjs';
+import { checkCorpusAgreement } from './kit-css-agreement.mjs';
 import {
   collectKeywordDuplicates,
   deriveSiteMeta,
@@ -295,6 +296,9 @@ const duplicateKeywordKeys = collectKeywordDuplicates({
 const metaDerive = { pages: 0, changedPages: 0, titles: 0, descriptions: 0, keywords: 0 };
 
 const kitSummaries = [];
+// S-website-05: raw {slug, kit, built} per loaded kit — the kit↔CSS agreement
+// check runs after the loop (and after the completeness gate) on this set.
+const agreementEntries = [];
 const errorKits = {};
 // Every kit that could not be turned into a usable object, with the reason.
 // Collected rather than thrown on first sight so one run reports ALL of them;
@@ -368,6 +372,7 @@ for (const file of kitFiles) {
     colors: kitColors(kit, slug),
     accent: kitAccent(kit, slug),
   });
+  agreementEntries.push({ slug, kit, built });
 }
 
 // A kit that will not load is a BUILD FAILURE, not a warning. It means a site
@@ -413,6 +418,34 @@ if (kitSummaries.length !== kitFiles.length) {
           .map((k) => `  ✗ ${k.slug}: colors=${k.colors.length ? 'ok' : 'EMPTY'}, accent=${k.accent || 'null'}`)
           .join('\n') +
         `\nEach must declare a mappable colour group (colors/palette) with at least one #hex role.`,
+    );
+  }
+}
+
+// S-website-05 — kit↔CSS AGREEMENT. A brand kit is a datasheet for its shipped
+// site: every colour/font role that the site's :root states as a literal must
+// match the kit, or the marketing copy in the kit describes a site that does
+// not exist (finding phlix-website-005 measured 62/79 kits diverging this way
+// before the corpus was regenerated from the shipped tokens). This is the fence
+// that keeps it that way, in the same byte-pin spirit as the manifest-count
+// check above: fail-loud, whole-list, one run reports every divergence.
+// Comparison semantics (skips, aliases, the single exemption) are documented
+// in tools/kit-css-agreement.mjs. Fixture builds (no css/ in the site dir)
+// skip and stay green by design.
+let agreementStats;
+{
+  const toCheck = [];
+  for (const { slug, kit, built } of agreementEntries) {
+    if (built) toCheck.push({ slug, kit });
+  }
+  agreementStats = checkCorpusAgreement(toCheck, SRC_SITES);
+  if (agreementStats.violations.length) {
+    throw new Error(
+      `build: ${agreementStats.violations.length} kit↔CSS divergence(s) across ${agreementStats.kits} checked kit(s) — brand kits must state the shipped :root truth:\n` +
+        agreementStats.violations.map((v) => `  ✗ ${v.slug}: ${v.why}`).join('\n') +
+        `\nEither update brand-kits/<slug>.js to the shipped value (regenerate rgb/hsl too), ` +
+        `or change the site CSS deliberately and carry both sides. ` +
+        `An intentional CSS alias belongs in EXEMPTIONS in tools/kit-css-agreement.mjs with a reason.`,
     );
   }
 }
@@ -668,6 +701,8 @@ console.log(
     `+ root meta ceremony: canonical/og/twitter stamped on dist/index.html ` +
     `+ year token: ${yearStamp.tokens} token(s) → ${yearStamp.year} across ${yearStamp.pages} page(s) ` +
     `(S-website-11) ` +
+    `+ kit↔CSS agreement: ${agreementStats.kits} kit(s), ${agreementStats.compared} token(s) compared, ` +
+    `0 divergent (${agreementStats.exempt} exempt) ` +
     `→ ${DIST}`,
 );
 for (const k of kitSummaries) {

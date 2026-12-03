@@ -245,9 +245,9 @@ const brandKit = {
     },
     neutral: {
       name: "Space Grey",
-      hex: "#52616B",
-      rgb: "rgb(82, 97, 107)",
-      hsl: "hsl(206, 13%, 37%)",
+      hex: "#687B88",
+      rgb: "rgb(104, 123, 136)",
+      hsl: "hsl(204, 13%, 47%)",
       usage: "Muted UI chrome, dividers, secondary labels, inactive states.",
       contrast_targets: ["void_black", "stellar_white"],
     },

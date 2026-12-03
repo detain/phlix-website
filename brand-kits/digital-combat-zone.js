@@ -215,7 +215,7 @@ const brandKit = {
       rgb: "rgb(255, 62, 62)",
       hsl: "hsl(0, 100%, 62%)",
       usage: "Primary CTAs, active states, impact accents, energy particles.",
-      contrast_targets: ["deep_space", "midnight_navy"],
+      contrast_targets: ["tactical_silver", "midnight_navy"],
     },
     secondary: {
       name: "Fire Orange",
@@ -223,7 +223,7 @@ const brandKit = {
       rgb: "rgb(255, 107, 53)",
       hsl: "hsl(19, 100%, 60%)",
       usage: "Fire particles, warning states, secondary emphasis.",
-      contrast_targets: ["deep_space", "midnight_navy"],
+      contrast_targets: ["tactical_silver", "midnight_navy"],
     },
     tertiary: {
       name: "Electric Cyan",
@@ -231,14 +231,14 @@ const brandKit = {
       rgb: "rgb(0, 217, 255)",
       hsl: "hsl(189, 100%, 50%)",
       usage: "Speed lines, highlights, link accents, digital effects.",
-      contrast_targets: ["deep_space", "midnight_navy"],
+      contrast_targets: ["tactical_silver", "midnight_navy"],
     },
     neutral: {
-      name: "Deep Space",
-      hex: "#1A1A2E",
-      rgb: "rgb(26, 26, 46)",
-      hsl: "hsl(240, 29%, 14%)",
-      usage: "Primary dark backgrounds, card surfaces in dark contexts.",
+      name: "Tactical Silver",
+      hex: "#A0A0B0",
+      rgb: "rgb(160, 160, 176)",
+      hsl: "hsl(240, 9%, 66%)",
+      usage: "Muted neutral chrome, secondary text, dimmed panel tints.",
       contrast_targets: ["electric_cyan", "combat_red"],
     },
     background: {
@@ -271,7 +271,7 @@ const brandKit = {
       rgb: "rgb(245, 245, 247)",
       hsl: "hsl(240, 6%, 96%)",
       usage: "Primary body text, headlines on dark backgrounds.",
-      contrast_targets: ["midnight_navy", "deep_space", "arena_dark"],
+      contrast_targets: ["midnight_navy", "tactical_silver", "arena_dark"],
     },
     text_secondary: {
       name: "Smoke Gray",
@@ -279,7 +279,7 @@ const brandKit = {
       rgb: "rgb(160, 160, 176)",
       hsl: "hsl(240, 9%, 66%)",
       usage: "Secondary text, captions, muted content.",
-      contrast_targets: ["midnight_navy", "deep_space"],
+      contrast_targets: ["midnight_navy", "tactical_silver"],
     },
     success: {
       name: "Victory Green",
@@ -287,7 +287,7 @@ const brandKit = {
       rgb: "rgb(57, 255, 20)",
       hsl: "hsl(116, 100%, 54%)",
       usage: "Success states, confirmations, win conditions.",
-      contrast_targets: ["deep_space", "midnight_navy"],
+      contrast_targets: ["tactical_silver", "midnight_navy"],
     },
     warning: {
       name: "Alert Amber",
@@ -295,7 +295,7 @@ const brandKit = {
       rgb: "rgb(255, 215, 0)",
       hsl: "hsl(51, 100%, 50%)",
       usage: "Warnings, caution states.",
-      contrast_targets: ["deep_space", "midnight_navy"],
+      contrast_targets: ["tactical_silver", "midnight_navy"],
     },
     error: {
       name: "Fatal Red",
@@ -303,7 +303,7 @@ const brandKit = {
       rgb: "rgb(255, 23, 68)",
       hsl: "hsl(348, 100%, 55%)",
       usage: "Errors, destructive actions, critical failures.",
-      contrast_targets: ["arena_white", "deep_space"],
+      contrast_targets: ["arena_white", "tactical_silver"],
     },
     info: {
       name: "Intel Cyan",
@@ -311,7 +311,7 @@ const brandKit = {
       rgb: "rgb(0, 229, 255)",
       hsl: "hsl(189, 100%, 50%)",
       usage: "Informational banners, tips, neutral highlights.",
-      contrast_targets: ["deep_space", "midnight_navy"],
+      contrast_targets: ["tactical_silver", "midnight_navy"],
     },
     focus: {
       name: "Target Cyan",
@@ -319,7 +319,7 @@ const brandKit = {
       rgb: "rgb(0, 217, 255)",
       hsl: "hsl(189, 100%, 50%)",
       usage: "Keyboard focus rings (paired with offset).",
-      contrast_targets: ["midnight_navy", "deep_space"],
+      contrast_targets: ["midnight_navy", "tactical_silver"],
     },
     border: {
       name: "Grid Line",

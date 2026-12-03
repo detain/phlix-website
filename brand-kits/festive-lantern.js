@@ -219,9 +219,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Vermillion Red",
-      hex: "#C0392B",
-      rgb: "rgb(192, 57, 43)",
-      hsl: "hsl(6, 64%, 46%)",
+      hex: "#D44C3E",
+      rgb: "rgb(212, 76, 62)",
+      hsl: "hsl(6, 64%, 54%)",
       usage: "Primary CTAs, active states, lantern bodies, dominant brand color.",
       contrast_targets: ["pearl_white", "imperial_gold"],
     },
@@ -243,9 +243,9 @@ const brandKit = {
     },
     neutral: {
       name: "Warm Lacquer Brown",
-      hex: "#6B3A2A",
-      rgb: "rgb(107, 58, 42)",
-      hsl: "hsl(14, 43%, 29%)",
+      hex: "#B66347",
+      rgb: "rgb(182, 99, 71)",
+      hsl: "hsl(15, 44%, 50%)",
       usage: "Muted UI chrome, dividers, secondary text on light surfaces.",
       contrast_targets: ["pearl_white", "warm_parchment"],
     },

@@ -243,9 +243,9 @@ const brandKit = {
     },
     neutral: {
       name: "Halftone Gray",
-      hex: "#555550",
-      rgb: "rgb(85, 85, 80)",
-      hsl: "hsl(60, 3%, 32%)",
+      hex: "#7a7a73",
+      rgb: "rgb(122, 122, 115)",
+      hsl: "hsl(60, 3%, 46%)",
       usage: "Muted UI chrome, dividers, secondary text, photo halftone mid-tone.",
       contrast_targets: ["xerox_black"],
     },

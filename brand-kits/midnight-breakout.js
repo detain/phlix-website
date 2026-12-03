@@ -219,9 +219,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Prison Navy",
-      hex: "#2C3E50",
-      rgb: "rgb(44, 62, 80)",
-      hsl: "hsl(210, 30%, 24%)",
+      hex: "#6487AA",
+      rgb: "rgb(100, 135, 170)",
+      hsl: "hsl(210, 29%, 53%)",
       usage: "Primary backgrounds, header, sections. The dark cell block.",
       contrast_targets: ["white", "light_gray", "accent_red", "accent_amber"],
     },

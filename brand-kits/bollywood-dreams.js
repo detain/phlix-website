@@ -252,9 +252,9 @@ const brandKit = {
     },
     neutral: {
       name: "Sandalwood",
-      hex: "#7A5040",
-      rgb: "rgb(122, 80, 64)",
-      hsl: "hsl(16, 31%, 36%)",
+      hex: "#A26A55",
+      rgb: "rgb(162, 106, 85)",
+      hsl: "hsl(16, 31%, 48%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces.",
       contrast_targets: ["midnight_mandir"],
     },

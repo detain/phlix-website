@@ -245,9 +245,9 @@ const brandKit = {
     },
     neutral: {
       name: "Smoke Violet",
-      hex: "#6B5C7C",
-      rgb: "rgb(107, 92, 124)",
-      hsl: "hsl(271, 15%, 42%)",
+      hex: "#827195",
+      rgb: "rgb(130, 113, 149)",
+      hsl: "hsl(268, 15%, 51%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces — the city's exhaust haze.",
       contrast_targets: ["tokyo_night"],
     },

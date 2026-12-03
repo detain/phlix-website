@@ -245,9 +245,9 @@ const brandKit = {
     },
     neutral: {
       name: "Deep Current",
-      hex: "#2A4860",
-      rgb: "rgb(42, 72, 96)",
-      hsl: "hsl(207, 39%, 27%)",
+      hex: "#4A7FA9",
+      rgb: "rgb(74, 127, 169)",
+      hsl: "hsl(207, 39%, 48%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces — the water itself.",
       contrast_targets: ["hadal_darkness"],
     },

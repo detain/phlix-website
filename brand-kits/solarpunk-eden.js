@@ -315,9 +315,9 @@ const brandKit = {
     },
     focus: {
       name: "Sunbeam Focus",
-      hex: "#E8A020",
-      rgb: "rgb(232, 160, 32)",
-      hsl: "hsl(38, 81%, 52%)",
+      hex: "#B87C13",
+      rgb: "rgb(184, 124, 19)",
+      hsl: "hsl(38, 81%, 40%)",
       usage: "Keyboard-focus ring (golden glow, paired with 2px parchment offset).",
       contrast_targets: ["parchment", "greenhouse_glass"],
     },

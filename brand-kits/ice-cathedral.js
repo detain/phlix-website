@@ -239,9 +239,9 @@ const brandKit = {
     },
     neutral: {
       name: "Ice Shadow",
-      hex: "#2A4A6A",
-      rgb: "rgb(42, 74, 106)",
-      hsl: "hsl(210, 43%, 29%)",
+      hex: "#4880B7",
+      rgb: "rgb(72, 128, 183)",
+      hsl: "hsl(210, 44%, 50%)",
       usage: "Muted UI chrome, dividers, secondary text on deep ice surfaces.",
       contrast_targets: ["polar_night"],
     },

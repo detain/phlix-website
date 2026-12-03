@@ -219,9 +219,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Combat Red",
-      hex: "#E94560",
-      rgb: "rgb(233, 69, 96)",
-      hsl: "hsl(350, 78%, 59%)",
+      hex: "#EA4A64",
+      rgb: "rgb(234, 74, 100)",
+      hsl: "hsl(350, 79%, 60%)",
       usage: "Primary alerts, critical targets, CTA buttons, active states, artillery strike accents.",
       contrast_targets: ["deep_navy", "midnight_armor"],
     },
@@ -251,9 +251,9 @@ const brandKit = {
     },
     background: {
       name: "Midnight Armor",
-      hex: "#16213E",
-      rgb: "rgb(22, 33, 62)",
-      hsl: "hsl(224, 48%, 16%)",
+      hex: "#1A1A2E",
+      rgb: "rgb(26, 26, 46)",
+      hsl: "hsl(240, 28%, 14%)",
       usage: "Page backgrounds, section backgrounds, panel surfaces.",
       contrast_targets: ["combat_red", "tactical_blue", "radar_green"],
     },
@@ -323,9 +323,9 @@ const brandKit = {
     },
     focus: {
       name: "Target Blue",
-      hex: "#0F3460",
-      rgb: "rgb(15, 52, 96)",
-      hsl: "hsl(214, 73%, 22%)",
+      hex: "#1E69C1",
+      rgb: "rgb(30, 105, 193)",
+      hsl: "hsl(212, 73%, 44%)",
       usage: "Keyboard focus rings (paired with offset glow).",
       contrast_targets: ["display_white", "slate_steel"],
     },

@@ -212,10 +212,10 @@ const brandKit = {
 
   colors: {
     primary: {
-      name: "Sunflower Yellow",
-      hex: "#F2C12E",
-      rgb: "rgb(242, 193, 46)",
-      hsl: "hsl(45, 89%, 56%)",
+      name: "Sunflower Bronze",
+      hex: "#866708",
+      rgb: "rgb(134, 103, 8)",
+      hsl: "hsl(45, 89%, 28%)",
       usage: "Primary CTAs, active states, featured badges, key highlight accents.",
       contrast_targets: ["barn_red", "text_ink", "clover_green"],
     },
@@ -237,9 +237,9 @@ const brandKit = {
     },
     neutral: {
       name: "Clover Green",
-      hex: "#4E7C59",
-      rgb: "rgb(78, 124, 89)",
-      hsl: "hsl(133, 23%, 40%)",
+      hex: "#4A7655",
+      rgb: "rgb(74, 118, 85)",
+      hsl: "hsl(135, 23%, 38%)",
       usage: "Success states, muted UI chrome, botanical outlines, dividers.",
       contrast_targets: ["hay_cream", "white"],
     },

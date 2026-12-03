@@ -209,9 +209,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Electric Purple",
-      hex: "#5F27CD",
-      rgb: "rgb(95, 39, 205)",
-      hsl: "hsl(259, 69%, 48%)",
+      hex: "#936BE3",
+      rgb: "rgb(147, 107, 227)",
+      hsl: "hsl(260, 68%, 65%)",
       usage: "Primary backgrounds, electric arcs, lightning bolt accents, active states, focus rings — the core voltage.",
       contrast_targets: ["storm_dark", "plasma_cyan", "arc_orange"],
     },

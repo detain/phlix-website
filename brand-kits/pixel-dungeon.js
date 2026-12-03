@@ -219,9 +219,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Mario Red",
-      hex: "#E8001A",
-      rgb: "rgb(232, 0, 26)",
-      hsl: "hsl(353, 100%, 45%)",
+      hex: "#F5001B",
+      rgb: "rgb(245, 0, 27)",
+      hsl: "hsl(353, 100%, 48%)",
       usage: "Primary CTAs, active states, the single most important action color per screen.",
       contrast_targets: ["cartridge_black", "screen_black"],
     },
@@ -243,9 +243,9 @@ const brandKit = {
     },
     neutral: {
       name: "Pixel Gray",
-      hex: "#666660",
-      rgb: "rgb(102, 102, 96)",
-      hsl: "hsl(60, 3%, 39%)",
+      hex: "#7a7a73",
+      rgb: "rgb(122, 122, 115)",
+      hsl: "hsl(60, 3%, 46%)",
       usage: "Controller gray — muted UI chrome, dividers, secondary text.",
       contrast_targets: ["cartridge_black"],
     },

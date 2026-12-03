@@ -205,9 +205,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Charcoal Steel",
-      hex: "#2D3436",
-      rgb: "rgb(45, 52, 54)",
-      hsl: "hsl(204, 9%, 19%)",
+      hex: "#76888D",
+      rgb: "rgb(118, 136, 141)",
+      hsl: "hsl(193, 9%, 51%)",
       usage: "Primary background, chrome surfaces.",
       contrast_targets: ["cyan_accent", "white"],
     },

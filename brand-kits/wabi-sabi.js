@@ -315,9 +315,9 @@ const brandKit = {
     },
     focus: {
       name: "Kintsugi Focus",
-      hex: "#C8901A",
-      rgb: "rgb(200, 144, 26)",
-      hsl: "hsl(38, 77%, 44%)",
+      hex: "#B18017",
+      rgb: "rgb(177, 128, 23)",
+      hsl: "hsl(41, 77%, 39%)",
       usage: "Keyboard-focus ring (2px, paired with 2px rice-paper offset). Gold on ivory is distinctive.",
       contrast_targets: ["rice_paper", "aged_parchment"],
     },

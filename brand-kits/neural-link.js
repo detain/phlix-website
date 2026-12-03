@@ -13,12 +13,12 @@ export const neuralLink = {
   experienceArchetype: 'immersive',
 
   palette: {
-    primary: '#FF00FF',
-    secondary: '#00FFFF',
-    dark: '#1A1A2E',
-    darkMid: '#2D2D44',
-    accent: '#9D4EDD',
-    colors: ['#FF00FF', '#00FFFF', '#1A1A2E', '#2D2D44', '#9D4EDD']
+    primary: '#00F2FF',
+    secondary: '#7B2FFF',
+    dark: '#0A0A0A',
+    darkMid: '#1A1A2E',
+    accent: '#00FF9F',
+    colors: ['#00F2FF', '#7B2FFF', '#0A0A0A', '#1A1A2E', '#00FF9F']
   },
 
   typography: {

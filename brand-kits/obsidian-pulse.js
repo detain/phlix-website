@@ -227,7 +227,7 @@ const brandKit = {
       rgb: "rgb(0, 180, 255)",
       hsl: "hsl(198, 100%, 50%)",
       usage: "Primary CTAs, active states, focus rings, signal indicators, pulse animations.",
-      contrast_targets: ["obsidian", "deep_charcoal"],
+      contrast_targets: ["obsidian", "charcoal_steel"],
     },
     secondary: {
       name: "Platinum Silver",
@@ -235,7 +235,7 @@ const brandKit = {
       rgb: "rgb(200, 205, 214)",
       hsl: "hsl(220, 8%, 81%)",
       usage: "Hairline dividers, secondary labels, caption text, precision detail accents.",
-      contrast_targets: ["obsidian", "deep_charcoal"],
+      contrast_targets: ["obsidian", "charcoal_steel"],
     },
     tertiary: {
       name: "Pure White",
@@ -246,10 +246,10 @@ const brandKit = {
       contrast_targets: ["obsidian", "gloss_black"],
     },
     neutral: {
-      name: "Deep Charcoal",
-      hex: "#1C1F26",
-      rgb: "rgb(28, 31, 38)",
-      hsl: "hsl(225, 15%, 13%)",
+      name: "Charcoal Steel",
+      hex: "#6F7A95",
+      rgb: "rgb(111, 122, 149)",
+      hsl: "hsl(223, 15%, 51%)",
       usage: "Slightly elevated surfaces, card fills, secondary backgrounds.",
       contrast_targets: ["pure_white", "platinum_silver"],
     },
@@ -283,7 +283,7 @@ const brandKit = {
       rgb: "rgb(240, 242, 245)",
       hsl: "hsl(220, 12%, 95%)",
       usage: "Primary headline and body text on all dark surfaces.",
-      contrast_targets: ["obsidian", "matte_black", "deep_charcoal"],
+      contrast_targets: ["obsidian", "matte_black", "charcoal_steel"],
     },
     success: {
       name: "Precision Green",

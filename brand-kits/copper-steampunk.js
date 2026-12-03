@@ -215,9 +215,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Polished Copper",
-      hex: "#B5651D",
-      rgb: "rgb(181, 101, 29)",
-      hsl: "hsl(28, 72%, 41%)",
+      hex: "#BC691E",
+      rgb: "rgb(188, 105, 30)",
+      hsl: "hsl(28, 72%, 43%)",
       usage: "Primary CTAs, active states, pipe highlights, key emphasis.",
       contrast_targets: ["soot_black", "mahogany_dark"],
     },

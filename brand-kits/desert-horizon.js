@@ -216,9 +216,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Terracotta",
-      hex: "#C2542A",
-      rgb: "rgb(194, 84, 42)",
-      hsl: "hsl(20, 64%, 46%)",
+      hex: "#A94925",
+      rgb: "rgb(169, 73, 37)",
+      hsl: "hsl(16, 64%, 40%)",
       usage: "Primary CTAs, active nav states, key emphasis accents.",
       contrast_targets: ["sandstone", "bone_white"],
     },
@@ -240,9 +240,9 @@ const brandKit = {
     },
     neutral: {
       name: "Sage Green",
-      hex: "#7A8C68",
-      rgb: "rgb(122, 140, 104)",
-      hsl: "hsl(91, 15%, 48%)",
+      hex: "#5D6A4F",
+      rgb: "rgb(93, 106, 79)",
+      hsl: "hsl(89, 15%, 36%)",
       usage: "Muted UI chrome, dividers, subdued tags, secondary text on sandstone.",
       contrast_targets: ["sandstone"],
     },

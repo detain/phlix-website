@@ -311,9 +311,9 @@ const brandKit = {
     },
     focus: {
       name: "Gold Leaf Glow",
-      hex: "#C9980A",
-      rgb: "rgb(201, 152, 10)",
-      hsl: "hsl(44, 91%, 41%)",
+      hex: "#AE7F0A",
+      rgb: "rgb(174, 127, 10)",
+      hsl: "hsl(43, 89%, 36%)",
       usage: "Keyboard-focus ring — gold leaf on vellum, always visible.",
       contrast_targets: ["vellum", "ink_black"],
     },

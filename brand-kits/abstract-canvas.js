@@ -244,9 +244,9 @@ const brandKit = {
     },
     neutral: {
       name: "Raw Umber",
-      hex: "#8A8070",
-      rgb: "rgb(138, 128, 112)",
-      hsl: "hsl(36, 10%, 49%)",
+      hex: "#726A5D",
+      rgb: "rgb(114, 106, 93)",
+      hsl: "hsl(37, 10%, 41%)",
       usage: "Muted UI chrome, dividers, secondary text — classic painter's earth tone.",
       contrast_targets: ["gallery_linen"],
     },

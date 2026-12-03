@@ -208,9 +208,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Kapow Red",
-      hex: "#FF1A1A",
-      rgb: "rgb(255, 26, 26)",
-      hsl: "hsl(0, 100%, 55%)",
+      hex: "#EB0000",
+      rgb: "rgb(235, 0, 0)",
+      hsl: "hsl(0, 100%, 46%)",
       usage: "Primary CTAs, active states, starburst accents, hero backgrounds.",
       contrast_targets: ["white", "yellow"],
     },
@@ -304,9 +304,9 @@ const brandKit = {
     },
     focus: {
       name: "Zap Yellow Focus",
-      hex: "#FFE600",
-      rgb: "rgb(255, 230, 0)",
-      hsl: "hsl(54, 100%, 50%)",
+      hex: "#A39300",
+      rgb: "rgb(163, 147, 0)",
+      hsl: "hsl(54, 100%, 32%)",
       usage: "Keyboard focus ring — yellow with black offset, impossible to miss.",
       contrast_targets: ["newsprint_black"],
     },

@@ -208,9 +208,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Nebula Violet",
-      hex: "#7B3FBE",
-      rgb: "rgb(123, 63, 190)",
-      hsl: "hsl(272, 50%, 50%)",
+      hex: "#9462CB",
+      rgb: "rgb(148, 98, 203)",
+      hsl: "hsl(269, 50%, 59%)",
       usage: "Primary CTAs, active states, highlight rings, primary badges.",
       contrast_targets: ["space_black", "star_white"],
     },

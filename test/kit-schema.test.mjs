@@ -78,7 +78,7 @@ describe('kit-schema: colours', () => {
     ok(colors.length >= 4, 'bio-engineering declares at least primary/secondary/accent/background');
     strictEqual(colors[0], '#00FF87'); // primary first
     strictEqual(colors[1], '#00B4D8'); // secondary second
-    strictEqual(colors[2], '#7B2CBF'); // accent third (its own position, not insertion order)
+    strictEqual(colors[2], '#A05EDA'); // accent third (its own position, not insertion order)
     strictEqual(kitAccent(kit, 'bio-engineering'), '#00FF87');
   });
 
@@ -145,7 +145,7 @@ describe('kit-schema: type', () => {
 
   it('shape c — role→{fontFamily, weight:700 scalar}; sibling metrics ignored (night-hawk)', async () => {
     const view = kitFontsView(await realKit('night-hawk'), 'night-hawk');
-    strictEqual(view.display.family, 'Orbitron');
+    strictEqual(view.display.family, 'Fira Code'); // S-website-05: kit head follows shipped --font-display
     strictEqual(view.display.weight, 700);
   });
 

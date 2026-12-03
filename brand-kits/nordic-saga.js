@@ -250,9 +250,9 @@ const brandKit = {
     },
     neutral: {
       name: "Iron Dust",
-      hex: "#5A6070",
-      rgb: "rgb(90, 96, 112)",
-      hsl: "hsl(223, 11%, 40%)",
+      hex: "#737B8F",
+      rgb: "rgb(115, 123, 143)",
+      hsl: "hsl(223, 11%, 51%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces.",
       contrast_targets: ["fjord_night"],
     },

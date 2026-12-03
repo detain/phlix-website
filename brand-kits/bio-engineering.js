@@ -19,7 +19,7 @@ export const bioEngineering = {
   palette: {
     primary: '#00FF87',
     secondary: '#00B4D8',
-    accent: '#7B2CBF',
+    accent: '#A05EDA',
     highlight: '#FF006E',
     dark: '#1A1A2E',
     background: '#0D1117',

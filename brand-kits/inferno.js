@@ -221,9 +221,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Crimson Flame",
-      hex: "#DC143C",
-      rgb: "rgb(220, 20, 60)",
-      hsl: "hsl(348, 83%, 47%)",
+      hex: "#EA1D46",
+      rgb: "rgb(234, 29, 70)",
+      hsl: "hsl(348, 83%, 52%)",
       usage: "Primary CTAs, active states, focus rings, magma flow highlights.",
       contrast_targets: ["obsidian", "volcanic_glass"],
     },

@@ -243,9 +243,9 @@ const brandKit = {
     },
     neutral: {
       name: "Blue-Gray Smoke",
-      hex: "#4A5A6B",
-      rgb: "rgb(74, 90, 107)",
-      hsl: "hsl(210, 18%, 35%)",
+      hex: "#687F97",
+      rgb: "rgb(104, 127, 151)",
+      hsl: "hsl(211, 18%, 50%)",
       usage:
         "Muted UI chrome, dividers, secondary text, inactive states, " +
         "the haze between the spotlight and the dark.",

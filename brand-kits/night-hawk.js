@@ -33,18 +33,18 @@ export const nightHawk = {
   // Typography
   typography: {
     display: {
-      fontFamily: '"Orbitron", "Courier New", monospace',
+      fontFamily: '"Fira Code", "Orbitron", "Courier New", monospace',
       weight: 700,
       letterSpacing: '0.15em',
       textTransform: 'uppercase'
     },
     heading: {
-      fontFamily: '"Share Tech Mono", "Courier New", monospace',
+      fontFamily: '"Fira Code", "Share Tech Mono", "Courier New", monospace',
       weight: 600,
       letterSpacing: '0.1em'
     },
     body: {
-      fontFamily: '"Share Tech", "Courier New", monospace',
+      fontFamily: '"Fira Code", "Share Tech", "Courier New", monospace',
       weight: 400,
       letterSpacing: '0.05em'
     },

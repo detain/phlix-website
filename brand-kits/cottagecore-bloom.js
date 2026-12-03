@@ -214,9 +214,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Garden Rose",
-      hex: "#C8556A",
-      rgb: "rgb(200, 85, 106)",
-      hsl: "hsl(350, 43%, 56%)",
+      hex: "#C3465C",
+      rgb: "rgb(195, 70, 92)",
+      hsl: "hsl(349, 51%, 52%)",
       usage: "Primary CTAs, active states, the warmest and most welcoming accent.",
       contrast_targets: ["warm_ivory", "garden_cream"],
     },
@@ -238,9 +238,9 @@ const brandKit = {
     },
     neutral: {
       name: "Warm Taupe",
-      hex: "#B0A090",
-      rgb: "rgb(176, 160, 144)",
-      hsl: "hsl(30, 13%, 63%)",
+      hex: "#816E5C",
+      rgb: "rgb(129, 110, 92)",
+      hsl: "hsl(29, 17%, 43%)",
       usage: "Muted UI chrome, dividers, secondary text, subtle structural lines.",
       contrast_targets: ["warm_ivory"],
     },

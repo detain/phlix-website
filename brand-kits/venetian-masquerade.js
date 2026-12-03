@@ -211,9 +211,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Crimson Velvet",
-      hex: "#8B1A1A",
-      rgb: "rgb(139, 26, 26)",
-      hsl: "hsl(0, 68%, 32%)",
+      hex: "#DC4343",
+      rgb: "rgb(220, 67, 67)",
+      hsl: "hsl(0, 69%, 56%)",
       usage: "Primary CTAs, key emphasis, draped curtain accents, active states.",
       contrast_targets: ["ivory", "burnished_gold"],
     },

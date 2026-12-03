@@ -236,9 +236,9 @@ const brandKit = {
     },
     neutral: {
       name: "Desert Stone",
-      hex: "#8C6A4A",
-      rgb: "rgb(140, 106, 74)",
-      hsl: "hsl(27, 31%, 42%)",
+      hex: "#987350",
+      rgb: "rgb(152, 115, 80)",
+      hsl: "hsl(29, 31%, 45%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces.",
       contrast_targets: ["midnight_medina"],
     },

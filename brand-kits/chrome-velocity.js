@@ -217,9 +217,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Racing Red",
-      hex: "#CC0000",
-      rgb: "rgb(204, 0, 0)",
-      hsl: "hsl(0, 100%, 40%)",
+      hex: "#F70000",
+      rgb: "rgb(247, 0, 0)",
+      hsl: "hsl(0, 100%, 48%)",
       usage: "Primary CTAs, active states, critical accents, progress indicators — the singular attention vector.",
       contrast_targets: ["carbon_black", "signal_white"],
     },

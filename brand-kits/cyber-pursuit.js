@@ -239,9 +239,9 @@ const brandKit = {
     },
     neutral: {
       name: "Terminal Gray",
-      hex: "#4A4A4A",
-      rgb: "rgb(74, 74, 74)",
-      hsl: "hsl(0, 0%, 29%)",
+      hex: "#7C7C7C",
+      rgb: "rgb(124, 124, 124)",
+      hsl: "hsl(0, 0%, 49%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces.",
       contrast_targets: ["void_black"],
     },

@@ -136,6 +136,10 @@ function makeRoot(sites) {
         recursive: true,
         dereference: true,
       });
+      // S-website-05: the real subtree carries a real :root, so the kit must
+      // be the real one too — the kit↔CSS agreement gate would otherwise
+      // convict the synthetic #112233 stand-in, not the minifier law at test.
+      cpSync(join(ROOT, 'brand-kits', `${slug}.js`), join(dir, 'brand-kits', `${slug}.js`));
     }
   }
   writeFileSync(

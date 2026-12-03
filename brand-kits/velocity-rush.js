@@ -233,9 +233,9 @@ const brandKit = {
     },
     neutral: {
       name: "Night Asphalt",
-      hex: "#2C2C34",
-      rgb: "rgb(44, 44, 52)",
-      hsl: "hsl(240, 8%, 19%)",
+      hex: "#888899",
+      rgb: "rgb(136, 136, 153)",
+      hsl: "hsl(240, 8%, 57%)",
       usage: "Muted UI chrome, dividers, secondary text, disabled states.",
       contrast_targets: ["cyan", "text"],
     },

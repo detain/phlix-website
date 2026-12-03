@@ -227,9 +227,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Signal Red",
-      hex: "#FF3838",
-      rgb: "rgb(255, 56, 56)",
-      hsl: "hsl(0, 100%, 61%)",
+      hex: "#FF6B6B",
+      rgb: "rgb(255, 107, 107)",
+      hsl: "hsl(0, 100%, 71%)",
       usage: "Primary CTAs, active states, focus rings, blast accents.",
       contrast_targets: ["concrete_dark", "concrete_surface"],
     },

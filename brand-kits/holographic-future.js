@@ -246,11 +246,11 @@ const brandKit = {
       contrast_targets: ["midnight"],
     },
     background: {
-      name: "Chrome White",
-      hex: "#F0F4F8",
-      rgb: "rgb(240, 244, 248)",
-      hsl: "hsl(214, 29%, 96%)",
-      usage: "Light-mode default page background — cool near-white with a hint of silver.",
+      name: "Midnight Chrome",
+      hex: "#0D1117",
+      rgb: "rgb(13, 17, 23)",
+      hsl: "hsl(216, 28%, 7%)",
+      usage: "Default page background — deep midnight blue-black (shipped :root); the light near-white lives on as text/Chrome White.",
       contrast_targets: ["midnight", "electric_blue"],
     },
     surface: {

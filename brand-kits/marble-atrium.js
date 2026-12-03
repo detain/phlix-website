@@ -213,9 +213,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Champagne Gold",
-      hex: "#B8960C",
-      rgb: "rgb(184, 150, 12)",
-      hsl: "hsl(48, 88%, 38%)",
+      hex: "#866D09",
+      rgb: "rgb(134, 109, 9)",
+      hsl: "hsl(48, 87%, 28%)",
       usage: "Primary CTAs, active states, gilded rule lines, focus accents.",
       contrast_targets: ["marble_white", "carrara_surface"],
     },
@@ -237,9 +237,9 @@ const brandKit = {
     },
     neutral: {
       name: "Veining Grey",
-      hex: "#A0A09A",
-      rgb: "rgb(160, 160, 154)",
-      hsl: "hsl(64, 2%, 61%)",
+      hex: "#707069",
+      rgb: "rgb(112, 112, 105)",
+      hsl: "hsl(60, 3%, 43%)",
       usage: "Marble veining motifs, secondary text, dividers, disabled states.",
       contrast_targets: ["marble_white"],
     },
@@ -309,9 +309,9 @@ const brandKit = {
     },
     focus: {
       name: "Gold Focus Ring",
-      hex: "#B8960C",
-      rgb: "rgb(184, 150, 12)",
-      hsl: "hsl(48, 88%, 38%)",
+      hex: "#A7880B",
+      rgb: "rgb(167, 136, 11)",
+      hsl: "hsl(48, 88%, 35%)",
       usage: "Keyboard focus ring — champagne gold on white reads as precise and intentional.",
       contrast_targets: ["marble_white", "carrara_surface"],
     },

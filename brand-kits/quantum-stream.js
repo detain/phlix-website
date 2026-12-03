@@ -241,9 +241,9 @@ const brandKit = {
     },
     tertiary: {
       name: "Steel Blue",
-      hex: "#415A77",
-      rgb: "rgb(65, 90, 119)",
-      hsl: "hsl(212, 29%, 36%)",
+      hex: "#778DA9",
+      rgb: "rgb(119, 141, 169)",
+      hsl: "hsl(214, 23%, 56%)",
       usage: "Tertiary accents, electron glow, interactive highlights.",
       contrast_targets: ["deep_quantum", "silver_mist"],
     },

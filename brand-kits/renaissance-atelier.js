@@ -243,9 +243,9 @@ const brandKit = {
     },
     neutral: {
       name: "Verdigris",
-      hex: "#4A7C6F",
-      rgb: "rgb(74, 124, 111)",
-      hsl: "hsl(165, 25%, 39%)",
+      hex: "#447266",
+      rgb: "rgb(68, 114, 102)",
+      hsl: "hsl(164, 25%, 36%)",
       usage:
         "Muted accent for dividers, secondary labels, patina details on metalwork UI chrome.",
       contrast_targets: ["ivory", "parchment"],
@@ -317,9 +317,9 @@ const brandKit = {
     },
     focus: {
       name: "Gold Leaf Focus",
-      hex: "#C8971A",
-      rgb: "rgb(200, 151, 26)",
-      hsl: "hsl(42, 77%, 44%)",
+      hex: "#A87F16",
+      rgb: "rgb(168, 127, 22)",
+      hsl: "hsl(43, 77%, 37%)",
       usage: "Keyboard-focus ring — gold halo glow, 2px ring with 2px parchment offset.",
       contrast_targets: ["ivory_parchment", "surface"],
     },

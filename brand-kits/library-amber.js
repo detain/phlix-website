@@ -217,9 +217,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Amber Gold",
-      hex: "#C8861A",
-      rgb: "rgb(200, 134, 26)",
-      hsl: "hsl(37, 77%, 44%)",
+      hex: "#8D5F12",
+      rgb: "rgb(141, 95, 18)",
+      hsl: "hsl(38, 77%, 31%)",
       usage: "Primary CTAs, active states, focus highlights, key accents.",
       contrast_targets: ["mahogany_dark", "cream", "white"],
     },
@@ -313,9 +313,9 @@ const brandKit = {
     },
     focus: {
       name: "Brass Focus Ring",
-      hex: "#C8861A",
-      rgb: "rgb(200, 134, 26)",
-      hsl: "hsl(37, 77%, 44%)",
+      hex: "#B47817",
+      rgb: "rgb(180, 120, 23)",
+      hsl: "hsl(37, 77%, 40%)",
       usage: "Keyboard-focus ring. Amber gold on dark or light, always visible.",
       contrast_targets: ["mahogany_dark", "cream"],
     },

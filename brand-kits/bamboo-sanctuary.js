@@ -192,9 +192,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Celadon Grove",
-      hex: "#8FAF9F",
-      rgb: "rgb(143, 175, 159)",
-      hsl: "hsl(153, 18%, 62%)",
+      hex: "#527262",
+      rgb: "rgb(82, 114, 98)",
+      hsl: "hsl(150, 16%, 38%)",
       usage: "Primary CTAs, active states, key emphasis. The colour of light through bamboo leaves.",
       contrast_targets: ["warm_white", "charcoal_ink"],
     },
@@ -216,9 +216,9 @@ const brandKit = {
     },
     neutral: {
       name: "Stone Gray",
-      hex: "#8E8E85",
-      rgb: "rgb(142, 142, 133)",
-      hsl: "hsl(65, 3%, 54%)",
+      hex: "#6B6B63",
+      rgb: "rgb(107, 107, 99)",
+      hsl: "hsl(60, 4%, 40%)",
       usage: "Muted UI chrome, dividers, secondary text. The colour of a garden stone in rain.",
       contrast_targets: ["warm_white"],
     },
@@ -288,9 +288,9 @@ const brandKit = {
     },
     focus: {
       name: "Celadon Focus Ring",
-      hex: "#8FAF9F",
-      rgb: "rgb(143, 175, 159)",
-      hsl: "hsl(153, 18%, 62%)",
+      hex: "#67907B",
+      rgb: "rgb(103, 144, 123)",
+      hsl: "hsl(149, 17%, 48%)",
       usage: "Keyboard focus ring, paired with a 2px washi-white offset.",
       contrast_targets: ["washi_white", "morning_mist"],
     },

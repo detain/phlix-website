@@ -248,9 +248,9 @@ const brandKit = {
     },
     neutral: {
       name: "Incense Mauve",
-      hex: "#5A4070",
-      rgb: "rgb(90, 64, 112)",
-      hsl: "hsl(274, 27%, 34%)",
+      hex: "#8E6BAB",
+      rgb: "rgb(142, 107, 171)",
+      hsl: "hsl(273, 28%, 55%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces — like copal smoke rising.",
       contrast_targets: ["midnight_cemetery"],
     },

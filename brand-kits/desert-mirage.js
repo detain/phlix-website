@@ -215,10 +215,10 @@ const brandKit = {
 
   colors: {
     primary: {
-      name: "Desert Sand",
-      hex: "#D4A574",
-      rgb: "rgb(212, 165, 116)",
-      hsl: "hsl(30, 53%, 64%)",
+      name: "Desert Umber",
+      hex: "#865829",
+      rgb: "rgb(134, 88, 41)",
+      hsl: "hsl(30, 53%, 34%)",
       usage: "Primary CTAs, active nav states, key emphasis accents.",
       contrast_targets: ["wheat", "saddle_brown"],
     },
@@ -228,7 +228,7 @@ const brandKit = {
       rgb: "rgb(135, 206, 235)",
       hsl: "hsl(197, 71%, 73%)",
       usage: "Secondary actions, links, highlights, oasis accent inlay.",
-      contrast_targets: ["wheat", "saddle_brown", "desert_sand"],
+      contrast_targets: ["wheat", "saddle_brown", "desert_umber"],
     },
     tertiary: {
       name: "Wheat Light",
@@ -240,9 +240,9 @@ const brandKit = {
     },
     neutral: {
       name: "Tan Dust",
-      hex: "#C19A6B",
-      rgb: "rgb(193, 154, 107)",
-      hsl: "hsl(33, 40%, 59%)",
+      hex: "#7D5C34",
+      rgb: "rgb(125, 92, 52)",
+      hsl: "hsl(33, 41%, 35%)",
       usage: "Muted UI chrome, dividers, subdued tags, secondary text on sand.",
       contrast_targets: ["wheat", "saddle_brown"],
     },
@@ -252,7 +252,7 @@ const brandKit = {
       rgb: "rgb(245, 222, 179)",
       hsl: "hsl(39, 77%, 83%)",
       usage: "Default page background. All brand surfaces begin from wheat.",
-      contrast_targets: ["saddle_brown", "desert_sand", "oasis_sky"],
+      contrast_targets: ["saddle_brown", "desert_umber", "oasis_sky"],
     },
     surface: {
       name: "Pale Sand",
@@ -260,7 +260,7 @@ const brandKit = {
       rgb: "rgb(250, 244, 232)",
       hsl: "hsl(41, 62%, 94%)",
       usage: "Card and panel surfaces — one step lighter than wheat.",
-      contrast_targets: ["saddle_brown", "desert_sand"],
+      contrast_targets: ["saddle_brown", "desert_umber"],
     },
     surface_alt: {
       name: "Warm Sand",
@@ -312,9 +312,9 @@ const brandKit = {
     },
     focus: {
       name: "Oasis Focus",
-      hex: "#87CEEB",
-      rgb: "rgb(135, 206, 235)",
-      hsl: "hsl(197, 71%, 73%)",
+      hex: "#1E88B3",
+      rgb: "rgb(30, 136, 179)",
+      hsl: "hsl(197, 71%, 41%)",
       usage: "Keyboard-focus ring color — sky blue on warm surfaces.",
       contrast_targets: ["wheat", "surface"],
     },

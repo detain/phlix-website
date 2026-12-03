@@ -203,9 +203,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Spray-Can Red",
-      hex: "#E81F1F",
-      rgb: "rgb(232, 31, 31)",
-      hsl: "hsl(0, 80%, 52%)",
+      hex: "#EF6767",
+      rgb: "rgb(239, 103, 103)",
+      hsl: "hsl(0, 81%, 67%)",
       usage: "Primary CTAs, hero headlines, high-energy emphasis, key stencil fills.",
       contrast_targets: ["concrete", "tag_black", "white"],
     },
@@ -219,9 +219,9 @@ const brandKit = {
     },
     tertiary: {
       name: "Vivid Yellow",
-      hex: "#FFD600",
-      rgb: "rgb(255, 214, 0)",
-      hsl: "hsl(50, 100%, 50%)",
+      hex: "#C9A800",
+      rgb: "rgb(201, 168, 0)",
+      hsl: "hsl(50, 100%, 39%)",
       usage: "Badges, ratings, key callouts, starburst accents, spray highlights.",
       contrast_targets: ["tag_black"],
     },

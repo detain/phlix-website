@@ -221,9 +221,9 @@ const brandKit = {
   colors: {
     primary: {
       name: "Arterial Crimson",
-      hex: "#C70039",
-      rgb: "rgb(199, 0, 57)",
-      hsl: "hsl(345, 100%, 39%)",
+      hex: "#EB0043",
+      rgb: "rgb(235, 0, 67)",
+      hsl: "hsl(343, 100%, 46%)",
       usage: "Primary CTAs, captured states, the blood-mark of aggression. Everything that matters is marked in crimson.",
       contrast_targets: ["void_black", "midnight_slate", "blood_orange"],
     },
@@ -245,9 +245,9 @@ const brandKit = {
     },
     neutral: {
       name: "Midnight Slate",
-      hex: "#2C3E50",
-      rgb: "rgb(44, 62, 80)",
-      hsl: "hsl(204, 29%, 24%)",
+      hex: "#56799C",
+      rgb: "rgb(86, 121, 156)",
+      hsl: "hsl(210, 29%, 47%)",
       usage: "Muted UI chrome, dividers, secondary text on dark surfaces — the predator's shadow.",
       contrast_targets: ["void_black", "arterial_crimson"],
     },
@@ -412,9 +412,9 @@ const brandKit = {
       line_height: 0.95,
     },
     body: {
-      family: "Roboto Condensed",
+      family: "Barlow",
       weight: [400, 700],
-      fallbacks: ["Arial", "Helvetica", "sans-serif"],
+      fallbacks: ["Roboto Condensed", "Arial", "Helvetica", "sans-serif"],
       usage: "Paragraphs, descriptions, long-form reading — the tracking report. Efficient, informative, never flowery.",
       tracking: "0em",
       line_height: 1.5,

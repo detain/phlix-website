@@ -214,8 +214,8 @@ const brandKit = {
   colors: {
     primary: {
       name: "Basel Red",
-      hex: "#E8001C",
-      rgb: "rgb(232, 0, 28)",
+      hex: "#E3001B",
+      rgb: "rgb(227, 0, 27)",
       hsl: "hsl(353, 100%, 45%)",
       usage:
         "The single allowed accent color. Primary CTA, active state indicator, " +
@@ -244,9 +244,9 @@ const brandKit = {
     },
     neutral: {
       name: "Grid Gray",
-      hex: "#AAAAAA",
-      rgb: "rgb(170, 170, 170)",
-      hsl: "hsl(0, 0%, 67%)",
+      hex: "#717171",
+      rgb: "rgb(113, 113, 113)",
+      hsl: "hsl(0, 0%, 44%)",
       usage:
         "Light structure gray — subtle dividers, column guides, disabled states, " +
         "tertiary metadata.",

@@ -23,7 +23,7 @@ const terraformKit = {
   // one-for-one from `palette` below, not re-chosen. `palette.light` has no
   // canonical counterpart and is deliberately left out rather than guessed at.
   colors: {
-    primary: { name: 'Life Spring Teal-Green', hex: '#06D6A0' },
+    primary: { name: 'Life Spring Teal-Green', hex: '#05B080' },
     secondary: { name: 'Ocean Depth Teal', hex: '#1B998B' },
     tertiary: { name: 'Cosmic Void Navy', hex: '#26547C' },
     accent: { name: 'Energy Pulse Coral', hex: '#EF476F' },
