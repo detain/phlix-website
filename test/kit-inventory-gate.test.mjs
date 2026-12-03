@@ -105,7 +105,7 @@ function makeFixture(kits, { pinFiles = null, pinCount = null, sites = true } = 
   // tools/build.mjs reds on THAT check instead of the one under test (S277).
   writeFileSync(
     join(dir, '404.html'),
-    `<html><head></head><body><a href="${SITE_URL}/">home</a></body></html>`,
+    `<html><head><meta name="robots" content="noindex" /></head><body><h1>404</h1><a href="${SITE_URL}/">home</a></body></html>`,
     'utf8',
   );
   return dir;

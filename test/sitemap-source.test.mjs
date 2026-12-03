@@ -68,6 +68,10 @@ after(() => {
 const validKit = (slug) =>
   `export default { slug: '${slug}', name: '${slug}', colors: { primary: '#112233' } };\n`;
 const page = '<html><head></head><body>x</body></html>';
+// A 404 stub must satisfy the S-website-15 404-discipline gate (noindex + <h1>),
+// exactly like every real themed 404 in sites/*/404.html.
+const page404 =
+  '<html><head><meta name="robots" content="noindex" /></head><body><h1>404</h1></body></html>';
 
 /**
  * A minimal but real project root that `tools/build.mjs` can be aimed at.
@@ -93,7 +97,7 @@ function makeFixture({ deployed, authoredOnly = [] }) {
     writeFileSync(join(dir, 'sites', slug, 'img', 'og.png'), 'png', 'utf8');
     // 404s are reached only through the root shim and carry noindex, so they
     // must never reach the sitemap. Present here so that exclusion is tested.
-    writeFileSync(join(dir, 'sites', slug, '404.html'), page, 'utf8');
+    writeFileSync(join(dir, 'sites', slug, '404.html'), page404, 'utf8');
   }
   for (const slug of authoredOnly) {
     mkdirSync(join(dir, 'sites', slug), { recursive: true });
@@ -111,7 +115,8 @@ function makeFixture({ deployed, authoredOnly = [] }) {
   writeFileSync(join(dir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8'), 'utf8');
   writeFileSync(
     join(dir, '404.html'),
-    `<html><head></head><body><a href="${SITE_URL}/">home</a></body></html>`,
+    `<html><head><meta name="robots" content="noindex" /></head>` +
+      `<body><h1>404</h1><a href="${SITE_URL}/">home</a></body></html>`,
     'utf8',
   );
   return dir;

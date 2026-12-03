@@ -101,7 +101,9 @@ function makeFixture() {
   writeFileSync(join(dir, 'sites', 'alpha-kit', 'img', 'og.png'), 'png', 'utf8');
   writeFileSync(
     join(dir, 'sites', 'alpha-kit', '404.html'),
-    '<html><head></head><body>x</body></html>',
+    // Conforming themed 404 (S-website-15 discipline: noindex + <h1>) so the
+    // fixture build passes that gate while the fingerprint laws are measured.
+    '<html><head><meta name="robots" content="noindex" /></head><body><h1>404</h1></body></html>',
     'utf8',
   );
 
@@ -109,10 +111,11 @@ function makeFixture() {
   // hero copy against shared/content.json, so a toy stub no longer survives).
   writeFileSync(join(dir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8'), 'utf8');
   // Root 404 template carrying the mandatory no-JS fallback link plus a DEAD
-  // relative script the fixture never ships — law 1 pins it stays bare.
+  // relative script the fixture never ships — law 1 pins it stays bare. The
+  // noindex + <h1> come from the S-website-15 404 discipline the build gates.
   writeFileSync(
     join(dir, '404.html'),
-    `<html><head><meta charset="utf-8"><script src="js/shim.js" defer></script></head><body><a href="${SITE_URL}/">home</a></body></html>`,
+    `<html><head><meta charset="utf-8"><meta name="robots" content="noindex" /><script src="js/shim.js" defer></script></head><body><h1>404</h1><a href="${SITE_URL}/">home</a></body></html>`,
     'utf8',
   );
   return dir;

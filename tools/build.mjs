@@ -716,6 +716,110 @@ if (missingOg.length) {
   }
 }
 
+// S-website-15 laws over the artifact (findings phlix-website-016/-017), measured
+// on FINAL dist bytes exactly like the meta-uniqueness block above, because
+// acceptance is about what ships:
+//  (A) every emitted site directory owns a per-kit dist/sitemap.xml that is a
+//      SLICE of this build's root walker. The committed per-kit sources used to
+//      ship verbatim through keepInSite and were never regenerated — they still
+//      advertised pages that never existed, other kits' URLs, and noindex 404
+//      pages. Build output now overwrites the stale copy in dist/; the source
+//      file stays the regen-agent's authored-pages artifact (gen-sitemap --site),
+//      pinned by test/sitemap-per-kit.test.mjs. A built kit owning zero <loc> in
+//      the list that describes it is a walker/prefix fork, not a fluke — throw.
+//  (B) every shipped 404 landing keeps the template discipline the audit found
+//      missing on seven kits: a noindex robots meta (error pages must not get
+//      indexed) and an <h1> (the code headline is the page's landmark). Kits
+//      without a themed 404.html legitimately take the root shim, so absence is
+//      skipped and dist/404.html itself is in the population.
+//  (C) no shipped page href/src targets a site directory this build does not
+//      emit (the thunder-strike-card class): sites/ holds authored-but-kitless
+//      slugs that are dead-ends on the deploy root; a landing linking one feeds
+//      crawlers and users straight into a 404. The same corpus that made the old
+//      source sitemaps rot shows how quietly that ships, so the build refuses it.
+const perKitWritten = (() => {
+  let written = 0;
+  for (const slug of emittedSiteDirs) {
+    const kitUrls = urls.filter((u) => u.startsWith(`${SITE_URL}/${slug}/`));
+    if (kitUrls.length === 0) {
+      throw new Error(
+        `build: emitted site "${slug}" owns no <loc> in the root sitemap walker (S-website-15)`,
+      );
+    }
+    writeFileSync(join(DIST, slug, 'sitemap.xml'), buildSitemap(kitUrls), 'utf8');
+    written += 1;
+  }
+  return written;
+})();
+
+const discipline404 = (() => {
+  const offenders = [];
+  let checked = 0;
+  for (const rel of ['404.html', ...emittedSiteDirs.map((s) => `${s}/404.html`)]) {
+    const file = join(DIST, rel);
+    if (!existsSync(file)) continue; // no themed 404 → the root shim serves this kit
+    checked += 1;
+    const html = readFileSync(file, 'utf8');
+    const problems = [];
+    if (!html.includes('noindex')) problems.push('missing noindex robots meta');
+    if (!/<h1[\s>]/.test(html)) problems.push('missing <h1>');
+    if (problems.length) offenders.push(`${rel}: ${problems.join('; ')}`);
+  }
+  return { checked, offenders };
+})();
+if (discipline404.offenders.length) {
+  throw new Error(
+    `build: 404 template discipline (S-website-15) failed on ${discipline404.offenders.length} page(s):\n` +
+      discipline404.offenders.map((o) => `  ✗ ${o}`).join('\n'),
+  );
+}
+
+const deployedLinks = (() => {
+  const authoredDirs = readdirSync(join(ROOT, 'sites'), { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
+  const backlog = authoredDirs.filter((s) => !emittedSiteDirs.includes(s));
+  if (backlog.length === 0) {
+    // Vacuity guard: with every authored site deployed there is nothing to flag
+    // today — the walk still proves its shape over the corpus, and a future
+    // kitless directory lands under this law automatically.
+    return { scanned: 0, backlogCount: 0, offenders: [] };
+  }
+  const escaped = backlog.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  // Segment-anchored: matches /slug/ or a slug at the start of a path value,
+  // terminated by the end of the value or a / ? # boundary — so lookalike
+  // substrings ("...-strike") and path prefixes ("slug-x/") cannot false-hit.
+  const deadTarget = new RegExp(`(?:^|/)${escaped}(?:[/?#]|$)`);
+  const attrRef = /(?:href|src)\s*=\s*"([^"]*)"|(?:href|src)\s*=\s*'([^']*)'/g;
+  const htmlPages = [];
+  const stack = [DIST];
+  while (stack.length) {
+    const dir = stack.pop();
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) stack.push(join(dir, e.name));
+      else if (e.isFile() && e.name.endsWith('.html')) htmlPages.push(join(dir, e.name));
+    }
+  }
+  htmlPages.sort();
+  const offenders = new Set();
+  for (const file of htmlPages) {
+    const rel = file.slice(DIST.length + 1);
+    for (const m of readFileSync(file, 'utf8').matchAll(attrRef)) {
+      const value = m[1] ?? m[2];
+      if (deadTarget.test(value)) offenders.add(`${rel} → ${value}`);
+    }
+  }
+  return { scanned: htmlPages.length, backlogCount: backlog.length, offenders: [...offenders] };
+})();
+if (deployedLinks.offenders.length) {
+  throw new Error(
+    `build: deployed-only links law (S-website-15) failed — shipped pages link to ` +
+      `site directories this build never emits:\n` +
+      deployedLinks.offenders.map((o) => `  ✗ ${o}`).join('\n'),
+  );
+}
+
 // State the denominator. "76 brand kit(s), 76 built site(s)" was the original
 // lie: both numbers counted only the kits that loaded, so the sentence was true
 // and useless. The first number below is the file count from the brand-kits/
@@ -724,6 +828,9 @@ console.log(
   `[build] ${kitFiles.length} brand kit file(s) on disk (pinned: ${EXPECTED.count}), ` +
     `${kitSummaries.length} loaded, ${emittedSiteDirs.length} site(s) emitted to dist/ ` +
     `+ index + 404 shim (${themed404Count} themed) + sitemap (${urls.length} URLs) ` +
+    `+ per-kit sitemaps: ${perKitWritten} dist/<slug>/sitemap.xml slice(s) of the root walker ` +
+    `+ 404 discipline: ${discipline404.checked} shipped 404 page(s) carry noindex + <h1> ` +
+    `+ deployed-links gate: ${deployedLinks.scanned} dist page(s) scanned vs ${deployedLinks.backlogCount} undeployed slug(s), 0 dead refs ` +
     `+ CSP meta on ${cspPages} HTML page(s) ` +
     `+ script-src 'self' scan: ${inlineScan.scanned} page(s), 0 inline executables ` +
     `(${inlineScan.exempt} data-only script blocks exempt) ` +

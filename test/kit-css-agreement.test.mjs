@@ -176,7 +176,7 @@ describe('tools/build.mjs reddles a kit/CSS disagreement', () => {
     writeFileSync(join(dir, 'sites', 'alpha', 'img', 'og.png'), 'png', 'utf8');
     writeFileSync(join(dir, 'sites', 'alpha', 'css', 'base.css'), `:root {\n  --color-primary: ${cssPrimary};\n}\n`, 'utf8');
     writeFileSync(join(dir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8'), 'utf8');
-    writeFileSync(join(dir, '404.html'), `<html><head></head><body><a href="${SITE_URL}/">home</a></body></html>`, 'utf8');
+    writeFileSync(join(dir, '404.html'), `<html><head><meta name="robots" content="noindex" /></head><body><h1>404</h1><a href="${SITE_URL}/">home</a></body></html>`, 'utf8');
     return dir;
   }
 
@@ -214,7 +214,7 @@ describe('tools/build.mjs reddles a kit/CSS disagreement', () => {
     writeFileSync(join(dir, 'sites', 'alpha', 'index.html'), '<html><head></head><body>x</body></html>', 'utf8');
     writeFileSync(join(dir, 'sites', 'alpha', 'img', 'og.png'), 'png', 'utf8');
     writeFileSync(join(dir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8'), 'utf8');
-    writeFileSync(join(dir, '404.html'), `<html><head></head><body><a href="${SITE_URL}/">home</a></body></html>`, 'utf8');
+    writeFileSync(join(dir, '404.html'), `<html><head><meta name="robots" content="noindex" /></head><body><h1>404</h1><a href="${SITE_URL}/">home</a></body></html>`, 'utf8');
     const { code, stdout, stderr } = runBuild(dir);
     strictEqual(code, 0, stdout + stderr);
     strictEqual(existsSync(join(dir, 'sites', 'alpha', 'css')), false, 'this fixture is specifically the no-css shape');

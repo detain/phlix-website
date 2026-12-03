@@ -168,7 +168,7 @@ function makeFixture() {
   writeFileSync(join(dir, 'sites', 'alpha-kit', 'img', 'og.png'), 'png', 'utf8');
   writeFileSync(
     join(dir, 'sites', 'alpha-kit', '404.html'),
-    '<html><head></head><body>x</body></html>',
+    '<html><head><meta name="robots" content="noindex" /></head><body><h1>404</h1></body></html>',
     'utf8',
   );
 
@@ -179,7 +179,7 @@ function makeFixture() {
   writeFileSync(join(dir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8'), 'utf8');
   writeFileSync(
     join(dir, '404.html'),
-    `<html><head><meta charset="utf-8"><script src="js/shim.js" defer></script></head><body><a href="${SITE_URL}/">home</a></body></html>`,
+    `<html><head><meta charset="utf-8"><meta name="robots" content="noindex" /><script src="js/shim.js" defer></script></head><body><h1>404</h1><a href="${SITE_URL}/">home</a></body></html>`,
     'utf8',
   );
   return dir;

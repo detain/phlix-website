@@ -66,7 +66,7 @@ function makeRoot(css) {
   writeFileSync(join(dir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8'), 'utf8');
   writeFileSync(
     join(dir, '404.html'),
-    `<html><head></head><body><a href="${SITE_URL}/">home</a></body></html>`,
+    `<html><head><meta name="robots" content="noindex" /></head><body><h1>404</h1><a href="${SITE_URL}/">home</a></body></html>`,
     'utf8',
   );
   writeFileSync(
