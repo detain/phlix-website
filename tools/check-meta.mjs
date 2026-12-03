@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { globSync } from 'glob';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-// The generated brand-kit sites. (Was `variants/` until that directory was
+// The hand-authored brand-kit sites. (Was `variants/` until that directory was
 // removed on 2026-06-30 and replaced by sites/<slug>/.)
 const SITES = join(ROOT, 'sites');
 

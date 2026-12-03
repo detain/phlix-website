@@ -158,8 +158,13 @@ jobs:
   # workflow in this repo ran any test at all (`grep -rln 'test:unit\|npm test'
   # .github/workflows/` returned nothing), so test/copyright.test.mjs could never
   # have gone red in CI. Runs `npm run test:unit`, NEVER `npm test`: the `test`
-  # script chains `linkcheck`, which validates LIVE URLs and therefore cannot
-  # gate a pull request. Node version, cache and install command mirror `lint`.
+  # script chains `linkcheck`, whose linkinator sweep fetches LIVE outbound URLs
+  # and gets rate-limited by GitHub Pages (196 links back as 429 in seconds, per
+  # the LINKS_ARGS law in tools/lint.mjs) — a sweep that corrupts its own
+  # measurement belongs in its own workflow (linkcheck.yml), not on the unit
+  # path; the deterministic network-free twin `linkcheck:internal` (TW-085)
+  # already gates pushes inside `lint`. Node version, cache and install command
+  # mirror `lint`.
   unit:
     runs-on: ubuntu-26.04
     timeout-minutes: 15

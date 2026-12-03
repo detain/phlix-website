@@ -25,7 +25,7 @@
 // and skipped by design; external http(s) targets are skipped by regex; and
 // every relative link resolves onto the loopback origin — where it is checked
 // by a real HTTP request against the actual artifact Pages publishes, the
-// closest on-CI simulation of a browser fetching https://phlix.github.io/.
+// closest on-CI simulation of a browser fetching https://detain.github.io/phlix-website/.
 // Deterministic, offline, seconds-scale.
 //
 // House laws this file obeys (mirrored from tools/lint.mjs):

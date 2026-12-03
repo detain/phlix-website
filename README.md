@@ -7,7 +7,7 @@
 
 The marketing / landing site for **[Phlix](https://github.com/detain/phlix-server)** — a self-hostable PHP media server with native apps for Roku, Samsung Tizen, Windows, Mobile (beta), and the Linux console, plus a web portal and any DLNA device.
 
-This repo ships **one site per brand kit**: each site is **hand-authored** under `sites/<slug>/`, and `npm run build` copies those pages into `dist/<slug>/` as-is. `shared/content.json` is the shared **fact source**, not a runtime template: kit pages must _agree_ with its facts — a house sweep tool (`tools/fix-copy-consistency.mjs`) walks the whole corpus whenever that copy changes — while carrying each kit's own voice on top of its own visual language. The earlier five-variant `variants/` tree was removed on 2026-06-30 — `tools/render.mjs` is legacy and is no longer part of the deploy path.
+This repo ships **one site per brand kit**: each site is **hand-authored** under `sites/<slug>/`, and `npm run build` copies them into `dist/<slug>/` — dropping authoring artifacts (`SITE.md`, `BUILD_LOG.md`, per-site `reviews/`, dotfiles) and applying exactly three transformations: CSP `<meta>` injection, CSS minification, and JSON-LD `Organization` normalization. The root gallery, `404.html`, `robots.txt`, `sitemap.xml`, and the kit manifest under `dist/` are build-generated, not authored in any site. `shared/content.json` is the shared **fact source**, not a runtime template: kit pages must _agree_ with its facts — a house sweep tool (`tools/fix-copy-consistency.mjs`) walks the whole corpus whenever that copy changes — while carrying each kit's own voice on top of its own visual language. The earlier five-variant `variants/` tree was removed on 2026-06-30 — `tools/render.mjs` is legacy and is no longer part of the deploy path.
 
 | Site                                        | Brand kit                       | Live Preview                                            |
 | ------------------------------------------- | ------------------------------- | ------------------------------------------------------- |
@@ -18,7 +18,7 @@ This repo ships **one site per brand kit**: each site is **hand-authored** under
 | [`velocity-x`](sites/velocity-x/)           | `brand-kits/velocity-x.js`      | https://detain.github.io/phlix-website/velocity-x/      |
 | [`void-walker`](sites/void-walker/)         | `brand-kits/void-walker.js`     | https://detain.github.io/phlix-website/void-walker/     |
 
-Every other kit follows the same pattern — `brand-kits/` holds the kits, `sites/` holds the hand-authored pages, and `npm run build` publishes `dist/<slug>/` for the kits pinned in `brand-kits/expected-kits.json` (79 today), plus a top-level gallery. `sites/` also holds directories with no loadable kit (59 at the time of writing): they are authored-not-deployed backlog, published by neither `build` nor `dev`, and pruning them is an owner call. Some kits additionally carry a local `sites/<slug>/content.json` mirror of the shared facts.
+Every other kit follows the same pattern — `brand-kits/` holds the kits, `sites/` holds the hand-authored pages, and `npm run build` publishes `dist/<slug>/` for the kits pinned in `brand-kits/expected-kits.json` (79 today), plus a top-level gallery. `sites/` also holds directories with no loadable kit (59 at the time of writing): they are authored-not-deployed backlog, published by neither `build` nor `dev`, and pruning them is an owner call. One kit (`chrome-velocity`) still carries a local `sites/<slug>/content.json` mirror of the shared facts; new kits must not add one.
 
 ## Quick start
 
@@ -73,10 +73,12 @@ phlix-website/
 │   ├── js/
 │   ├── img/                  site-specific brand artwork
 │   └── reviews/
-├── reviews/<slug>/           review outputs (one md file per dimension)
+├── scripts/                  audit-gate.mjs (npm-audit allow-list gate),
+│                             es-floor-gate.mjs (ES2019 floor), add-copyright.mjs, lib/
 ├── test/                     node:test suites pinning the build + lint/a11y/link gates
 ├── tools/                    dev-server, build, lint, a11y, og, sitemap, kit-brief,
-│                             kit-inventory (shared kit walker), gen-icons
+│                             kit-inventory (kit walker shared by preview-all +
+│                             vendor-fonts; build keeps a pinned inline twin), gen-icons
 ├── new_site.md               brand-agnostic rulebook: what a site must contain
 ├── orchestrator_prompt.md    agent pipeline driver (spawns author/review/fix workers)
 ├── new_site_prompt.md        author-worker prompt
@@ -114,10 +116,6 @@ new colors, fonts, or facts.
 
 No AI image-generation model is currently wired in. SVG and CSS-only artwork is preferred. Each site's `img/` folder includes a `PROMPTS.md` with the exact SVG/Midjourney/DALL·E prompt that should produce the artwork once a model is available.
 
-## Historical variant scoring
-
-The legacy `variants/` wave-score summary and the 2026-05-21 Phase I fix list moved to [reviews/COMPARISON.md](reviews/COMPARISON.md#legacy-wave-scores--phase-i-fixes-migrated-from-readmemd-2026-10-15) (2026-10-15).
-
 ## Tooling notes
 
 ### Adding or removing a brand kit — update `brand-kits/expected-kits.json`
@@ -140,9 +138,11 @@ independently and compared as an exact set in both directions. It is
 hand-maintained on purpose: there is no regeneration flag, because a manifest a
 tool can rewrite from its own subject is not a pin.
 
-`tools/build.mjs`, `tools/preview-all.mjs` and `tools/vendor-fonts.mjs` all walk
-the kits through one shared `tools/kit-inventory.mjs`, so an unloadable kit, an
-empty corpus and a pin mismatch are fatal in every one of them.
+`tools/preview-all.mjs` and `tools/vendor-fonts.mjs` walk the kits through the
+shared `tools/kit-inventory.mjs`, so an unloadable kit, an empty corpus and a
+pin mismatch are fatal in both. `tools/build.mjs` keeps its own inline copy of
+the same logic — pinned by `test/brand-kit-load.test.mjs`, with
+`test/kit-inventory-gate.test.mjs` asserting the two agree on the same fixture.
 `node tools/preview-all.mjs --check` validates the corpus and binds no port.
 `tools/lint.mjs` checks the same pin against the `brand-kits/*.js` slice of the
 `lint:js` corpus.
@@ -159,7 +159,7 @@ majors — v41 of the standard config peers on `stylelint@^18`, and
 older pairings surface a peer-dep conflict at `npm install` time. If
 you need to bump stylelint, bump the standard config in the same change.
 Stylelint 18's value validator rejects genuinely invalid CSS (e.g.
-`-var(--x)`, `rgb(var(--hex), .1)`, a colour layer in `background-image`):
+`-var(--x)`, `rgb(var(--hex), .1)`, a color layer in `background-image`):
 fix the declaration, never disable the rule.
 
 ### eslint config
@@ -184,13 +184,19 @@ for the cross-repo action-version policy.
 
 **Deploy blocked when gates red.** A push to `master` reaches GitHub Pages only
 through `pages.yml`'s `gates` job, which mirrors `lint.yml`'s `lint` + `unit`
-jobs step-for-step (format check, htmlhint, stylelint, eslint,
-`node scripts/audit-gate.mjs`, pa11y, `npm run test:unit`); `build` runs with
-`needs: gates` and `deploy` with `needs: build`, so a red gate means no Pages
-artifact is ever produced. `test/deploy-gate.test.mjs` pins the mirror
-command-for-command as the drift tripwire — it executes in both workflows'
-unit legs, so adding or dropping a lint.yml gate without mirroring it
-immediately blocks the deploy path instead of silently narrowing it. (GitHub
+jobs step-for-step. The gates, in `pages.yml` order: the "Repo size tripwire (reviews/ archive guard)",
+`npm ci`, `npm run format:check`, `npm run lint:html`, `npm run lint:css`,
+`npm run lint:js`, `npm run lint:es-floor`, `node scripts/audit-gate.mjs`,
+`npm run a11y`, `npm run test:unit`, `npm run meta`, `npm run build`, and
+`npm run linkcheck:internal`; `build` runs with `needs: gates` and `deploy`
+with `needs: build`, so a red gate means no Pages artifact is ever produced.
+`test/deploy-gate.test.mjs` pins the mirror command-for-command as the drift
+tripwire — it executes in both workflows' unit legs, so adding or dropping a
+lint.yml gate without mirroring it immediately blocks the deploy path instead
+of silently narrowing it. `test/readme-gates.test.mjs` pins this very menu
+against the workflow — in both directions and in order — so a gates step
+missing from the README, or a README command the workflow never runs, reddens
+the suite. (GitHub
 Actions `needs:` cannot span workflows, which is why the commands are mirrored
 rather than referenced.) One caveat lives outside this repo and cannot be
 enforced from it: `master` has no branch protection and the `github-pages`

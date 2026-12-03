@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-// Static build: for every brand kit in brand-kits/*.js, copy its generated
-// site (sites/<slug>/) into dist/<slug>/ and emit a top-level dist/index.html
-// gallery that lists every brand kit — marking which ones have a built site
-// and which are still awaiting generation.
+// Static build: for every brand kit in brand-kits/*.js, copy its hand-authored
+// site (sites/<slug>/) into dist/<slug>/. Authoring artifacts are dropped; the
+// pages themselves receive exactly three transformations — CSP <meta>
+// injection, CSS minification, and JSON-LD Organization normalization — and
+// nothing else. The build also generates the root dist/index.html gallery,
+// 404.html, robots.txt, sitemap.xml and assets/js/kit-manifest.js; the gallery
+// marks which kits have an authored site and which are still awaiting one.
 //
 // The gallery is the hand-authored root index.html. dist/ is the GitHub Pages
 // publish root (GH Pages has no directory listing), so we emit the real list

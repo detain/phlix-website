@@ -2,7 +2,7 @@
 /**
  * tools/dev-server.mjs
  *
- * Local preview server for the generated brand-kit sites in sites/<slug>/.
+ * Local preview server for the hand-authored brand-kit sites in sites/<slug>/.
  *
  * Usage:
  *   node tools/dev-server.mjs                        # serves every site
