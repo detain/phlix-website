@@ -73,34 +73,30 @@ node tools/gen-og.mjs --site stellar-command
 
 ## Component Design Language
 
-### Cards
-- Background: Linear gradient from hull plating to deep space
-- Border: 1px solid with 20% beacon cyan opacity
-- Border-radius: 8px
-- Shadow: Multi-layer dark shadow + subtle cyan glow
-- Hover: Lift effect + border glow intensification
-
-### Buttons (Primary)
-- Background: Linear gradient from beacon cyan to console teal
-- Border: 1px solid beacon cyan at 50% opacity
-- Box-shadow: Cyan glow + top highlight
-- Hover: Lift + intensified glow
-- Text: Uppercase, letter-spaced, bridge white
-
-### Buttons (Secondary)
-- Background: Transparent
-- Border: 1px solid beacon cyan
-- Hover: Subtle cyan background tint
-
-### Code Blocks
-- Background: Console panel gradient
-- Border: 1px solid beacon cyan at 30% opacity
-- Top accent: Cyan gradient line suggesting a console bezel
-
-### Status Badges
-- Small rounded rectangles with color-coded borders
-- Pulsing dot indicator (beacon style)
-- Colors: Green (stable), Yellow (beta), Red (deprecated)
+- **Cards**
+  - Background: Linear gradient from hull plating to deep space
+  - Border: 1px solid with 20% beacon cyan opacity
+  - Border-radius: 8px
+  - Shadow: Multi-layer dark shadow + subtle cyan glow
+  - Hover: Lift effect + border glow intensification
+- **Buttons (Primary)**
+  - Background: Linear gradient from beacon cyan to console teal
+  - Border: 1px solid beacon cyan at 50% opacity
+  - Box-shadow: Cyan glow + top highlight
+  - Hover: Lift + intensified glow
+  - Text: Uppercase, letter-spaced, bridge white
+- **Buttons (Secondary)**
+  - Background: Transparent
+  - Border: 1px solid beacon cyan
+  - Hover: Subtle cyan background tint
+- **Code Blocks**
+  - Background: Console panel gradient
+  - Border: 1px solid beacon cyan at 30% opacity
+  - Top accent: Cyan gradient line suggesting a console bezel
+- **Status Badges**
+  - Small rounded rectangles with color-coded borders
+  - Pulsing dot indicator (beacon style)
+  - Colors: Green (stable), Yellow (beta), Red (deprecated)
 
 ## Decorative Elements
 

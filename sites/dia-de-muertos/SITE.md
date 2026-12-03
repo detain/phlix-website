@@ -1,4 +1,4 @@
-# SITE.md — Día de Muertos brand kit site
+# Día de Muertos — Site Design Rationale
 
 ## Concept & Vision
 
@@ -10,13 +10,14 @@ midnight lit by ten thousand candles — #0C0512 — set against cempasúchil go
 papel picado purple (#CC00BB), and calavera pink (#FF3355). The aesthetic is joyful
 celebration, not morbid reminder.
 
+The site ships nine pages total (8 standard + 404). The home page follows a 5-section
+narrative arc: hero → why-watch → the-offerings → gather-together → light-it.
+
 ## Aesthetic Direction
 
 Mexican Day of the Dead folk art — Posada engraving line work meets Frida Kahlo color
-richness. Sugar skulls are ornate and smiling. Marigold petals are everywhere as
-leading lines and glow sources. Papel picado cut-paper patterns provide geometric
-dividers and texture overlays. Composition is symmetrical and layered, echoing the
-tiered architecture of a real ofrenda altar.
+richness. Sugar skulls are ornate and smiling. Composition is symmetrical and layered,
+echoing the tiered architecture of a real ofrenda altar.
 
 ## Color Palette
 
@@ -33,10 +34,7 @@ tiered architecture of a real ofrenda altar.
 | `--color-border` | Petal Shadow | #2D1845 | Card borders, dividers |
 | `--color-focus` | Marigold Focus Pulse | #FFB800 | Focus ring (2px + 4px glow) |
 
-All contrast values measured per §19.1. The secondary (#CC00BB) achieves only 4.10:1
-on bg — used at AA-safe #D21FC3 instead for any small-text/link use on bg.
-
-## Typography Roles
+## Typography
 
 | Role | Face | Weights | Notes |
 |---|---|---|---|
@@ -66,8 +64,10 @@ PROMPTS.md). Text inside og.svg has been updated with the Día de Muertos taglin
 headline. All SVG illustrations in HTML are inline folk-art style (Catrina figure,
 ofrenda altar, candles, marigolds).
 
-## Component Notes
+## Component Design Language
 
+- **Navigation (kit labels)**: The Altar / The Offerings / The Paths / Light the Candle /
+  The Distance / Our Story — with plugins/docs demoted to footer-shelved.
 - **Catrina mascot**: Bottom-right fixed, visible on home/features/download. Dismissible
   to localStorage. Tips appear at specific section anchors (home:#hero, .features-overview,
   download:#server, features:.feature-grid). Easter interactions: click:5 dance,
@@ -81,9 +81,17 @@ ofrenda altar, candles, marigolds).
   candle, glowing marigold petal pointing the way home. recovery_links: home,
   features, download.
 
-## Layout & Structure
+## Decorative Elements
 
-Nine pages total (8 standard + 404). Nav: The Altar / The Offerings / The Paths /
-Light the Candle / The Distance / Our Story — with plugins/docs demoted to
-footer-shelved. Home page follows 5-section narrative arc: hero → why-watch →
-the-offerings → gather-together → light-it.
+- Marigold petals are everywhere as leading lines and glow sources.
+- Papel picado cut-paper patterns provide geometric dividers and texture overlays.
+- Candles and tiered ofrenda motifs carry the altar narrative across sections.
+
+## Accessibility
+
+- All contrast values measured per §19.1. The secondary (#CC00BB) achieves only 4.10:1
+  on bg — used at AA-safe #D21FC3 instead for any small-text/link use on bg.
+- Focus ring: `--color-focus` Marigold Focus Pulse (#FFB800), 2px + 4px glow.
+- Candlelight White (#FFF0E8) on Midnight Cemetery (#0C0512) = 18.05:1 ratio.
+- The footer intensity toggle ("Soften the Flame") removes all transitions and
+  animations on demand (§19.2); `prefers-reduced-motion` is respected throughout.

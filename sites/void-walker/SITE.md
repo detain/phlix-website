@@ -1,4 +1,4 @@
-# VOID WALKER — Site Design Rationale
+# Void Walker — Site Design Rationale
 
 ## Concept & Vision
 
@@ -8,6 +8,13 @@ Void Walker is the art of traversing the emptiness between dimensions. The site 
 
 **Theme:** Interdimensional void, portals, dimensional rifts, shadow creatures
 **Archetype:** Magician — mysterious, interdimensional, transformative
+
+**Brand don'ts:**
+
+- Not bright, cheerful, fast, snappy, or bouncy
+- Not flat, minimal, playful, or cute
+- Never warm tones except shadow coral accents
+- No solid ground imagery
 
 ## Color Palette
 
@@ -53,9 +60,9 @@ Under `prefers-reduced-motion`: glow pulses replace swirls, parallax becomes sta
 - **Icons:** 1.5px stroke, circular forms preferred, rift violet fill
 - **Favicon:** Portal circle in rift violet on deep void background
 
-## Navigation Labels (Kit Override)
+## Component Design Language
 
-Per the Void Walker brand kit, navigation uses dimensional metaphors:
+**Navigation labels (kit override)** — per the Void Walker brand kit, navigation uses dimensional metaphors:
 
 | Page | Label |
 |------|-------|
@@ -68,12 +75,13 @@ Per the Void Walker brand kit, navigation uses dimensional metaphors:
 
 Plugins and Docs are demoted to footer-only (auxiliary systems for those who have crossed).
 
-## Brand Don'ts
+**Cards** — dimensional-surface panels on the void background; hover adds the violet portal glow border and 3px lift (see Motion Philosophy).
 
-- Not bright, cheerful, fast, snappy, or bouncy
-- Not flat, minimal, playful, or cute
-- Never warm tones except shadow coral accents
-- No solid ground imagery
+## Decorative Elements
+
+- **Portal glow veils** — soft radial rift-violet gradients wash the hero and section backgrounds, suggesting dimensional tears in the dark.
+- **Gravity bullets** — list markers are glowing violet dots (portal motes) rather than plain discs.
+- **Shadow-creature accents** — the only warm notes in the field are shadow-coral glints reserved for warnings and errors.
 
 ## Accessibility
 
