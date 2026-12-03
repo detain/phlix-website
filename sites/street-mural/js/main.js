@@ -142,7 +142,7 @@
       home: 'Yo, crew. Fresh wall — time to paint it.',
       features: 'Transcode, auth, live TV—the spray-cans in your kit.',
       download: "Three lines and it's yours. We run quiet.",
-      about: 'BSD license means you own every pixel.',
+      about: 'MPL-2.0 server, MIT clients — you own every pixel.',
     };
 
     // Determine which tip to show based on current page
