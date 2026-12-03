@@ -41,10 +41,12 @@ jobs:
   # gate row reddens, review M7).
   gates:
     runs-on: ubuntu-26.04
-    # review website__devops m2: 15 bounds a stuck runner (observed job maxima
-    # 2026-10-30: Lint run ~3 min, this chain's runs ≤ ~7 min; only the 6h
-    # GitHub default bounded it — see the 1h01m33s Pages outlier 39371489227).
-    timeout-minutes: 15
+    # review website__devops m2: bound a stuck runner. Re-measured at S-website-02
+    # (2026-12-04): the chain grew by the dist ratchet legs — a11y 3m09 + selfcheck
+    # <1s + render-check --all 9m42 on top of the pre-existing ≤ ~7 min, so ~22 min
+    # observed maxima. 45 keeps ~2x headroom; the 1h01m33s Pages outlier class
+    # (39371489227) is what this bound exists for, not honest slow legs.
+    timeout-minutes: 45
     steps:
       # Actions pinned by commit SHA with resolve proof 2026-10-30 (`git
       # ls-remote https://github.com/actions/<name>`; lightweight tags — the
@@ -92,9 +94,10 @@ jobs:
       - name: npm audit (allow-list gate)
         if: ${{ !cancelled() }}
         run: node scripts/audit-gate.mjs
-      - name: Accessibility (pa11y-ci)
-        if: ${{ !cancelled() }}
-        run: npm run a11y
+      # S-website-02: the a11y leg (with the selfcheck + render-check legs)
+      # moved BELOW the build step — all three audit the built dist artifact.
+      # Mirror law (deploy-gate.test.mjs) keeps the chain byte-identical here
+      # and in lint.yml's lint job.
       - name: Unit tests (node:test)
         if: ${{ !cancelled() }}
         run: npm run test:unit
@@ -110,6 +113,20 @@ jobs:
       - name: Build dist (input for the internal link gate)
         if: ${{ !cancelled() }}
         run: npm run build
+      # S-website-02 chain — a11y (failing-PAGES ratchet over dist/**/*.html),
+      # selfcheck (bare dist reference sweep) and render-check --all (shipped
+      # artifact layout probe). Step names and commands are the byte-twins of
+      # lint.yml's lint job (deploy-gate.test.mjs pins the command sets); the
+      # long rationale lives there.
+      - name: Accessibility (pa11y-ci, dist ratchet)
+        if: ${{ !cancelled() }}
+        run: npm run a11y
+      - name: Reference sweep (selfcheck, dist mode)
+        if: ${{ !cancelled() }}
+        run: npm run selfcheck
+      - name: Render parity (render-check --all, shipped dist)
+        if: ${{ !cancelled() }}
+        run: npm run render-check:all
       - name: Link check — internal-only (relative paths + fragments)
         if: ${{ !cancelled() }}
         run: npm run linkcheck:internal

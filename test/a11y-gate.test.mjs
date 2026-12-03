@@ -212,7 +212,10 @@ test('npm run a11y from a tree with no sites/**/index.html exits non-zero', () =
       `empty corpus must exit 1; got status ${r.status} signal ${r.signal}\nstdout:\n${r.stdout}\nstderr:\n${r.stderr}`,
     );
     assert.match(r.stderr, /empty corpus/, 'the refusal must say why it failed');
-    assert.ok(!/skipped/.test(r.stdout + r.stderr), 'an empty corpus must never be reported as "skipped"');
+    assert.ok(
+      !/skipped/.test(r.stdout + r.stderr),
+      'an empty corpus must never be reported as "skipped"',
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -246,5 +249,140 @@ test('the a11y CI step is no longer blanket continue-on-error', () => {
   assert.ok(
     !/continue-on-error:\s*true/.test(stepBody),
     'the a11y step swallowed its own exit code, which is how a permanent startup crash stayed invisible; tools/a11y.mjs now distinguishes findings from crashes, so the blanket suppression is not needed',
+  );
+});
+
+// ---------------------------------------------------------------------------
+// S-website-02: the gate must be able to FAIL — failing-page ratchet.
+//
+// The 842-finding constant was consumed nowhere and classifyExit turned every
+// real findings-run into exit 0 unless A11Y_STRICT=1, which no workflow sets:
+// structurally unfailable. The cure per this tool's own header: gate on the
+// number of FAILING PAGES (stable across runs; finding totals flake), pinned
+// from the measured post-S-website-01b corpus, counting only downward. The
+// corpus is the built artifact (dist/**/*.html), not the authoring sources.
+// ---------------------------------------------------------------------------
+
+test('the ratchet surface exists on tools/a11y.mjs', async () => {
+  const m = await import('../tools/a11y.mjs');
+  assert.equal(
+    typeof m.countFailingPages,
+    'function',
+    'countFailingPages(report) must be exported',
+  );
+  assert.equal(
+    typeof m.classifyRatchet,
+    'function',
+    'classifyRatchet(failingPages, budget) must be exported',
+  );
+  assert.ok(
+    Number.isInteger(m.A11Y_FAILING_PAGES_BUDGET) && m.A11Y_FAILING_PAGES_BUDGET >= 0,
+    `A11Y_FAILING_PAGES_BUDGET must be a non-negative integer, got ${m.A11Y_FAILING_PAGES_BUDGET}`,
+  );
+});
+
+test('countFailingPages counts pages with findings AND pages with evaluation errors', async () => {
+  const { countFailingPages } = await import('../tools/a11y.mjs');
+  const report = {
+    total: 4,
+    passes: 2,
+    errors: 1,
+    results: {
+      'file:///a': [],
+      'file:///b': [{ code: 'low-contrast' }],
+      'file:///c': [{ error: 'Evaluation failed' }],
+      'file:///d': [{ code: 'x' }, { code: 'y' }],
+    },
+  };
+  assert.equal(countFailingPages(report), 3, 'b, c and d have content; a is clean');
+  assert.equal(countFailingPages({ total: 0, passes: 0, errors: 0, results: {} }), 0);
+  assert.throws(() => countFailingPages(null), TypeError);
+  assert.throws(
+    () => countFailingPages({ total: 1 }),
+    TypeError,
+    'a report without results must not silently count 0',
+  );
+});
+
+test('classifyRatchet is the only-downward ratchet', async () => {
+  const {
+    classifyRatchet,
+    countFailingPages,
+    A11Y_FAILING_PAGES_BUDGET: budget,
+  } = await import('../tools/a11y.mjs');
+  assert.deepEqual(classifyRatchet(budget), { exit: 0, kind: 'within-budget' });
+  assert.deepEqual(classifyRatchet(0), { exit: 0, kind: 'within-budget' });
+  assert.equal(classifyRatchet(budget + 1).exit, 2, 'one page past budget must redden the gate');
+  assert.equal(classifyRatchet(budget + 1).kind, 'over-budget');
+  const planted = {
+    total: budget + 2,
+    passes: 1,
+    errors: budget + 1,
+    results: Object.fromEntries(
+      Array.from({ length: budget + 2 }, (_, i) => [
+        String(i),
+        i < budget + 1 ? [{ code: 'x' }] : [],
+      ]),
+    ),
+  };
+  assert.equal(
+    countFailingPages(planted),
+    budget + 1,
+    'synthetic corpus: budget + one planted failing page',
+  );
+  assert.equal(
+    classifyRatchet(countFailingPages(planted)).exit,
+    2,
+    'planting one failing page over budget reddens the decision',
+  );
+});
+
+test('the tool gates the built artifact, not the authoring sources', () => {
+  const src = stripComments(readFileSync(resolve(root, 'tools/a11y.mjs'), 'utf8'));
+  assert.match(
+    src,
+    /const PAGES = 'dist\/\*\*\/\*\.html'/,
+    'PAGES must point at the shipped dist corpus (kit pages AND root pages); auditing sites/ source left every deployed page unchecked',
+  );
+});
+
+test('the budget constant is CONSUMED, not decorative', () => {
+  const src = stripComments(readFileSync(resolve(root, 'tools/a11y.mjs'), 'utf8'));
+  const uses = src.split('A11Y_FAILING_PAGES_BUDGET').length - 1;
+  assert.ok(
+    uses >= 2,
+    `A11Y_FAILING_PAGES_BUDGET appears ${uses}x in code; the 842 constant proved nothing by living only in a declaration`,
+  );
+  assert.match(
+    src,
+    /classifyRatchet\(/,
+    'classifyRatchet must be called on the measured report, not just defined',
+  );
+  assert.match(
+    src,
+    /['"]json['"]/,
+    'the run must wire pa11y-ci’s json reporter to capture the machine-readable report',
+  );
+  assert.ok(
+    src.includes('A11Y_STRICT'),
+    'the strict zero-findings mode must stay available for the post-debt era',
+  );
+});
+
+test('render-check --all carries the same only-downward ratchet doctrine', () => {
+  const src = stripComments(readFileSync(resolve(root, 'tools/render-check.mjs'), 'utf8'));
+  const m = src.match(/RENDER_ALL_DEFECT_BUDGET\s*=\s*(\d+)/);
+  assert.ok(
+    m,
+    'render-check.mjs must pin a measured defect budget for --all (born-red gates get muted; the a11y header law)',
+  );
+  const uses = src.split('RENDER_ALL_DEFECT_BUDGET').length - 1;
+  assert.ok(
+    uses >= 2,
+    `RENDER_ALL_DEFECT_BUDGET must be consumed, not decorative (${uses} occurrences)`,
+  );
+  assert.ok(
+    Number(m[1]) > 0,
+    `budget parsed ${m[1]}; the shipped corpus measured 761 defects, so a zero floor is fictional`,
   );
 });

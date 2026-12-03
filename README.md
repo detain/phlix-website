@@ -190,9 +190,18 @@ through `pages.yml`'s `gates` job, which mirrors `lint.yml`'s `lint` + `unit`
 jobs step-for-step. The gates, in `pages.yml` order: the "Repo size tripwire (reviews/ archive guard)",
 `npm ci`, `npm run format:check`, `npm run lint:html`, `npm run lint:css`,
 `npm run lint:js`, `npm run lint:es-floor`, `node scripts/audit-gate.mjs`,
-`npm run a11y`, `npm run test:unit`, `npm run meta`, `npm run build`, and
+`npm run test:unit`, `npm run meta`, `npm run build`, `npm run a11y`,
+`npm run selfcheck`, `npm run render-check:all`, and
 `npm run linkcheck:internal`; `build` runs with `needs: gates` and `deploy`
 with `needs: build`, so a red gate means no Pages artifact is ever produced.
+The three legs that run after `build` judge the freshly built `dist/` itself:
+pa11y-ci may report at most 464 failing pages across the whole shipped corpus
+(`A11Y_FAILING_PAGES_BUDGET`), selfcheck must find zero unreferenced artifacts,
+and render-check's shipped-surface probe may report at most 761 layout defects
+across the 81 shipped pages (`RENDER_ALL_DEFECT_BUDGET`). Both numbers are
+only-downward ratchets pinned from measured baselines: a new failing page or a
+new layout defect reddens the deploy path, and lowering a budget is a written
+re-pin with justification, never silent drift.
 `test/deploy-gate.test.mjs` pins the mirror command-for-command as the drift
 tripwire — it executes in both workflows' unit legs, so adding or dropping a
 lint.yml gate without mirroring it immediately blocks the deploy path instead

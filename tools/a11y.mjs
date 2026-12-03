@@ -24,6 +24,17 @@
 // both `--config` and a list of paths is supported and is what we do.
 //
 // ---------------------------------------------------------------------------
+// What the corpus IS: dist/**/*.html
+// ---------------------------------------------------------------------------
+// It used to be `sites/**/index.html` -- the AUTHORING sources. That had two
+// holes: what ships is what build.mjs renders into dist/, and the audit never
+// looked at the rendered artifact; and one index.html per site meant every
+// feature/hub/download/about/404/root page got zero coverage. The gate now
+// audits the built artifact itself, the same corpus
+// tools/linkcheck-internal.mjs already walks. It therefore has to run AFTER
+// `npm run build` (see .github/workflows/pages.yml and lint.yml).
+//
+// ---------------------------------------------------------------------------
 // Two pa11y-ci landmines this file exists to keep stepped-around
 // ---------------------------------------------------------------------------
 // 1. `chromeLaunchConfig` MUST be nested under `defaults`. pa11y-ci calls
@@ -43,50 +54,104 @@
 //    removes the race entirely -- and made the run 3.6x faster (2m51s -> 47s).
 //
 // ---------------------------------------------------------------------------
-// Exit-code policy
+// Exit-code policy: a gate that can fail
 // ---------------------------------------------------------------------------
 // pa11y-ci exits 0 (clean), 2 (pages have findings), or 1 (it blew up). Those
 // mean very different things and must not be collapsed:
 //
-//   0 -> pass.
-//   2 -> the known, pre-existing content debt (see A11Y_KNOWN_FINDINGS below).
-//        Reported loudly, but does not fail the build.
-//   * -> pa11y-ci itself failed to run. This FAILS, and is the whole point:
-//        for months `npm run a11y` crashed on startup with
-//        "TypeError: pify(...).bind is not a function" and the CI step was
-//        blanket `continue-on-error: true`, so a total non-execution was
-//        indistinguishable from a pass. Crashes are now fatal; findings are not.
+//   * -> pa11y-ci itself failed to run. FATAL, always. For months `npm run
+//        a11y` crashed on startup with "TypeError: pify(...).bind is not a
+//        function" and the CI step was blanket `continue-on-error: true`, so a
+//        total non-execution was indistinguishable from a pass.
+//   0/2 -> the wrapper reads pa11y-ci's JSON report (wired through a derived
+//        config in a temp dir; the repo config stays reporter-clean) and
+//        applies the FAILING-PAGES RATCHET below. More failing pages than the
+//        budget -> exit 2. At or under it -> exit 0 with the debt printed.
+//        A report that cannot be read or parsed is a harness failure: a gate
+//        that cannot count cannot gate, so it exits 1 rather than guessing.
 //
-// Set A11Y_STRICT=1 to fail on findings too, once the debt is paid down.
+// WHY PAGES AND NOT FINDINGS: the old header recorded 842 findings as the known
+// debt and an `A11Y_KNOWN_FINDINGS` constant that was consumed nowhere -- the
+// step could not fail on regressions because nothing compared anything. The
+// 842 figure was also unstable (three clean runs: 842, 842, 843 -- one kit's
+// contrast count flaked by one) while the failing-PAGE count was identical
+// every run. Hence this ratchet counts pages. `A11Y_FAILING_PAGES_BUDGET` is
+// pinned from the measured dist run at this tip and, like every honest ratchet,
+// counts may only FALL: re-pin downward when debt is paid, never upward.
+//
+// Set A11Y_STRICT=1 to go back to failing on ANY findings run, for the era
+// after the contrast debt is paid to zero.
 //
 // An EMPTY page corpus is also fatal (exit 1), before pa11y-ci is ever spawned.
 // It used to print "inspected 0 pages -> exit 0 (skipped)" and pass, which is
-// exactly the fake green the crash rule above exists to kill: a moved/renamed
-// sites/ tree or a wrong cwd would turn this step on the deploy path
+// exactly the fake green the crash rule above exists to kill: an unbuilt or
+// renamed dist/ or a wrong cwd would turn this step on the deploy path
 // (.github/workflows/pages.yml) into a silent no-op. Same law as
 // tools/lint.mjs `requiresFiles: true` and tools/linkcheck-internal.mjs:
 // refuse to report success on an empty corpus. See classifyCorpus() below.
 
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { globSync } from 'glob';
 
 const CONFIG = '.pa11yci.json';
-const PAGES = 'sites/**/index.html';
+const PAGES = 'dist/**/*.html';
 
-// Measured on 2026-08-07 at 023ed2b9: 842 findings (839 colour-contrast,
-// 3 empty anchors) across 82 of 144 pages. Recorded so the number is a fact in
-// the repo rather than something a reader has to run a 47s job to discover.
-//
-// It is APPROXIMATE on purpose. Three consecutive clean runs gave 842, 842 and
-// 843 -- sites/desert-horizon reported 37 findings twice and 38 once -- while
-// the page-level result (62/144 passing) was identical every time. So do not
-// turn this into a `--threshold` ratchet: a hard bound at the exact figure
-// would flake red roughly one run in three. If this is ever gated, gate it on
-// the number of FAILING PAGES, which is stable, not on the finding count.
-export const A11Y_KNOWN_FINDINGS = 842;
+// Failing pages in dist/**/*.html at the S-website-01b contrast-floor repair,
+// measured twice with this exact tool on fresh builds (2026-12-03): 464 of 723
+// every run, zero harness errors. This looks worse than the old "62 failing
+// pages" era note because that number only ever saw 144 AUTHORING sources; the
+// corpus now is the shipped artifact. The debt is older than the corpus change,
+// not created by it. Operative budget: see the ratchet rationale in the header.
+export const A11Y_FAILING_PAGES_BUDGET = 464;
+
+/**
+ * Count the pages a pa11y-ci report marks as failing.
+ *
+ * A page fails when its results array is non-empty -- that covers both real
+ * findings and per-page evaluation errors (pa11y-ci records an evaluation
+ * error as a one-element array, and it keeps `passes < total`, so the CLI
+ * still exits 2; counting it here stops an unassessed page from being silently
+ * green). Pure + exported for the same reason as classifyExit: the tests
+ * assert the POLICY on synthetic reports instead of grepping for a number.
+ *
+ * @param {{results: Record<string, unknown[]>}} report  pa11y-ci json report
+ * @returns {number}
+ */
+export function countFailingPages(report) {
+  if (
+    !report ||
+    typeof report !== 'object' ||
+    !report.results ||
+    typeof report.results !== 'object'
+  ) {
+    throw new TypeError(
+      '[a11y] countFailingPages: report.results is required — refusing to count an unreadable report as zero',
+    );
+  }
+  let failing = 0;
+  for (const issues of Object.values(report.results)) {
+    if (Array.isArray(issues) && issues.length > 0) failing += 1;
+  }
+  return failing;
+}
+
+/**
+ * The ratchet decision: more failing pages than the budget is a regression.
+ *
+ * @param {number} failingPages
+ * @param {number} budget
+ * @returns {{exit: number, kind: 'within-budget'|'over-budget'}}
+ */
+export function classifyRatchet(failingPages, budget = A11Y_FAILING_PAGES_BUDGET) {
+  if (failingPages > budget) {
+    return { exit: 2, kind: 'over-budget' };
+  }
+  return { exit: 0, kind: 'within-budget' };
+}
 
 /**
  * Map pa11y-ci's exit code to this wrapper's exit code.
@@ -98,6 +163,10 @@ export const A11Y_KNOWN_FINDINGS = 842;
  * because an unrelated `process.exit(1)` elsewhere in the file satisfied the
  * pattern. The regex was testing that a string existed, not that a crash
  * failed.
+ *
+ * 'findings' with strict=false no longer decides the final exit here -- the
+ * ratchet does, from the report; this function's exit value is authoritative
+ * only for crashes and for A11Y_STRICT=1.
  *
  * @param {number|null} code    pa11y-ci's exit code
  * @param {boolean}     strict  A11Y_STRICT=1
@@ -151,7 +220,25 @@ function main() {
     process.exit(1);
   }
 
-  const child = spawn('npx', ['--no-install', 'pa11y-ci', '--config', CONFIG, ...pages], {
+  // Derived config: the committed .pa11yci.json stays behaviour-only (its
+  // guard-test forbids urls and absolute paths; a machine-specific reporter
+  // fileName would be the same class of sin living one file over). The ratchet
+  // needs the machine-readable report, so the json reporter is added at run
+  // time into a disposable temp dir, pointing at a path that exists only for
+  // this process.
+  const runDir = mkdtempSync(join(tmpdir(), 'phlix-a11y-'));
+  const reportPath = join(runDir, 'report.json');
+  const derived = JSON.parse(readFileSync(cfgPath, 'utf8'));
+  derived.defaults.reporters = ['cli', ['json', { fileName: reportPath }]];
+  const derivedPath = join(runDir, 'pa11yci.derived.json');
+  writeFileSync(derivedPath, `${JSON.stringify(derived, null, 2)}\n`);
+
+  const finish = (code) => {
+    rmSync(runDir, { recursive: true, force: true });
+    process.exit(code);
+  };
+
+  const child = spawn('npx', ['--no-install', 'pa11y-ci', '--config', derivedPath, ...pages], {
     stdio: 'inherit',
   });
 
@@ -159,25 +246,59 @@ function main() {
     const seen = code ?? `signal ${signal}`;
     console.log(`[a11y] pa11y-ci inspected ${pages.length} pages -> exit ${seen}`);
 
-    const { exit, kind } = classifyExit(code, process.env.A11Y_STRICT === '1');
+    const strict = process.env.A11Y_STRICT === '1';
+    const { exit, kind } = classifyExit(code, strict);
 
-    if (kind === 'findings') {
-      const msg =
-        `[a11y] findings present. This is the known pre-existing debt ` +
-        `(~${A11Y_KNOWN_FINDINGS} findings, almost all WCAG2AA colour contrast).`;
-      if (exit === 0) {
-        console.log(`${msg} Not failing the build; re-run with A11Y_STRICT=1 to gate on it.`);
-      } else {
-        console.error(`${msg} A11Y_STRICT=1 -> failing.`);
-      }
-    } else if (kind === 'crash') {
+    if (kind === 'crash') {
       console.error(
         `[a11y] pa11y-ci did not complete (exit ${seen}). ` +
           `This is a harness failure, not an accessibility finding -> failing.`,
       );
+      finish(1);
     }
 
-    process.exit(exit);
+    let failingPages;
+    try {
+      failingPages = countFailingPages(JSON.parse(readFileSync(reportPath, 'utf8')));
+    } catch (err) {
+      console.error(
+        `[a11y] the json reporter produced no usable report (${err.message}). ` +
+          `A gate that cannot count cannot gate -> harness failure.`,
+      );
+      finish(1);
+    }
+
+    if (kind === 'findings' && strict) {
+      console.error(
+        `[a11y] A11Y_STRICT=1: ${failingPages} failing page(s) with findings -> failing.`,
+      );
+      finish(2);
+    }
+
+    const ratchet = classifyRatchet(failingPages);
+    console.log(
+      `[a11y] failing pages: ${failingPages} of ${pages.length} (budget ${A11Y_FAILING_PAGES_BUDGET})`,
+    );
+
+    if (ratchet.kind === 'over-budget') {
+      console.error(
+        `[a11y] OVER BUDGET by ${failingPages - A11Y_FAILING_PAGES_BUDGET} page(s). ` +
+          `The ratchet only goes down: fix the new failing pages, or re-pin LOWER when debt is paid.`,
+      );
+      finish(2);
+    }
+
+    if (failingPages > 0 && failingPages < A11Y_FAILING_PAGES_BUDGET) {
+      console.log(
+        `[a11y] within budget. Measured debt is ${A11Y_FAILING_PAGES_BUDGET - failingPages} page(s) ` +
+          `below the ratchet -- tighten A11Y_FAILING_PAGES_BUDGET to lock the gain in.`,
+      );
+    } else if (failingPages === 0) {
+      console.log(
+        '[a11y] zero failing pages. Re-pin A11Y_FAILING_PAGES_BUDGET to 0 and consider A11Y_STRICT=1 in CI.',
+      );
+    }
+    finish(0);
   });
 }
 

@@ -14,10 +14,12 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-26.04
-    # Measured at landing (2026-10-30): this workflow's runs top out ~3 min;
-    # 15 bounds a stuck runner (the review's 1h01m33s Pages outlier class) with
-    # 5x headroom. Only the 6h default bounded it before.
-    timeout-minutes: 15
+    # Measured at landing (2026-10-30) and re-measured at S-website-02 (2026-12-04):
+    # this job mirrors the pages gates chain, which now carries the dist ratchet
+    # legs — a11y 3m09 + selfcheck <1s + render-check --all 9m42 on top of the
+    # pre-existing ≤ ~7 min → ~22 min observed maxima. 45 keeps ~2x headroom;
+    # the bound exists for the 1h01m33s outlier class, not honest slow legs.
+    timeout-minutes: 45
     steps:
       # Actions are pinned by full commit SHA (review website__devops m1) — the
       # estate-wide idiom from the 2026-10-08 migration sweep. Resolution proof:
@@ -106,22 +108,12 @@ jobs:
         # a green one). Raw exit is preserved: no continue-on-error, no
         # `|| true`.
         run: node scripts/audit-gate.mjs
-      # Also `!cancelled()`: this step and the audit above had never executed in
-      # any run of this workflow, because an earlier step failed every time and
-      # GitHub skips subsequent steps by default. `continue-on-error` only stops
-      # a FAILING step from failing the job; it does nothing for a step that is
-      # never reached.
-      # No `continue-on-error` any more. It used to be blanket-true, and that is
-      # how `npm run a11y` managed to crash on startup in every run this repo
-      # has ever had without anyone noticing: a TypeError out of globby and a
-      # clean pass were the same green tick. tools/a11y.mjs now separates the
-      # two — pa11y-ci's exit 2 (pages have findings) is reported and tolerated,
-      # while any other non-zero exit means the harness itself did not run and
-      # FAILS the job. So the ~842 pre-existing WCAG2AA contrast findings do not
-      # red the build, but a re-break of the harness does.
-      - name: Accessibility (pa11y-ci)
-        if: ${{ !cancelled() }}
-        run: npm run a11y
+      # S-website-02: the a11y leg moved BELOW the build step — its corpus is
+      # now the built artifact (dist/**/*.html), not the authoring sources, so
+      # it can only run once dist exists. The old position audited sites/ and
+      # "tolerated" every findings run (A11Y_KNOWN_FINDINGS=842 was consumed by
+      # nothing; exit 2 was mapped to 0 by default): structurally unfailable.
+      # It now gates on the failing-PAGES ratchet (tools/a11y.mjs header).
       - name: Meta audit (check-meta)
         if: ${{ !cancelled() }}
         # review website__devops m3: `npm run meta` existed and README
@@ -129,11 +121,12 @@ jobs:
         # could drift and deploy. Green + sub-second at landing; wired here
         # AND mirrored into pages.yml's gates job (test/deploy-gate.test.mjs
         # pins the command-for-command mirror, so adding it to only one file
-        # reddens the deploy path). selfcheck/render-check stay per-kit
-        # authoring gates: wiring selfcheck raw would gate production deploys
-        # on the 48-site pre-existing authoring-debt FAILs (measured 90/138
-        # pass at this tip) — an owner call, recorded with measurements and a
-        # floor-gate cure-spec in the W-min195 report.
+        # reddens the deploy path). SUPERSEDED NOTE (S-website-02): the old
+        # "selfcheck would gate deploys on 90/138 authoring debt" rationale was
+        # about the PER-KIT mode (--site/--all over sites/). Bare `npm run
+        # selfcheck` is the dist reference sweep (S-website-29 law), green and
+        # sub-second — wired below after the build; the authoring scan stays
+        # the manual it always was.
         run: npm run meta
       # TW-085 (review website__devops i5): `linkcheck.yml` only ever ran on a
       # Monday cron / manual dispatch / PRs touching site sources, so a push to
@@ -150,6 +143,33 @@ jobs:
       - name: Build dist (input for the internal link gate)
         if: ${{ !cancelled() }}
         run: npm run build
+      # S-website-02 chain, all consuming the dist built above (that is why
+      # they sit AFTER the build, not beside the pre-build linters):
+      #   a11y          — pa11y-ci over dist/**/*.html with the failing-PAGES
+      #                   ratchet wired (A11Y_FAILING_PAGES_BUDGET): a new
+      #                   failing page reddens the job; the old default mapped
+      #                   every findings-exit to 0 and audited authoring
+      #                   sources instead of the shipped artifact.
+      #   selfcheck     — bare dist reference sweep (every file under dist/
+      #                   referenced by a shipped page or allowlisted);
+      #                   sub-second, the deployable half of S-website-29.
+      #   render-check  — `--all` renders the shipped artifact (root pages +
+      #                   one canonical index per built kit) at mobile/tablet/
+      #                   desktop with the settle probe; layout collapse and
+      #                   control overlap on REAL dist, not staged sources,
+      #                   scored against the only-downward defect ratchet
+      #                   (RENDER_ALL_DEFECT_BUDGET, pinned 761 at landing).
+      # Same three legs mirrored byte-identically into pages.yml gates
+      # (deploy-gate.test.mjs pins the sets against each other).
+      - name: Accessibility (pa11y-ci, dist ratchet)
+        if: ${{ !cancelled() }}
+        run: npm run a11y
+      - name: Reference sweep (selfcheck, dist mode)
+        if: ${{ !cancelled() }}
+        run: npm run selfcheck
+      - name: Render parity (render-check --all, shipped dist)
+        if: ${{ !cancelled() }}
+        run: npm run render-check:all
       - name: Link check — internal-only (relative paths + fragments)
         if: ${{ !cancelled() }}
         run: npm run linkcheck:internal
