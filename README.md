@@ -267,7 +267,7 @@ a stamp lands, the decision is OPEN.
 
 1. **Front the Pages host** (Cloudflare Pages/Workers, nginx, …) so
    `dist/_headers` is actually served — zero source change, all four go live.
-   When a front exists, wire a served-headers probe into the weekly Lighthouse
+   When a front exists, wire a served-headers probe into the Lighthouse
    workflow (the `phlix-website-029` fix leg) so the directives can never lapse
    back to inert unnoticed.
 2. **Move hosts** to any headers-capable origin — same effect, bigger commit.

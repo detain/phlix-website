@@ -27,7 +27,7 @@
 //   5. All measured URLs are 127.0.0.1 (the fail-loud/no-remote-target law),
 //      the ready pattern they wait on is literally printed by
 //      tools/serve-dist.mjs, and collect runs >= 3 samples per URL. Since
-//      S-website-30 (phlixwebsite-039) the entry set is pinned to the ten
+//      S-website-30 (phlix-website-039) the entry set is pinned to the ten
 //      landing pages derived in the mobile config header, equal across both
 //      form factors — silent shrinkback to a two-URL sample convicts here.
 //   6. The desktop leg carries `!cancelled()` (S268 law: an earlier failure
@@ -140,7 +140,7 @@ test('no unset-secret pretense; the gate is local-server only', () => {
 });
 
 test('the entry set is the ten landing pages on both form factors (S-website-30)', () => {
-  // phlixwebsite-039: budgets used to grade 2 URLs out of 79 kits. The list
+  // phlix-website-039: budgets used to grade 2 URLs out of 79 kits. The list
   // below is the entry-path set derived in lighthouserc.cjs "THE ENTRY SET"
   // (root gallery, incumbent, six README flagship-table kits, and the two
   // doc-named kits). This pins the set so it can only shrink deliberately:
