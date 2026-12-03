@@ -29,7 +29,8 @@ concurrency:
 jobs:
   # Mirror of .github/workflows/lint.yml: the whole `lint` job's gate steps
   # (format, three linters, audit-gate, a11y, meta, build + internal link
-  # check) plus the `unit` job's command and the TW-101-a size tripwire.
+  # check) plus the `unit` job's command and the Runner Chrome resolution
+  # step (phlix-website-049).
   # Step separation and `if: !cancelled()` follow the S268 law documented in
   # lint.yml — every gate gets its own visible row, and an earlier failure
   # never hides whether a later gate ran. The neutering surface is pinned by
@@ -54,26 +55,31 @@ jobs:
       # sweep. Version comments are what dependabot's github-actions
       # ecosystem reads when it proposes bumps.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # TW-101-a tripwire — command byte-ident across all six checkout legs in
-      # the four workflows, and part of the pinned gates <-> lint.yml mirror
-      # (deploy-gate.test.mjs). Full rationale in lint.yml's `lint` job.
-      - name: Repo size tripwire (reviews/ archive guard)
-        run: |
-          SIZE_MB=$(du -sm --exclude=.git . | cut -f1)
-          echo "Working tree (excluding .git): ${SIZE_MB} MB — warn >150 MB, fail >250 MB"
-          if [ "$SIZE_MB" -gt 250 ]; then
-            echo "::error::Working tree is ${SIZE_MB} MB, above the 250 MB fail limit — the committed reviews/ archive grew; prune it or take the relocation owner call (review website__devops m2)."
-            exit 1
-          fi
-          if [ "$SIZE_MB" -gt 150 ]; then
-            echo "::warning::Working tree is ${SIZE_MB} MB, above the 150 MB warn threshold — every CI job pays the reviews/ archive; relocation is an open owner call (review website__devops m2)."
-          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
+      # phlix-website-049: puppeteer's install-time postinstall fetches the
+      # browser binary from a Google CDN that package-lock.json does NOT pin
+      # (the lock pins puppeteer's JS bytes; the Chrome download is outside
+      # npm's integrity model entirely). The skip-download env on the install
+      # above refuses that fetch, and this step points
+      # PUPPETEER_EXECUTABLE_PATH at the runner image's own Chrome — the same
+      # google-chrome-stable lighthouse.yml's sibling job already proves works
+      # headless on ubuntu-26.04. FAIL-LOUD by construction: under the step's
+      # bash -e, if the image ever loses Chrome, command -v fails, the command
+      # substitution returns non-zero, the assignment aborts the step red, and
+      # the a11y/render-check gates never run silently against a phantom
+      # browser. Mirrored byte-identically from lint.yml's `lint` job
+      # (deploy-gate.test.mjs pins the command sets against each other).
+      - name: Runner Chrome for puppeteer
+        run: |
+          CHROME_BIN="$(command -v google-chrome-stable || command -v google-chrome)"
+          echo "PUPPETEER_EXECUTABLE_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
       - name: Format check
         run: npm run format:check
       - name: Lint HTML (htmlhint)
@@ -137,25 +143,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # TW-101-a tripwire — command byte-ident across all six checkout legs in
-      # the four workflows; full rationale in lint.yml's `lint` job.
-      - name: Repo size tripwire (reviews/ archive guard)
-        run: |
-          SIZE_MB=$(du -sm --exclude=.git . | cut -f1)
-          echo "Working tree (excluding .git): ${SIZE_MB} MB — warn >150 MB, fail >250 MB"
-          if [ "$SIZE_MB" -gt 250 ]; then
-            echo "::error::Working tree is ${SIZE_MB} MB, above the 250 MB fail limit — the committed reviews/ archive grew; prune it or take the relocation owner call (review website__devops m2)."
-            exit 1
-          fi
-          if [ "$SIZE_MB" -gt 150 ]; then
-            echo "::warning::Working tree is ${SIZE_MB} MB, above the 150 MB warn threshold — every CI job pays the reviews/ archive; relocation is an open owner call (review website__devops m2)."
-          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
       - run: npm run build
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

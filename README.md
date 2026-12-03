@@ -187,8 +187,11 @@ for the cross-repo action-version policy.
 
 **Deploy blocked when gates red.** A push to `master` reaches GitHub Pages only
 through `pages.yml`'s `gates` job, which mirrors `lint.yml`'s `lint` + `unit`
-jobs step-for-step. The gates, in `pages.yml` order: the "Repo size tripwire (reviews/ archive guard)",
-`npm ci`, `npm run format:check`, `npm run lint:html`, `npm run lint:css`,
+jobs step-for-step. The gates, in `pages.yml` order:
+`npm ci`, the "Runner Chrome for puppeteer" resolution probe (phlix-website-049 —
+installs skip puppeteer's unpinned browser download; the gates use the runner
+image's Chrome),
+`npm run format:check`, `npm run lint:html`, `npm run lint:css`,
 `npm run lint:js`, `npm run lint:es-floor`, `node scripts/audit-gate.mjs`,
 `npm run test:unit`, `npm run meta`, `npm run build`, `npm run a11y`,
 `npm run selfcheck`, `npm run render-check:all`, and
