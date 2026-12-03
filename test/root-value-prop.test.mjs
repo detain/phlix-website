@@ -68,7 +68,9 @@ const template = () => readFileSync(join(ROOT, 'index.html'), 'utf8');
 // curl-verified (HTTP 200, redirects followed) on 2026-10-29 by the
 // M-WEBSITE-05 lane; derivations from content.json keep them honest:
 //   docs root, linux install guide, server repo, its releases, its LICENSE,
-//   the hub repo. Font preconnect/stylesheet hosts are allowed by HOST
+//   the hub repo, and the site's own canonical root (S-website-11, re-verified
+//   HTTP 200 on 2026-12-03 — the same URL tools/gen-sitemap.mjs enumerates in
+//   sitemap.xml). Font preconnect/stylesheet hosts are allowed by HOST
 //   separately (the css2 URL carries a query string).
 const ALLOWED_ABS = new Set([
   content.hero.secondary_cta.href,
@@ -79,6 +81,10 @@ const ALLOWED_ABS = new Set([
   content.site.social.github,
   `${content.site.social.github}/releases`,
   `${content.site.social.github}/blob/master/LICENSE`,
+  // S-website-11: the root meta ceremony's canonical href (stamped by
+  // tools/build.mjs from the same content.json site.url the sitemap uses);
+  // curl-verified HTTP 200 (redirects followed) on 2026-12-03.
+  `${content.site.url}/`,
   content.ecosystem.find((e) => e.name === 'phlix-hub').repo,
   // M-WEBSITE-23 (minors): the footer Security link added by
   // tools/fix-copy-consistency.mjs P4, SSOT-paired to content.json's Project

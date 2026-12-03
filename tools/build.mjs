@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // Static build: for every brand kit in brand-kits/*.js, copy its hand-authored
 // site (sites/<slug>/) into dist/<slug>/. Authoring artifacts are dropped; the
-// pages themselves receive exactly five transformations — CSP <meta>
+// pages themselves receive exactly seven transformations — CSP <meta>
 // injection, CSS minification, JSON-LD Organization normalization,
-// ?v=<sha8> fingerprinting of same-tree CSS/JS references, and per-kit
+// ?v=<sha8> fingerprinting of same-tree CSS/JS references, per-kit
 // <title>/description/keywords derivation (tools/meta-derive.mjs; findings
-// phlix-website-009 + phlix-website-024, step S-website-10) — and nothing else.
+// phlix-website-009 + phlix-website-024, step S-website-10), build-time
+// `{{YEAR}}` substitution in emitted HTML (finding phlix-website-011, step
+// S-website-11), and the root landing's canonical/og/twitter ceremony stamp
+// (finding phlix-website-010, step S-website-11) — and nothing else.
 // The build also generates the root dist/index.html gallery,
 // 404.html, robots.txt, sitemap.xml and assets/js/kit-manifest.js; the gallery
 // marks which kits have an authored site and which are still awaiting one.
@@ -129,6 +132,25 @@ const DIST = resolve(ROOT, 'dist');
 // after that flow would still be in its temporal dead zone at call time.
 const STATIC_GALLERY_ANCHOR =
   '<!-- The build replaces this comment with static kit cards; gallery.js enhances. -->';
+
+// The build-year token (finding phlix-website-011, S-website-11): sources carry
+// `© {{YEAR}}` in their footers and expandYearTokens() rewrites every token in
+// dist/ to the run year at build time. A literal year rots silently the moment
+// the calendar turns — which is exactly the archived dyson-sphere js/data.js
+// idea (`year: new Date().getFullYear()`, runtime JS in one page) moved into the
+// BUILD, so every shipped page carries an honest current year with no script.
+// tools/check-meta.mjs rule 10 keeps the source corpus honest: hard-coded stale
+// © years FAIL the gate there; the token passes untouched.
+const YEAR_TOKEN = '{{YEAR}}';
+
+// The root landing's social-card image (finding phlix-website-010, S-website-11):
+// the only root-owned raster that actually ships in dist/ — the root template's
+// own <img> references it, so stampRootMeta() can advertise it as og:image with
+// an absolute URL that is deploy-true by construction. Kit pages carry
+// <slug>/img/og.png (check-meta rule 5 pins that .png shape FOR KITS); the root
+// has no og.png and this lane mints no rasters, so the .webp is the honest
+// value — stated in the stamp's comment so the divergence is visible, not silent.
+const ROOT_OG_IMAGE = 'phlix-web-app-browse.webp';
 
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
@@ -416,6 +438,12 @@ writeFileSync(join(DIST, '404.html'), errorPage(errorKits), 'utf8');
 // section for the honest host-config split.
 const cspPages = injectCspMeta(DIST);
 
+// Build-time year substitution (S-website-11, finding phlix-website-011):
+// `{{YEAR}}` tokens in the emitted pages become the run year; unexpanded
+// residue fails the build. Plain text, so it rides after the CSP stamp and
+// before the scans that judge final bytes.
+const yearStamp = expandYearTokens(DIST);
+
 // script-src 'self' (R-WEBSITE-06): an inline island left in a shipped page is
 // dead code the CSP refuses to run. The build enforces the cure's invariant.
 const inlineScan = assertNoInlineExecutables(DIST);
@@ -637,6 +665,9 @@ console.log(
     `+ asset fingerprint: ${assetStamp.refs} css/js ref(s) → ${assetStamp.assets} file hash(es) across ${assetStamp.pages} page(s) ` +
     `+ meta derivation: ${metaDerive.changedPages}/${metaDerive.pages} kit page(s) re-voiced ` +
     `(titles ${metaDerive.titles}, descriptions ${metaDerive.descriptions}, keywords ${metaDerive.keywords}) ` +
+    `+ root meta ceremony: canonical/og/twitter stamped on dist/index.html ` +
+    `+ year token: ${yearStamp.tokens} token(s) → ${yearStamp.year} across ${yearStamp.pages} page(s) ` +
+    `(S-website-11) ` +
     `→ ${DIST}`,
 );
 for (const k of kitSummaries) {
@@ -1128,7 +1159,75 @@ function indexPage(kits) {
     kits,
   );
   writeManifest('kit-manifest.js', `window.__PHLIX_KITS__=${JSON.stringify(kits)};`);
-  return html.replace('</head>', `  <script src="assets/js/kit-manifest.js"></script>\n</head>`);
+  // The ceremony rides before the manifest script (both land at </head>): the
+  // meta block is head content, the script is head content that follows it.
+  return stampRootMeta(html).replace(
+    '</head>',
+    `  <script src="assets/js/kit-manifest.js"></script>\n</head>`,
+  );
+}
+
+/**
+ * Stamp the social/SEO ceremony onto the root landing (finding phlix-website-010,
+ * S-website-11). Every kit page carries canonical/og/twitter tags; the page that
+ * actually gets shared — the site home — carried none, so links to the root
+ * rendered as bare text in embeds while links to any kit previewed correctly.
+ *
+ * The ceremony is a BUILD stamp, not template text, because its values are facts
+ * the build already owns: SITE_URL supplies canonical/og:url (a hand-typed copy
+ * would rot on a host move — the same reason 404.html's fallback link is pinned
+ * against SITE_URL), and the page's own <title>/description meta supply the
+ * og/twitter title+description — parsed from the template, never re-typed, so
+ * the template stays the single source for the copy.
+ *
+ * Fail-loud law: a template that pre-answers the stamp (a hand-authored
+ * canonical/og:/twitter: tag) throws. A double ceremony ships conflicting
+ * values to crawlers, and quietly overwriting an author's tags would launder the
+ * drift instead of surfacing it.
+ */
+function stampRootMeta(html) {
+  if (
+    /rel=("|')canonical\1/.test(html) ||
+    /property=("|')og:/.test(html) ||
+    /name=("|')twitter:/.test(html)
+  ) {
+    throw new Error(
+      `build: root index.html already carries a canonical/og/twitter tag — ` +
+        `the root ceremony (S-website-11) is a build stamp and refuses to double-stamp`,
+    );
+  }
+  const titleMatch = /<title>([^<]*)<\/title>/.exec(html);
+  if (!titleMatch) {
+    throw new Error('build: root index.html has no <title> to derive og:title from (S-website-11)');
+  }
+  // Prettier wraps the long description attribute across lines; \s+ spans the
+  // newlines so the parse reads the template as authored, not as single-line.
+  const descMatch = /<meta\s+name="description"\s+content="([^"]*)"/.exec(html);
+  if (!descMatch) {
+    throw new Error(
+      'build: root index.html has no description meta to derive og:description from (S-website-11)',
+    );
+  }
+  const canonical = `${SITE_URL}/`;
+  const imageUrl = `${SITE_URL}/assets/img/${ROOT_OG_IMAGE}`;
+  const block = [
+    `    <link rel="canonical" href="${canonical}" />`,
+    ``,
+    `    <!-- Open Graph / Twitter card: stamped by tools/build.mjs (S-website-11);`,
+    `         the root has no og.png, so the card rides the shipped screenshot .webp. -->`,
+    `    <meta property="og:type" content="website" />`,
+    `    <meta property="og:site_name" content="Phlix" />`,
+    `    <meta property="og:url" content="${canonical}" />`,
+    `    <meta property="og:title" content="${titleMatch[1]}" />`,
+    `    <meta property="og:description" content="${descMatch[1]}" />`,
+    `    <meta property="og:image" content="${imageUrl}" />`,
+    ``,
+    `    <meta name="twitter:card" content="summary_large_image" />`,
+    `    <meta name="twitter:title" content="${titleMatch[1]}" />`,
+    `    <meta name="twitter:description" content="${descMatch[1]}" />`,
+    `    <meta name="twitter:image" content="${imageUrl}" />`,
+  ].join('\n');
+  return html.replace('</head>', () => `${block}\n  </head>`);
 }
 
 /**
@@ -1261,6 +1360,53 @@ function injectCspMeta(dir) {
     writeFileSync(file, html.slice(0, at) + `\n` + CSP_META_TAG + html.slice(at), 'utf8');
   }
   return files.length;
+}
+
+/**
+ * Build-time year substitution (finding phlix-website-011, S-website-11): every
+ * `{{YEAR}}` token in the emitted HTML becomes the run year, so footers carry an
+ * honest current year with no runtime script and no yearly hand-sweep of 1,200+
+ * pages (the stale-year backlog this step cleared: six kits shipped 2024/2025
+ * footers all through 2026).
+ *
+ * Sources keep the token; tools/check-meta.mjs rule 10 accepts the token shape
+ * and REJECTS hard-coded stale years, so the division of labour is exact: the
+ * gate polices sources, the build guarantees dist never ships a page whose footer
+ * still says `{{YEAR}}` to a visitor — residue throws, house fail-loud law.
+ *
+ * Returns { pages, tokens, year } so the build summary states the denominator;
+ * pages with no token are untouched and uncensored by this pass.
+ */
+function expandYearTokens(dir) {
+  const files = [];
+  const walk = (d) => {
+    for (const entry of readdirSync(d, { withFileTypes: true })) {
+      const fullPath = join(d, entry.name);
+      if (entry.isDirectory()) walk(fullPath);
+      else if (entry.isFile() && entry.name.endsWith('.html')) files.push(fullPath);
+    }
+  };
+  walk(dir);
+  const year = String(new Date().getFullYear());
+  let pages = 0;
+  let tokens = 0;
+  for (const file of files) {
+    const html = readFileSync(file, 'utf8');
+    const hits = html.split(YEAR_TOKEN).length - 1;
+    if (hits === 0) continue;
+    writeFileSync(file, html.replaceAll(YEAR_TOKEN, year), 'utf8');
+    pages += 1;
+    tokens += hits;
+  }
+  const residue = files.filter((file) => readFileSync(file, 'utf8').includes(YEAR_TOKEN));
+  if (residue.length) {
+    throw new Error(
+      `build: year-token law (S-website-11) failed — ${residue.length} page(s) still ` +
+        `carry ${YEAR_TOKEN} after expansion:\n` +
+        residue.map((f) => `  ✗ ${f.slice(dir.length + 1)}`).join('\n'),
+    );
+  }
+  return { pages, tokens, year };
 }
 
 /**

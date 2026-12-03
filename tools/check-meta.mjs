@@ -20,6 +20,11 @@
 //      line — finding phlix-website-009 measured a ~550-page clone family)
 //   9. NO two different kit dirs share effective keywords, except the declared
 //      allowlist: the shared product-keywords SSOT join from content.json
+//  10. footer year currency (S-website-11): every (©|&copy;) hard-coded year —
+//      a range counts by its END year — must be >= the run year. The build
+//      token {{YEAR}} (tools/build.mjs expandYearTokens) never matches the
+//      digit pattern, so token-bearing footers pass and only rotting literals
+//      fail: the gate that stops 2024 footers shipping again in 2027.
 //
 // "Effective" means post-derivation: rules 7-9 pass every value through the
 // SAME predicates tools/build.mjs applies when it copies sites/ into dist/
@@ -72,6 +77,12 @@ const DUPLICATE_KEYWORD_KEYS = collectKeywordDuplicates({
 // too. Title/description allowlists are empty — derivation measured zero
 // residual duplicates for both.
 const SSOT_KEYWORD_KEY = normalizeMeta(content.meta.keywords.join(', '));
+
+// Rule 10 (S-website-11): the year the gate RUNS in is the currency bar — a
+// hard-coded footer year below it is a page telling visitors the site stopped
+// shipping. Checked against SOURCES (CI runs this gate before `npm run build`),
+// exactly like rules 1-6; the dist side is the build's own zero-residue law.
+const CURRENT_YEAR = new Date().getFullYear();
 
 /** All elements matching a regex, with their `content`/`href` attribute value extracted. */
 function findAll(html, elementRe, attr) {
@@ -223,6 +234,20 @@ for (const rel of files) {
       }
     }
   }
+
+  // (10) footer year currency (S-website-11): ©/&copy; followed by a literal
+  // year — a range counts by its END year. `{{YEAR}}` starts with a brace, so
+  // the build token never matches this pattern; only rotting literals fail.
+  for (const m of html.matchAll(/(?:©|&copy;)\s*(\d{4})(?:\s*[–—-]\s*(\d{4}))?/g)) {
+    const last = Number(m[2] ?? m[1]);
+    if (last < CURRENT_YEAR) {
+      fail(
+        `footer year ${m[1]}${m[2] ? `-${m[2]}` : ''} is stale for run year ` +
+          `${CURRENT_YEAR} (S-website-11 rule 10) — replace the literal with the ` +
+          `{{YEAR}} build token, or bump it to the current year`,
+      );
+    }
+  }
 }
 
 if (errors.length) {
@@ -236,5 +261,6 @@ console.log(
   `[check-meta] OK — ${files.length} html file(s) have correct per-page meta ` +
     `+ corpus uniqueness (${titleOwners.size} distinct titles, ` +
     `${descriptionOwners.size} distinct kit descriptions, ` +
-    `${keywordOwners.size} distinct kit keyword sets + shared SSOT allowlist)`,
+    `${keywordOwners.size} distinct kit keyword sets + shared SSOT allowlist) ` +
+    `+ footer-year currency vs ${CURRENT_YEAR} (S-website-11 rule 10)`,
 );
