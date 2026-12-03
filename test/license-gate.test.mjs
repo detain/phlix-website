@@ -40,13 +40,14 @@
 //     legitimately quote the phrases they audit), and dist/** when built.
 //   - Teeth: the planted-mutation arms below prove each leg convicts.
 //
-// KNOWN TOOLING DEBT (deliberately not smuggled into this step's lockfiles)
-// --------------------------------------------------------------------------
-// tools/gen-font-notices.mjs writes the OFL.txt header block and its :121
-// line still says "at the repository root" only. Regenerating notices with it
-// today would revert the pointer cure — this gate's byte/phrase legs would
-// then go red, which is the visible tripwire, not silent drift. Whoever edits
-// that generator should sync its header lines with shared/assets/fonts/OFL.txt.
+// TOOLING SYNC (cured in phlix-website-050 / S-website-36)
+// --------------------------------------------------------
+// tools/gen-font-notices.mjs is the single source of all three artefacts this
+// gate pins: it writes the shared OFL.txt header with the both-locations
+// pointer wording, and it regenerates BOTH THIRD-PARTY-NOTICES.md copies from
+// one string. Regenerating therefore reproduces this contract instead of
+// reverting it — the byte/phrase legs below are the tripwire if that ever
+// drifts again.
 //
 // WHEN THIS FAILS
 // ---------------
@@ -180,6 +181,30 @@ function noticesFindings(noticesText, registry, label) {
 // reading); .md deliberately absent — authoring logs (sites/*/BUILD_LOG.md)
 // legitimately QUOTE the phrases they are retiring; convicting the paperwork
 // would cement the phrase into a gate that can never ship a note about it.
+/**
+ * phlix-website-050: the notices and the shared OFL header must be STRICT
+ * UTF-8 and free of the U+FFFD replacement character — the signature of the
+ * mojibake that sat in the Boogaloo row for years (upstream google/fonts has
+ * shipped those bytes since 2015; the generator carries a documented repair).
+ * Findings-shaped like every other leg here so the teeth arms reuse it.
+ */
+function utf8Findings(bytes, label) {
+  const findings = [];
+  let text;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    findings.push(`${label}: bytes are not valid UTF-8`);
+    return findings;
+  }
+  if (text.includes('\uFFFD')) {
+    findings.push(`${label}: contains U+FFFD (mojibake signature)`);
+  }
+  return findings;
+}
+
+const BELTRAN_ATTRIBUTION = 'John Vargas Beltrán';
+
 const PUBLISHED_TEXT_EXT = new Set(['.html', '.css', '.js', '.json', '.xml', '.txt', '.svg', '.webmanifest']);
 const BINARY_EXT = new Set(['.woff2', '.woff', '.ttf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico']);
 
@@ -362,6 +387,67 @@ describe('THIRD-PARTY-NOTICES.md — one document, both homes (phlix-website-036
       assert.ok(existsSync(shipped), `stale/absent dist copy of ${file} — rebuild before testing`);
       assert.ok(readFileSync(shipped).equals(readFileSync(join(FONT_DIR, file))), `dist ${file} drifted from source`);
     }
+  });
+});
+
+describe('notices are strict UTF-8 and mojibake-free (phlix-website-050)', () => {
+  it('both notices copies and the shared OFL.txt are valid UTF-8 without U+FFFD', () => {
+    const targets = [
+      ['root notices', readFileSync(NOTICES_ROOT)],
+      ['pool notices', readFileSync(NOTICES_POOL)],
+      ['pool OFL.txt', readFileSync(join(FONT_DIR, 'OFL.txt'))],
+    ];
+    const distRoot = join(ROOT, 'dist');
+    if (existsSync(distRoot)) {
+      // The byte-equality legs above pin what ships; when a build is on disk
+      // the published copies ride the same UTF-8 law (their equality to the
+      // pool is owned by the 'carries the same bytes' test).
+      targets.push(['dist notices', readFileSync(join(distRoot, 'assets', 'fonts', 'THIRD-PARTY-NOTICES.md'))]);
+      targets.push(['dist OFL.txt', readFileSync(join(distRoot, 'assets', 'fonts', 'OFL.txt'))]);
+    }
+    const findings = targets.flatMap(([label, bytes]) => utf8Findings(bytes, label));
+    assert.equal(findings.length, 0, `mojibake gate:\n${findings.join('\n')}`);
+  });
+
+  it('the Boogaloo row carries the repaired attribution, both copies', () => {
+    for (const [label, file] of [
+      ['root', NOTICES_ROOT],
+      ['pool', NOTICES_POOL],
+    ]) {
+      const line = readFileSync(file, 'utf8')
+        .split('\n')
+        .find((l) => l.startsWith('| Boogaloo |'));
+      assert.ok(line, `${label} notices lost the Boogaloo row`);
+      assert.ok(
+        line.includes(BELTRAN_ATTRIBUTION),
+        `${label} notices Boogaloo row must credit "${BELTRAN_ATTRIBUTION}" — got: ${line}`,
+      );
+    }
+  });
+
+  it('teeth: planted invalid bytes, scars and name-loss each convict (acceptance mutations)', () => {
+    // (a) a lone lead byte with a non-continuation after it is not UTF-8 —
+    // the fatal decoder must convict, not launder it into U+FFFD.
+    assert.ok(
+      utf8Findings(Buffer.concat([Buffer.from('Beltr'), Buffer.from([0xc3, 0x28])]), 'planted').some((f) =>
+        f.includes('not valid UTF-8'),
+      ),
+      'invalid UTF-8 bytes must convict the strict leg',
+    );
+    // (b) the historical scar: re-break the live row's surname. The U+FFFD leg
+    // convicts even though the doctored bytes are perfectly valid UTF-8 —
+    // replacement characters are themselves clean, so these are two teeth.
+    const scarred = readFileSync(NOTICES_ROOT, 'utf8').replace(BELTRAN_ATTRIBUTION, 'John Vargas Beltr\uFFFDn\uFFFD');
+    assert.ok(scarred.includes('Beltr\uFFFDn\uFFFD'), 'fixture assumes the attribution is present to break');
+    assert.ok(
+      utf8Findings(Buffer.from(scarred, 'utf8'), 'doctored').some((f) => f.includes('U+FFFD')),
+      'a planted U+FFFD must convict the scar leg',
+    );
+    // (c) attribution leg stands alone: clean UTF-8, name still wrong.
+    const gutted = readFileSync(NOTICES_ROOT, 'utf8').replace(BELTRAN_ATTRIBUTION, 'John Vargas Beltrn');
+    assert.deepEqual(utf8Findings(Buffer.from(gutted, 'utf8'), 'doctored'), [], 'sanity: name-loss is valid UTF-8');
+    const row = gutted.split('\n').find((l) => l.startsWith('| Boogaloo |'));
+    assert.ok(!row.includes(BELTRAN_ATTRIBUTION), 'name-loss must defeat the attribution assert');
   });
 });
 

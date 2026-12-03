@@ -28,7 +28,7 @@ Regenerate with `node tools/gen-font-notices.mjs`.
 | Bebas Neue | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/OFL.txt) | Copyright © 2010 by Dharma Type. |
 | Black Han Sans | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/blackhansans/OFL.txt) | Copyright 2015 The Black Han Sans Project Authors (https://github.com/zesstype/Black-Han-Sans) |
 | Black Ops One | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/blackopsone/OFL.txt) | Copyright 2022 The Black-Ops Project Authors (https://github.com/googlefonts/googlefonts-project-template) |
-| Boogaloo | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/boogaloo/OFL.txt) | Copyright (c) 2011, John Vargas Beltr�n� (www.johnvargasbeltran.com\|john.vargasbeltran@gmail.com), with Reserved Font Name Boogaloo. |
+| Boogaloo | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/boogaloo/OFL.txt) | Copyright (c) 2011, John Vargas Beltrán (www.johnvargasbeltran.com\|john.vargasbeltran@gmail.com), with Reserved Font Name Boogaloo. |
 | Cinzel | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/OFL.txt) | Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel) |
 | Cinzel Decorative | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/cinzeldecorative/OFL.txt) | Copyright (c) 2012 Natanael Gama (info@ndiscovered.com), with Reserved Font Name 'Cinzel' |
 | Comfortaa | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/comfortaa/OFL.txt) | Copyright 2011 The Comfortaa Project Authors (https://github.com/alexeiva/comfortaa), with Reserved Font Name "Comfortaa". |

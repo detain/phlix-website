@@ -4,8 +4,9 @@
  *
  * Writes the attribution the vendored fonts legally require:
  *
- *   shared/assets/fonts/OFL.txt      the SIL Open Font License 1.1 text
- *   THIRD-PARTY-NOTICES.md           per-family copyright notices
+ *   shared/assets/fonts/OFL.txt                   the SIL OFL 1.1 text
+ *   THIRD-PARTY-NOTICES.md                        per-family copyright notices
+ *   shared/assets/fonts/THIRD-PARTY-NOTICES.md    byte-identical pool copy
  *
  * WHY: `shared/assets/fonts/` holds 190 WOFF2 files across 71 families (the
  * pool grows with each vendored family — `shared/data/font-sources.json` is the
@@ -29,6 +30,16 @@
  * The per-family copyright line is the first `Copyright ...` block of each
  * family's upstream OFL.txt (the URL is already in font-sources.json). Responses
  * are cached under .cache/font-licences/ so a re-run is offline and free.
+ *
+ * Fetches and cache reads are decoded as STRICT UTF-8 (a fatal TextDecoder):
+ * invalid bytes fail the leg instead of freezing U+FFFD replacement scars into
+ * the cache forever. A cached entry carrying U+FFFD is BUSTED — refetched once
+ * online in case upstream healed — and if the scar survives it goes through the
+ * documented UPSTREAM_NOTICE_REPAIRS map (google/fonts' boogaloo OFL.txt has
+ * shipped literal U+FFFD bytes since its 2015 initial commit, so re-fetching
+ * alone can never recover the designer's name). The repaired text persists into
+ * the cache, keeping later offline runs byte-identical. Families whose notice
+ * is STILL scarred after every leg are reported loudly.
  *
  * @copyright Copyright (c) 2026 Joe Huss <detain@interserver.net>
  * @license   MIT
@@ -66,24 +77,82 @@ function splitOfl(txt) {
   return { copyright: head.trim().replace(/,\s*$/, ''), body };
 }
 
+/**
+ * Documented repairs for upstream-corrupt notices (finding phlix-website-050).
+ *
+ * google/fonts' ofl/boogaloo/OFL.txt has contained literal U+FFFD replacement
+ * characters since its 2015 initial commit — the surname reads
+ * `Beltr\uFFFDn\uFFFD` in the raw blob, so the bytes were already lost before
+ * the file ever entered git and NO fetch can recover them. The true surname is
+ * Beltrán: the designer's own contact domain inside that same line
+ * (www.johnvargasbeltran.com) and his credit on fonts.google.com both carry
+ * "John Vargas Beltrán". The OFL makes redistribution conditional on the
+ * correct copyright notice, so the generator carries this explicit, key-by-
+ * family repair instead of shipping the scar.
+ */
+const UPSTREAM_NOTICE_REPAIRS = {
+  Boogaloo: [{ from: 'Beltr\uFFFDn\uFFFD', to: 'Beltrán' }],
+};
+
+const REPLACEMENT_CHAR = '\uFFFD';
+
+/** Strict UTF-8: invalid bytes THROW instead of silently becoming scars. */
+function decodeStrictUtf8(bytes) {
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+}
+
+function repairNotice(name, txt) {
+  let out = txt;
+  for (const { from, to } of UPSTREAM_NOTICE_REPAIRS[name] ?? []) {
+    out = out.split(from).join(to);
+  }
+  return out;
+}
+
+/** Persist this family's licence text (repairs applied) into the cache. */
+function settleCache(key, name, raw) {
+  const repaired = repairNotice(name, raw);
+  writeFileSync(key, repaired);
+  if (repaired.includes(REPLACEMENT_CHAR)) scarred.push(name);
+  return repaired;
+}
+
 async function fetchLicence(name, url) {
   const key = join(CACHE, `${name.replace(/[^\w-]+/g, '_')}.txt`);
-  if (existsSync(key)) return readFileSync(key, 'utf8');
-  if (offline || !url) return null;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
-    if (!res.ok) return null;
-    const txt = await res.text();
-    writeFileSync(key, txt);
-    return txt;
-  } catch {
-    return null;
+
+  // A cached entry is trusted only when it is strict UTF-8 AND free of the
+  // U+FFFD mojibake signature; anything else gets busted by the refetch below.
+  let cached = null;
+  if (existsSync(key)) {
+    try {
+      cached = decodeStrictUtf8(readFileSync(key));
+    } catch {
+      cached = null; // corrupt cache entry — bust it
+    }
   }
+  if (cached !== null && !cached.includes(REPLACEMENT_CHAR)) {
+    return repairNotice(name, cached); // healthy entry; repairs no-op on clean text
+  }
+
+  if (!offline && url) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      if (res.ok) {
+        return settleCache(key, name, decodeStrictUtf8(await res.arrayBuffer()));
+      }
+    } catch {
+      // Strict decode refused the upstream bytes, or the fetch failed: fall
+      // back onto the cache below. Never write or emit invalid UTF-8.
+    }
+  }
+
+  return cached === null ? null : settleCache(key, name, cached);
 }
 
 const rows = [];
 let oflBody = null;
 const missing = [];
+const scarred = [];
 
 for (const [name, meta] of Object.entries(families)) {
   const lic = meta.licence ?? {};
@@ -118,7 +187,9 @@ writeFileSync(
   join(ROOT, 'shared', 'assets', 'fonts', 'OFL.txt'),
   `${[
     'This directory contains fonts licensed under the SIL Open Font License 1.1.',
-    'The per-family copyright notices are in THIRD-PARTY-NOTICES.md at the repository root.',
+    'The per-family copyright notices are in THIRD-PARTY-NOTICES.md — the copy',
+    'beside these files (also published at /assets/fonts/ on the deployed site)',
+    'and the copy at the repository root are the same document.',
     'The licence text follows.',
     '',
     oflBody,
@@ -163,11 +234,21 @@ const md = [
   '',
 ].join('\n');
 writeFileSync(join(ROOT, 'THIRD-PARTY-NOTICES.md'), md);
+// The pool copy ships with the fonts (build.mjs copies shared/assets →
+// dist/assets wholesale); the licence gate pins both copies byte-identical,
+// so the generator writes both.
+writeFileSync(join(ROOT, 'shared', 'assets', 'fonts', 'THIRD-PARTY-NOTICES.md'), md);
 
 if (missing.length) {
   console.log(`  ⚠ no copyright notice retrieved for ${missing.length}: ${missing.join(', ')}`);
 }
+if (scarred.length) {
+  console.log(
+    `  ⚠ U+FFFD mojibake survives upstream for ${scarred.length}: ${scarred.join(', ')} — ` +
+      'verify the true attribution and add a documented UPSTREAM_NOTICE_REPAIRS entry',
+  );
+}
 console.log(
   `[gen-font-notices] wrote THIRD-PARTY-NOTICES.md (${rows.length} families, ${totalFiles} files) ` +
-    `and shared/assets/fonts/OFL.txt`,
+    `at the repository root and beside the font pool, and shared/assets/fonts/OFL.txt`,
 );
