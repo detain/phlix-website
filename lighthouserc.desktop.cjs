@@ -24,7 +24,7 @@
 // Re-measured at tip 8eececfe with a freshly built dist, BOTH pages transfer
 // identically on mobile and desktop (gallery 113,668 B; canvas 330,426 B),
 // so the desktop-only 3.1 MB regression ceiling collapses onto the same
-// documented spec budget as mobile: 500,000 B (new_site.md:514). The ratchet
+// documented spec budget as mobile: 500,000 B (new_site.md:522). The ratchet
 // constants live in test/lighthouse-gate.test.mjs.
 //
 // THE ENTRY SET + DESKTOP RE-DERIVATION (S-website-30, 2026-12-03)

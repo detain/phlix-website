@@ -34,7 +34,7 @@
 //      must not hide whether the later gate ran at all).
 //   7. .gitignore covers .lighthouseci/ so runs cannot dirty the tree.
 //   8. The per-page transfer budgets enforce the documented 500 KB spec
-//      budget (new_site.md:514) as RATCHET CONSTANTS: they may fall in
+//      budget (new_site.md:522) as RATCHET CONSTANTS: they may fall in
 //      lockstep with this file's map, never rise behind a silent edit
 //      (R-WEBSITE-04, 2026-10-30 re-measurement — see both config headers).
 //
@@ -250,7 +250,7 @@ test('package.json scripts and .gitignore match the delivered gate', () => {
 });
 
 // R-WEBSITE-04 (2026-10-30). The transfer ceilings below are the documented
-// page budget — new_site.md:514, "total transferred per page <= ~500 KB" —
+// page budget — new_site.md:522, "total transferred per page <= ~500 KB" —
 // enforced on every graded URL since the measured reality became compliant:
 // at tip 8eececfe, mobile AND desktop transfer 113,668 B (/) and 330,426 B
 // (/abstract-canvas/), each with >= 170 KB of headroom. The ceilings may

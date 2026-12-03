@@ -52,7 +52,7 @@
 // --------------------------------------------------------------------------
 // The 1,000,000 B ceiling below was honest as a REGRESSION floor while the
 // gallery itself measured 903,283 B — 4.5x over the documented page budget
-// (new_site.md:514: "Hero image <= ~120 KB; total transferred per page
+// (new_site.md:522: "Hero image <= ~120 KB; total transferred per page
 // <= ~500 KB."). That era's heavy card/photo assets are gone from the shipped
 // site. Re-measured 2026-10-30 at tip 8eececfe, this machine, 3 runs per URL,
 // freshly built dist (aggregate md5 090a557f2f982ef381c5659354abaad2; the
@@ -91,7 +91,7 @@
 //                      (local content.json mirror — the shape a budget
 //                      regression could hide in)
 //   /neon-noir/        the exemplar site named in the authoring doc
-//                      (docs/new_site.md:42) — every authored kit starts
+//                      (new_site.md:42) — every authored kit starts
 //                      here, so a perf break on it gates the contributor
 //                      funnel, not just a page
 //
