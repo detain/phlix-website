@@ -8,8 +8,8 @@
  * hand-authored sites under `sites/<slug>/` — the estate is now 79 deployed
  * kits (138 authored trees; live count: `brand-kits/expected-kits.json`).
  *
- * `tools/build.mjs` does NOT read this file, and does not read
- * `shared/data/brand-kits.json` either. The real sources of truth are:
+ * `tools/build.mjs` does NOT read this file, and does not read the archived
+ * `docs/history/brand-kits.json` either. The real sources of truth are:
  *   - `brand-kits/*.js`   — one brand kit per file (79 kits; live count
  *     pinned by `brand-kits/expected-kits.json`)
  *   - `sites/<slug>/`     — the authored site for each kit (what gets published)
@@ -41,7 +41,7 @@ const ROOT = resolve(__dirname, '..');
 // ─── Brand-kit helpers ─────────────────────────────────────────────────────────
 
 function getBrandKit(slug) {
-  const kits = JSON.parse(readFileSync(resolve(ROOT, 'shared/data/brand-kits.json'), 'utf8'));
+  const kits = JSON.parse(readFileSync(resolve(ROOT, 'docs/history/brand-kits.json'), 'utf8'));
   return kits.variants?.[slug] ?? {};
 }
 

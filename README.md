@@ -53,7 +53,7 @@ phlix-website/
 │                             the pinned list of kits the build expects (see below)
 ├── shared/
 │   ├── content.json          single source of marketing copy
-│   ├── data/                 brand-kits.json, font-sources.json
+│   ├── data/                 font-sources.json (SHA-256-pinned font registry)
 │   └── assets/fonts/         vendored OFL font families + OFL.txt
 ├── sites/<slug>/
 │   ├── index.html
@@ -78,7 +78,8 @@ phlix-website/
 ├── test/                     node:test suites pinning the build + lint/a11y/link gates
 ├── tools/                    dev-server, build, lint, a11y, og, sitemap, kit-brief,
 │                             kit-inventory (kit walker shared by preview-all +
-│                             vendor-fonts; build keeps a pinned inline twin), gen-icons
+│                             vendor-fonts; build keeps a pinned inline twin),
+│                             gen-icons, retired/ (dead pre-pipeline font fetchers)
 ├── new_site.md               brand-agnostic rulebook: what a site must contain
 ├── orchestrator_prompt.md    agent pipeline driver (spawns author/review/fix workers)
 ├── new_site_prompt.md        author-worker prompt
@@ -90,6 +91,8 @@ phlix-website/
 │   ├── PLAN.md               full architecture + agent pipeline
 │   ├── AGENT_CONTRACTS.md    worker input/output contracts (legacy — pre-kit `variants/` era; see its banner)
 │   ├── REVIEW_RUBRICS.md     scoring rubric per review dimension
+│   ├── history/              archived `variants/`-era artefacts (brand-kits.json,
+│   │                             an orphan kit worklog) — see its README
 │   └── HANDOFF_PROMPT.md     paste-into-fresh-session kickoff prompt (legacy — pre-kit `variants/` era; see its banner)
 └── .github/workflows/
     ├── pages.yml             GH Pages deploy, gated: gates -> build -> deploy

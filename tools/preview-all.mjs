@@ -47,7 +47,8 @@
  *
  * NOTE: this used to serve the `variants/` tree and read kit metadata from
  * shared/data/brand-kits.json. Both are legacy: `variants/` was removed on
- * 2026-06-30 and brand-kits.json is not read by tools/build.mjs. The real
+ * 2026-06-30 and brand-kits.json (archived at docs/history/brand-kits.json) is
+ * not read by tools/build.mjs. The real
  * sources of truth are brand-kits/*.js + sites/<slug>/.
  */
 

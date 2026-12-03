@@ -8,8 +8,8 @@
  * under `sites/<slug>/`, so running this would write into a directory nothing
  * builds or publishes.
  *
- * `tools/build.mjs` does NOT read this file, and does not read
- * `shared/data/brand-kits.json` either. The real sources of truth are:
+ * `tools/build.mjs` does NOT read this file, and does not read the archived
+ * `docs/history/brand-kits.json` either. The real sources of truth are:
  *   - `brand-kits/*.js`   — one brand kit per file (live set pinned by
  *                           `brand-kits/expected-kits.json`)
  *   - `sites/<slug>/`     — the authored site for each kit (what gets published)
@@ -49,7 +49,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
 const VARIANTS_DIR = resolve(ROOT, 'variants');
 const kits = JSON.parse(
-  readFileSync(resolve(ROOT, 'shared/data/brand-kits.json'), 'utf8'),
+  readFileSync(resolve(ROOT, 'docs/history/brand-kits.json'), 'utf8'),
 ).variants;
 const CONTENT = JSON.parse(readFileSync(resolve(ROOT, 'shared/content.json'), 'utf8'));
 

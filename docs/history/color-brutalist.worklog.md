@@ -19,6 +19,7 @@ seasonal variants, accessibility, do/don't, metadata).
 **Export pattern:** Both `export default brandKit;` and `export { brandKit };` present on final lines.
 
 **Key design decisions:**
+
 - Background: #0C0C0C "Raw Concrete" (near-black, not pure black)
 - Primary: #F50000 "Brutal Red" — full-saturation alarming red
 - Secondary: #0000CC "Monumental Blue" — Le Corbusier blue (noted in accessibility: FAILS
