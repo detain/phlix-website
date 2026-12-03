@@ -20,10 +20,24 @@
  * unloadable, deleted or unpinned kit is now FATAL and the denominator is
  * printed on every run.
  *
+ * CSP (finding phlix-website-044): every HTML this server sends carries the
+ * same `<meta http-equiv="Content-Security-Policy">` that tools/build.mjs
+ * injects into dist/ — source-served pages (always under --src, and any kit
+ * not yet built otherwise) never went through the build, so pre-cure they
+ * previewed a policy-free document. The tag rides in from tools/csp.mjs, the
+ * single source of truth; pages already carrying it (built dist/) are passed
+ * through untouched rather than double-injected.
+ *
+ * BIND (finding phlix-website-045): 127.0.0.1 by default — a bare
+ * server.listen(PORT) binds the wildcard and hands every host on the network
+ * a look at the whole tree, published or not. --lan opts into that.
+ *
  * Usage:
  *   node tools/preview-all.mjs
  *   node tools/preview-all.mjs --port 5175
  *   node tools/preview-all.mjs --src            # ignore dist/, serve sites/ only
+ *   node tools/preview-all.mjs --lan            # bind 0.0.0.0 (expose to the
+ *                                               #   local network)
  *   node tools/preview-all.mjs --check          # validate the kit corpus, print
  *                                               # the denominator, bind no port
  *
@@ -42,12 +56,16 @@ import path from 'node:path';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 
 import { denominatorLine, kitInventory } from './kit-inventory.mjs';
+import { CSP_META_TAG } from './csp.mjs';
 
 const argv = process.argv.slice(2);
 const portIdx = argv.indexOf('--port');
 const PORT = portIdx >= 0 ? parseInt(argv[portIdx + 1], 10) : 5174;
 const SRC_ONLY = argv.includes('--src');
 const CHECK_ONLY = argv.includes('--check');
+// phlix-website-045: loopback default, wildcard only by explicit opt-in.
+const LAN_MODE = argv.includes('--lan');
+const HOST = LAN_MODE ? '0.0.0.0' : '127.0.0.1';
 
 const ROOT = process.cwd();
 const KITS_DIR = path.join(ROOT, 'brand-kits');
@@ -91,6 +109,29 @@ const MIME = {
   '.md': 'text/plain; charset=utf-8',
 };
 
+/**
+ * phlix-website-044: the same CSP meta build.mjs stamps into dist/ — from the
+ * same single source of truth (tools/csp.mjs), at the same position (directly
+ * after the <head> open tag, so it governs every script/style the document
+ * goes on to load). A document that already carries a CSP meta (any built
+ * dist/ page) is returned untouched: double injection would ship two
+ * conflicting policies with only the first one winning.
+ */
+function injectCspMeta(html) {
+  if (html.includes('Content-Security-Policy')) return html;
+  const head = /<head\b[^>]*>/i.exec(html);
+  if (head) {
+    const at = head.index + head[0].length;
+    return html.slice(0, at) + `\n` + CSP_META_TAG + html.slice(at);
+  }
+  const open = /<html\b[^>]*>/i.exec(html);
+  if (open) {
+    const at = open.index + open[0].length;
+    return html.slice(0, at) + `\n` + CSP_META_TAG + html.slice(at);
+  }
+  return `${CSP_META_TAG}\n${html}`;
+}
+
 function serveFile(filePath, res, status = 200) {
   try {
     if (!statSync(filePath).isFile()) return false;
@@ -102,7 +143,7 @@ function serveFile(filePath, res, status = 200) {
   try {
     const data = readFileSync(filePath);
     res.writeHead(status, { 'Content-Type': mime, 'Cache-Control': 'no-cache' });
-    res.end(data);
+    res.end(ext === '.html' ? injectCspMeta(data.toString('utf8')) : data);
     return true;
   } catch {
     return false;
@@ -129,6 +170,7 @@ function kitIndexPage(kits, res) {
   const html = `<!doctype html>
 <html lang="en">
   <head>
+    ${CSP_META_TAG}
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Phlix — all brand-kit sites</title>
@@ -262,10 +304,26 @@ const server = http.createServer((req, res) => {
   res.end(`Not found: ${pathname}`);
 });
 
-server.listen(PORT, () => {
+// A failed bind (port taken) must die with a legible line — not an unhandled
+// 'error' event stack dump — so both operators and the law tests see the why.
+server.once('error', (err) => {
+  console.error(`[preview-all] cannot listen on ${HOST}:${PORT}: ${err.message}`);
+  process.exit(1);
+});
+
+server.listen(PORT, HOST, () => {
   const source = SRC_ONLY ? 'sites/ (--src)' : 'dist/ when present, else sites/';
   const withSites = KITS.filter((k) => k.built).length;
-  console.log(`[preview-all] Listening on http://localhost:${PORT}`);
+  // Announce the ACTUAL bound address/port — with `--port 0` the OS picks
+  // the port, and the law (and `ss -ltn`) is about what was really bound.
+  const addr = server.address();
+  const shownPort = typeof addr === 'object' && addr ? addr.port : PORT;
+  const shownHost = typeof addr === 'object' && addr ? addr.address : HOST;
+  console.log(
+    `[preview-all] Listening on http://localhost:${shownPort} (bound to ${shownHost}${
+      LAN_MODE ? ' — LAN exposed via --lan' : ' — loopback only; pass --lan to expose'
+    })`,
+  );
   // Both numbers state their denominator. The old line was
   // `${KITS.length} kit(s) discovered`, where KITS was the post-filter survivor
   // list — true, self-consistent, and unable to reveal anything it had dropped.

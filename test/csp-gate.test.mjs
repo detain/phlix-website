@@ -40,7 +40,7 @@
 
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -551,4 +551,157 @@ test('law 11: the build reds BY SLUG when an emitted kit lacks img/og.png (WEB-5
   assert.match(built.out, /lack img\/og\.png[\s\S]*alpha-kit/, `not named by slug:\n${built.out}`);
   // Control: the intact fixture builds clean.
   assert.equal(runBuild(makeFixture()).code, 0);
+});
+
+// ---------------------------------------------------------------------------
+// Laws 12-14: the two dev-time holes (phlix-website-044, phlix-website-045).
+// ---------------------------------------------------------------------------
+
+// Remote CSS references: http(s):// or protocol-relative // inside url(). Both
+// forms are refused by the shipped policy (`style-src 'self'`, `img-src
+// 'self' data:`, `font-src 'self'`), so a stylesheet that uses one renders
+// differently between preview and production — the corpus may not carry any.
+// `data:` URIs and root-relative paths stay legal.
+const REMOTE_CSS_URL = /url\(\s*['"]?\s*(?:https?:)?\/\//i;
+
+const servers = [];
+after(() => {
+  for (const child of servers) {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+  }
+});
+
+/**
+ * Spawn one of the dev servers under test and resolve once it has announced
+ * its real socket: both tools print `server.address()` facts, so the port and
+ * bound address are what the kernel accepted, not what was requested.
+ */
+function spawnServer(tool, args, label) {
+  const child = spawn('node', [`tools/${tool}.mjs`, ...args], {
+    cwd: ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  servers.push(child);
+  let out = '';
+  let err = '';
+  const ready = new Promise((resolved, rejected) => {
+    const onData = (chunk) => {
+      out += chunk.toString();
+      const m = /Listening on http:\/\/localhost:(\d+) \(bound to ([\d.]+)/.exec(out);
+      if (m) {
+        child.stdout.off('data', onData);
+        resolved({ port: Number(m[1]), addr: m[2] });
+      }
+    };
+    child.stdout.on('data', onData);
+    child.stderr.on('data', (chunk) => {
+      err += chunk.toString();
+    });
+    child.once('exit', (code) => {
+      if (code !== null) {
+        rejected(
+          new Error(
+            `${label} exited (${code}) before listening.\nstdout:\n${out}\nstderr:\n${err}`,
+          ),
+        );
+      }
+    });
+  });
+  const stop = () => {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+    return new Promise((resolved) => child.once('exit', resolved));
+  };
+  return { ready, stop };
+}
+
+test('law 12: no shipped stylesheet references a remote url() the CSP would refuse (WEB-044)', () => {
+  // sites/ always; dist/ when present — a full-suite run has law 5's fresh
+  // real build to measure, a filtered run still carries the sites/ half.
+  const sources = globSync('sites/**/*.css', { cwd: ROOT });
+  const built = existsSync(join(ROOT, 'dist')) ? globSync('dist/**/*.css', { cwd: ROOT }) : [];
+  assert.ok(
+    sources.length > 100,
+    `law 12 is vacuous: only ${sources.length} source stylesheets found under sites/`,
+  );
+  const offenders = [];
+  for (const rel of [...sources, ...built]) {
+    const text = readFileSync(join(ROOT, rel), 'utf8');
+    const m = REMOTE_CSS_URL.exec(text);
+    if (m) offenders.push(`${rel}: ...${m[0]}`);
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `remote url() refs ship in:\n${offenders.join('\n')}\n` +
+      `style-src/img-src/font-src are 'self' — the browser silently drops these loads in production.`,
+  );
+});
+
+test('law 13: source-served pages carry the same CSP the build injects (WEB-044)', async () => {
+  // --src forces the sites/ (pre-build) path — the only one preview-all can
+  // itself make CSP-governed; dist/ pages already carry the tag by law 5.
+  const { ready, stop } = spawnServer('preview-all', ['--src', '--port', '0'], 'preview-all');
+  const { port } = await ready;
+  try {
+    const index = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(index.status, 200, 'preview index is not the 200 document the kit law expects');
+    const indexHtml = await index.text();
+    assertCspFirstInHead(indexHtml, 'preview-all: generated kit index');
+
+    // A real site served from sources — pick whatever the index itself links.
+    const link = /href="\/([\w-]+)\/"/.exec(indexHtml);
+    assert.ok(link, 'the kit index offered no served site page — law 13 has no subject');
+    const slug = link[1];
+    const site = await fetch(`http://127.0.0.1:${port}/${slug}/`);
+    assert.equal(site.status, 200);
+    assertCspFirstInHead(await site.text(), `preview-all: source-served /${slug}/`);
+    // A source page has NO on-disk CSP tag (build.mjs throws on a page that
+    // already carries one); whatever arrived over the wire got here by
+    // injection at serve time — verify the ground truth is injection, not
+    // a pre-baked copy.
+    assert.equal(
+      readFileSync(join(ROOT, 'sites', slug, 'index.html'), 'utf8').includes(
+        'Content-Security-Policy',
+      ),
+      false,
+      `sites/${slug}/index.html carries a CSP meta on disk — the injection law is vacuous`,
+    );
+  } finally {
+    await stop();
+  }
+});
+
+test('law 14: both dev servers bind loopback unless the operator asks for the LAN (WEB-045)', async () => {
+  // Static: the wildcard exists ONLY as the --lan branch.
+  for (const tool of ['dev-server', 'preview-all']) {
+    const text = readFileSync(join(ROOT, 'tools', `${tool}.mjs`), 'utf8');
+    assert.match(
+      text,
+      /const HOST = LAN_MODE \? '0\.0\.0\.0' : '127\.0\.0\.1';/,
+      `${tool}.mjs: HOST is not the loopback-by-default/--lan-opt-in pair`,
+    );
+    assert.match(text, /server\.listen\(PORT, HOST/, `${tool}.mjs: listen() ignores HOST`);
+    assert.doesNotMatch(
+      text,
+      /server\.listen\(PORT\s*,\s*(?:\(|async)/,
+      `${tool}.mjs: a bare wildcard listen() survived alongside the bound one`,
+    );
+  }
+
+  // Dynamic: what the kernel actually bound, per each tool's own announcement.
+  const dev = spawnServer('dev-server', ['--port', '0'], 'dev-server');
+  const devAddr = (await dev.ready).addr;
+  await dev.stop();
+  assert.equal(devAddr, '127.0.0.1', 'dev-server bound a non-loopback address by default');
+
+  const preview = spawnServer('preview-all', ['--src', '--port', '0'], 'preview-all');
+  const previewAddr = (await preview.ready).addr;
+  await preview.stop();
+  assert.equal(previewAddr, '127.0.0.1', 'preview-all bound a non-loopback address by default');
+
+  // And the opt-in is real, not decoration: --lan does reach the wildcard.
+  const lan = spawnServer('preview-all', ['--src', '--port', '0', '--lan'], 'preview-all --lan');
+  const lanAddr = (await lan.ready).addr;
+  await lan.stop();
+  assert.equal(lanAddr, '0.0.0.0', '--lan no longer opts into the wildcard (flag is inert)');
 });

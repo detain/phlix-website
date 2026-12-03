@@ -9,6 +9,13 @@
  *   node tools/dev-server.mjs --site abstract-canvas # serves one site
  *   node tools/dev-server.mjs --variant abstract-canvas   # legacy alias for --site
  *   node tools/dev-server.mjs --port 8080            # custom port
+ *   node tools/dev-server.mjs --lan                  # bind 0.0.0.0 (expose to
+ *                                                    #   the local network)
+ *
+ * Binds 127.0.0.1 by default (finding phlix-website-045): a bare
+ * server.listen(PORT) binds the wildcard, exposing an unbuilt source tree —
+ * every kit, including unpublished ones — to every host on the network from a
+ * command named "dev". Reachability on the LAN is an explicit opt-in (--lan).
  *
  * The sites under sites/<slug>/ are hand-authored static HTML (see new_site.md),
  * so this is a plain static server — there is no template interpolation step.
@@ -37,6 +44,11 @@ const PORT = flag('--port') ? parseInt(flag('--port'), 10) : 5173;
 // `--variant` is kept as an alias so existing muscle memory / scripts keep
 // working; it now takes a site slug like `--site` does.
 const TARGET_SITE = flag('--site') ?? flag('--variant');
+
+// phlix-website-045: loopback is the default bind; --lan opts into the
+// wildcard. Same posture as tools/serve-dist.mjs (which binds 127.0.0.1 flat).
+const LAN_MODE = argv.includes('--lan');
+const HOST = LAN_MODE ? '0.0.0.0' : '127.0.0.1';
 
 const ROOT = path.resolve(process.cwd());
 const SITES_DIR = path.join(ROOT, 'sites');
@@ -198,12 +210,28 @@ function start(SERVE_SITES) {
     res.end(`Not found: ${pathname}`);
   });
 
-  server.listen(PORT, () => {
+  // A failed bind (port taken) must die with a legible line — not an unhandled
+  // 'error' event stack dump — so both operators and the law tests see the why.
+  server.once('error', (err) => {
+    console.error(`[dev-server] cannot listen on ${HOST}:${PORT}: ${err.message}`);
+    process.exit(1);
+  });
+
+  server.listen(PORT, HOST, () => {
     const what =
       SERVE_SITES.length === ALL_SITES.length
         ? `all ${SERVE_SITES.length} site(s)`
         : SERVE_SITES.join(', ');
-    console.log(`[dev-server] Listening on http://localhost:${PORT}`);
+    // Announce the ACTUAL bound address/port — with `--port 0` the OS picks
+    // the port, and `ss -ltn` is only satisfied by what was really bound.
+    const addr = server.address();
+    const shownPort = typeof addr === 'object' && addr ? addr.port : PORT;
+    const shownHost = typeof addr === 'object' && addr ? addr.address : HOST;
+    console.log(
+      `[dev-server] Listening on http://localhost:${shownPort} (bound to ${shownHost}${
+        LAN_MODE ? ' — LAN exposed via --lan' : ' — loopback only; pass --lan to expose'
+      })`,
+    );
     console.log(`[dev-server] Serving from sites/: ${what}`);
     console.log('[dev-server] Press Ctrl+C to stop.');
   });
