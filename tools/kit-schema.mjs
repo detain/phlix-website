@@ -40,8 +40,10 @@
 // in (build.mjs writes dist/ at module scope; a test importing it would wipe
 // and rewrite the publish root).
 
-/** Canonical gallery swatch order (was inlined in build.mjs's kitColors). */
-const COLOR_ORDER = [
+/** Canonical gallery swatch order (was inlined in build.mjs's kitColors).
+ *  S-website-06: exported so tools/kit-tokens.mjs emits kit roles in the SAME
+ *  canonical order the gallery swatches use (deterministic, shared law). */
+export const COLOR_ORDER = [
   'primary',
   'secondary',
   'tertiary',

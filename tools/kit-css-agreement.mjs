@@ -10,7 +10,10 @@
 //
 // Comparison semantics (deliberately narrow, documented at every skip):
 //   * CSS side: every :root block in sites/<slug>/css/*.css (files sorted; first
-//     definition wins), same extraction as build/contrast law tests. A declared
+//     definition wins), same extraction as build/contrast law tests. The
+//     generated css/tokens.css base layer (TOKENS_FILE, S-website-06) is
+//     EXCLUDED from this map: comparing kit values against a file the build
+//     emitted from those same kit values would make this fence vacuous. A declared
 //     var(--x) chain is NOT resolved — only a literal #hex on either side is a
 //     comparable fact. (stellar-command's `--color-bg: var(--color-primary)` is
 //     covered by the explicit exemption below, not by chain-guessing.)
@@ -28,9 +31,16 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { kitColorSource, kitFontsView, firstFamily } from './kit-schema.mjs';
 
+// The generated base layer file (S-website-06). Declared on the fence side —
+// not in the emitter — because THIS scanner must exclude it (kit vs
+// kit-generation is vacuous) while tools/kit-tokens.mjs must import it, so the
+// fence's law owns the name. Shared single source for emitter, mirror test and
+// this fence.
+export const TOKENS_FILE = 'tokens.css';
+
 // Roles whose shipped token is NOT `--color-<kebab(role)>`; first candidate that
 // exists on the site wins. Mirrors the estate's actual :root spellings.
-export const COLOR_ALIAS = {
+const COLOR_ALIAS = {
   background: ['--color-bg', '--color-background'],
   text: ['--color-text', '--color-text-primary'],
   muted: ['--color-text-muted', '--color-muted'],
@@ -65,7 +75,7 @@ export function cssRootTokens(slug, sitesDir) {
   const dir = join(sitesDir, slug, 'css');
   if (!existsSync(dir)) return null;
   const out = new Map();
-  for (const f of readdirSync(dir).filter((n) => n.endsWith('.css')).sort()) {
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.css') && n !== TOKENS_FILE).sort()) {
     const css = readFileSync(join(dir, f), 'utf8');
     for (const block of css.matchAll(/:root\s*\{([\s\S]*?)\n\}/g)) {
       for (const m of block[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {

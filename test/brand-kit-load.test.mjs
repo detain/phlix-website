@@ -50,15 +50,21 @@
 //           proved by a fixture whose file count differs from the count in the
 //           original repo — see the comment on that test.
 
-import { deepStrictEqual, match, notStrictEqual, ok, strictEqual } from 'node:assert/strict';
+import { deepStrictEqual, match, notStrictEqual, ok, strictEqual, throws } from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { after, describe, it } from 'node:test';
 
 import { SITE_URL } from '../tools/gen-sitemap.mjs';
+import {
+  checkTokensLinks,
+  checkTokensMirror,
+  kitTokenEntries,
+  readTokensDecls,
+} from '../tools/kit-tokens.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KITS_DIR = join(ROOT, 'brand-kits');
@@ -298,5 +304,127 @@ describe('tools/build.mjs reports a count taken from the filesystem', () => {
       kitFilesOnDisk.length,
       `pin says ${pin.count} kits, the brand-kits/ glob finds ${kitFilesOnDisk.length}`,
     );
+  });
+});
+
+describe('sites/<slug>/css/tokens.css: the kit-emitted base layer (S-website-06, finding phlix-website-053)', () => {
+  // Two fences, two objects: tools/kit-css-agreement.mjs compares the kit
+  // against the HAND-authored :root (its scan excludes the generated
+  // TOKENS_FILE — kit vs kit-generation would be vacuous), and this mirror
+  // compares the kit against the GENERATED committed file, both directions:
+  // every expected token with the kit's own hex, and no stale token left
+  // behind from a role that no longer ships.
+  const builtEntries = async () => {
+    const entries = [];
+    for (const file of kitFilesOnDisk) {
+      const mod = await import(pathToFileURL(join(KITS_DIR, file)).href);
+      const kit = mod.default ?? mod.brandKit;
+      const slug = kit.slug || file.replace(/\.js$/, '');
+      if (existsSync(join(ROOT, 'sites', slug, 'index.html'))) entries.push({ slug, kit });
+    }
+    return entries;
+  };
+
+  // Emission only joins an EXISTING css/ tree (the -05 fence's skip class), so
+  // fixture sites need a hand layer — one whose values agree with the kit, the
+  // real repo's steady state under that fence.
+  function withHandTokens(dir) {
+    mkdirSync(join(dir, 'sites/alpha/css'), { recursive: true });
+    writeFileSync(join(dir, 'sites/alpha/css/base.css'), ':root {\n  --color-primary: #112233;\n}\n', 'utf8');
+  }
+
+  it('the committed generated layer mirrors every built kit, both directions', async () => {
+    const entries = await builtEntries();
+    ok(entries.length >= 76, `expected 76+ built kits, found ${entries.length}`);
+    const mirror = checkTokensMirror(entries, join(ROOT, 'sites'));
+    strictEqual(
+      mirror.checked + mirror.skipped,
+      entries.length,
+      'every built kit is either mirrored or legitimately skipped',
+    );
+    ok(mirror.checked >= 76, `only ${mirror.checked} built sites carry a css/ token tree`);
+    ok(mirror.declared >= 300, `suspiciously few token declarations compared: ${mirror.declared}`);
+    deepStrictEqual(
+      mirror.violations.map((v) => `${v.slug}: ${v.why}`),
+      [],
+      'committed sites/<slug>/css/tokens.css drifted from the kits — run `npm run build` and commit the result',
+    );
+  });
+
+  it('the build emits, links and stamps the base layer (fixture end-to-end)', () => {
+    const dir = makeFixture({ 'alpha.js': validKit('alpha', 'Alpha') });
+    withHandTokens(dir);
+    const { code, stdout, stderr } = runBuild(dir);
+    strictEqual(code, 0, `fixture build failed:\n${stderr}`);
+    const src = readFileSync(join(dir, 'sites/alpha/css/tokens.css'), 'utf8');
+    match(src, /--color-primary: #123;/, "validKit's #112233 must emit shortened (stylelint color-hex-length)");
+    match(src, /@copyright 2026 Joe Huss/);
+    ok(existsSync(join(dir, 'dist/alpha/css/tokens.css')), 'generated layer must ride the copy into dist/');
+    match(
+      readFileSync(join(dir, 'dist/alpha/index.html'), 'utf8'),
+      /href="css\/tokens\.css\?v=[0-9a-f]{8}"/,
+      'the injected link must be fingerprint-stamped like every other css ref',
+    );
+    match(stdout, /kit tokens: 1 sites\/<slug>\/css\/tokens\.css emitted \(1 new, 0 rewritten, 0 unchanged, 0 skipped\)/);
+    match(stdout, /token links: 1 injected \/ 0 pre-linked across 1 page\(s\)/);
+  });
+
+  it('the mirror reds on a planted mismatch, and on a stale declaration', async () => {
+    const dir = makeFixture({ 'alpha.js': validKit('alpha', 'Alpha') });
+    withHandTokens(dir);
+    strictEqual(runBuild(dir).code, 0);
+    const file = join(dir, 'sites/alpha/css/tokens.css');
+    const good = readFileSync(file, 'utf8');
+    writeFileSync(file, good.replace('#123;', '#990011;'), 'utf8');
+    const mod = await import(pathToFileURL(join(dir, 'brand-kits/alpha.js')).href);
+    const v = checkTokensMirror([{ slug: 'alpha', kit: mod.default }], join(dir, 'sites'));
+    strictEqual(v.violations.length, 1);
+    match(v.violations[0].why, /--color-primary/);
+    match(v.violations[0].why, /#990011/);
+    writeFileSync(file, good.replace('\n}\n', '  --color-ghost: #fff;\n}\n'), 'utf8');
+    const v2 = checkTokensMirror([{ slug: 'alpha', kit: mod.default }], join(dir, 'sites'));
+    strictEqual(v2.violations.length, 1, 'the stale reverse arm must fire exactly once');
+    match(v2.violations[0].why, /--color-ghost/);
+    strictEqual(readTokensDecls('alpha', join(dir, 'sites')).has('--color-ghost'), true);
+  });
+
+  it('the build rewrites a tampered generated layer to canonical bytes, byte-stably', () => {
+    const dir = makeFixture({ 'alpha.js': validKit('alpha', 'Alpha') });
+    withHandTokens(dir);
+    strictEqual(runBuild(dir).code, 0);
+    const file = join(dir, 'sites/alpha/css/tokens.css');
+    const canonical = readFileSync(file, 'utf8');
+    writeFileSync(
+      file,
+      canonical.replace('#123;', '#990011;').replace('\n}\n', '  --color-ghost: #fff;\n}\n'),
+      'utf8',
+    );
+    strictEqual(runBuild(dir).code, 0, 'a rebuild must not choke on a tampered base layer');
+    strictEqual(readFileSync(file, 'utf8'), canonical, 'rebuild must restore the exact canonical bytes');
+    strictEqual(runBuild(dir).code, 0);
+    strictEqual(readFileSync(file, 'utf8'), canonical, 'emission must be idempotent across runs');
+  });
+
+  it('two roles resolving to one token name is a fail-loud collision, never a silent drop', () => {
+    throws(
+      () =>
+        kitTokenEntries({ slug: 'x', name: 'X', colors: { background: '#0d1b2a', bg: '#112233' } }, 'x', null),
+      /already claimed by/,
+    );
+  });
+
+  it('checkTokensLinks bites a page missing the reference, and accepts bare or stamped forms', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'phlix-tokenlink-'));
+    tempRoots.push(dir);
+    mkdirSync(join(dir, 'site/css'), { recursive: true });
+    writeFileSync(join(dir, 'site/index.html'), '<html><head></head><body>x</body></html>', 'utf8');
+    writeFileSync(join(dir, 'site/css/tokens.css'), ':root {\n  --color-primary: #123;\n}\n', 'utf8');
+    throws(() => checkTokensLinks(dir, ['site']), /no css\/tokens\.css reference/);
+    writeFileSync(
+      join(dir, 'site/index.html'),
+      '<html><head><link rel="stylesheet" href="css/tokens.css?v=deadbeef"></head><body>x</body></html>',
+      'utf8',
+    );
+    checkTokensLinks(dir, ['site']);
   });
 });

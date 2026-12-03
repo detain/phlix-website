@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Static build: for every brand kit in brand-kits/*.js, copy its hand-authored
 // site (sites/<slug>/) into dist/<slug>/. Authoring artifacts are dropped; the
-// pages themselves receive exactly seven transformations — CSP <meta>
+// pages themselves receive exactly eight transformations — kit token <link>
+// injection (S-website-06), CSP <meta>
 // injection, CSS minification, JSON-LD Organization normalization,
 // ?v=<sha8> fingerprinting of same-tree CSS/JS references, per-kit
 // <title>/description/keywords derivation (tools/meta-derive.mjs; findings
@@ -37,6 +38,7 @@ import { SITE_URL, buildSitemap, robotsTxt, sitemapUrls } from './gen-sitemap.mj
 import { CSP_META_TAG } from './csp.mjs';
 import { kitAccent, kitColors, kitDisplayName } from './kit-schema.mjs';
 import { checkCorpusAgreement } from './kit-css-agreement.mjs';
+import { emitKitTokensCss, injectKitTokensLinks, checkTokensLinks } from './kit-tokens.mjs';
 import {
   collectKeywordDuplicates,
   deriveSiteMeta,
@@ -294,6 +296,9 @@ const duplicateKeywordKeys = collectKeywordDuplicates({
   ssotKeywords: LANDING_CONTENT.meta.keywords,
 });
 const metaDerive = { pages: 0, changedPages: 0, titles: 0, descriptions: 0, keywords: 0 };
+// S-website-06 (finding phlix-website-053): the kit -> generated token base
+// layer pipeline, one entry per built site.
+const tokensStats = { emitted: 0, created: 0, rewritten: 0, unchanged: 0, skipped: 0 };
 
 const kitSummaries = [];
 // S-website-05: raw {slug, kit, built} per loaded kit — the kit↔CSS agreement
@@ -328,6 +333,17 @@ for (const file of kitFiles) {
   const built = existsSync(join(siteSrc, 'index.html'));
 
   if (built) {
+    // S-website-06 (finding phlix-website-053): generate this site's token base
+    // layer from its kit BEFORE the copy to dist, so the committed generated
+    // file and the shipped one are the same bytes. The kit↔CSS agreement fence
+    // reads only the hand-authored layer (TOKENS_FILE excluded in
+    // tools/kit-css-agreement.mjs), so emission cannot make that fence vacuous.
+    // A site without a css/ tree is 'skipped' — the -05 fence's own skip class;
+    // the emitter joins an existing stylesheet set, it never creates one.
+    const emit = emitKitTokensCss(SRC_SITES, slug, kit);
+    tokensStats[emit] += 1;
+    if (emit !== 'skipped') tokensStats.emitted += 1;
+
     const dst = join(DIST, slug);
     cpSync(siteSrc, dst, { recursive: true, dereference: true, filter: keepInSite });
     fixSymlinks(dst);
@@ -477,6 +493,15 @@ const cspPages = injectCspMeta(DIST);
 // before the scans that judge final bytes.
 const yearStamp = expandYearTokens(DIST);
 
+// Eighth transformation (S-website-06, finding phlix-website-053): reference
+// each emitted site's generated css/tokens.css from every page under it.
+// Injected BEFORE the page's first hand-authored stylesheet link so the hand
+// layer stays the cascade winner even on a future divergence, and it runs
+// before the fingerprint pass so the new ref is ?v= stamped like every other
+// CSS link. Pages with no stylesheet link (404 shims, fixture stubs) take the
+// </head> fallback.
+const tokensInject = injectKitTokensLinks(DIST);
+
 // script-src 'self' (R-WEBSITE-06): an inline island left in a shipped page is
 // dead code the CSP refuses to run. The build enforces the cure's invariant.
 const inlineScan = assertNoInlineExecutables(DIST);
@@ -501,6 +526,14 @@ const fontUrlScan = assertFontUrlsResolve(DIST);
 // string-aware minifyCss, writeManifest); test/asset-fingerprint.test.mjs pins
 // byte-stable double builds, exact sha8 agreement, and per-asset independence.
 const assetStamp = stampAssetFingerprints(DIST);
+
+// The link contract, measured on the FINAL dist bytes after fingerprinting:
+// every emitted site must ship its generated tokens.css and every page under
+// it must reference it (bare or ?v= stamped). linkcheck:internal catches dead
+// refs over HTTP, not MISSING ones, and the CI byte-equality gates demand this
+// build be deterministic — so a page that quietly lost its token link fails
+// the build here, naming each offender. checkTokensLinks throws.
+checkTokensLinks(DIST, tokensInject.siteDirs);
 
 // Sitemap of every built site's canonical URLs + robots.txt that references it.
 // ROOT is passed explicitly: this script's root is `process.cwd()` so it can be
@@ -703,6 +736,11 @@ console.log(
     `(S-website-11) ` +
     `+ kit↔CSS agreement: ${agreementStats.kits} kit(s), ${agreementStats.compared} token(s) compared, ` +
     `0 divergent (${agreementStats.exempt} exempt) ` +
+    `+ kit tokens: ${tokensStats.emitted} sites/<slug>/css/tokens.css emitted ` +
+    `(${tokensStats.created} new, ${tokensStats.rewritten} rewritten, ${tokensStats.unchanged} unchanged, ` +
+    `${tokensStats.skipped} skipped) ` +
+    `+ token links: ${tokensInject.injected} injected / ${tokensInject.alreadyLinked} pre-linked ` +
+    `across ${tokensInject.pages} page(s) ` +
     `→ ${DIST}`,
 );
 for (const k of kitSummaries) {
