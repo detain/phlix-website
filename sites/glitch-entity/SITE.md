@@ -116,7 +116,7 @@ Tested at: 320, 375, 414, 768, 1024, 1280, 1920
 
 ## Notes
 
-- No external font CDNs — all fonts self-hosted from `../../../shared/assets/fonts/`
+- No external font CDNs — all fonts self-hosted from `../assets/fonts/` (the pool published at /assets/fonts/ by tools/build.mjs)
 - CSS `@copyright` inside `/* */` comment blocks at end of each CSS file
 - Install command from `content.json`: `curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo bash`
 - License: MPL-2.0 (server/hub), MIT (clients/plugins) — never state a single license across the board

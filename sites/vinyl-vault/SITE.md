@@ -131,7 +131,7 @@ Vinyl Vault is a brand kit site for Phlix with an analog record collection aesth
 ## Technical Approach
 
 - **Framework:** None — vanilla HTML, CSS, JavaScript
-- **Fonts:** Self-hosted WOFF2 from `../../../shared/assets/fonts/`
+- **Fonts:** Self-hosted WOFF2 from `../assets/fonts/` (the pool published at /assets/fonts/ by tools/build.mjs)
 - **Icons:** Inline SVG (no CDN, no icon font)
 - **JS:** Vanilla ES5+, defer-loaded, no dependencies
 - **CSS architecture:** Three files (base.css, theme.css, components.css) with CSS custom properties

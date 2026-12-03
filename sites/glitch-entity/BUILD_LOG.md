@@ -59,7 +59,7 @@ None — all decisions follow new_site.md specification.
 All grids use `minmax(0, 1fr)` to prevent overflow from long unbreakable strings per §19.12.
 
 ### Self-hosted Fonts
-Fonts loaded from `../../../shared/assets/fonts/` (WOFF2 format, font-display: swap).
+Fonts loaded from `../assets/fonts/` (the pool published at /assets/fonts/ by tools/build.mjs) (WOFF2 format, font-display: swap).
 
 ## Known Follow-ups
 
