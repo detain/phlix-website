@@ -291,7 +291,8 @@ test('law 6: in the built artifact every link resolves and no card points at a 4
     } else if (/^https?:/.test(raw)) {
       absolutes.add(raw);
     } else {
-      const target = join(dist, raw === './' ? 'index.html' : raw.replace(/^\.?\//, ''));
+      const path = raw.split('?')[0]; // stamped refs: linkcheck serves by pathname
+      const target = join(dist, path === './' ? 'index.html' : path.replace(/^\.?\//, ''));
       assert.ok(existsSync(target), `root page links "${raw}" — not in dist/ (404 CTA)`);
     }
   }
@@ -319,7 +320,9 @@ test('law 6: in the built artifact every link resolves and no card points at a 4
   // old inline injection), so the contract is measured where it now lives.
   assert.match(
     html,
-    /<script src="assets\/js\/kit-manifest\.js"><\/script>/,
+    // S-website-31: the manifest ref rides with its content fingerprint —
+    // require the stamped form, not just the path.
+    /<script src="assets\/js\/kit-manifest\.js\?v=[0-9a-f]{8}"><\/script>/,
     'dist/index.html lost its kit-manifest.js script reference',
   );
   const manifestJs = readFileSync(join(dist, 'assets', 'js', 'kit-manifest.js'), 'utf8');

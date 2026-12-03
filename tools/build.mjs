@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Static build: for every brand kit in brand-kits/*.js, copy its hand-authored
 // site (sites/<slug>/) into dist/<slug>/. Authoring artifacts are dropped; the
-// pages themselves receive exactly three transformations — CSP <meta>
-// injection, CSS minification, and JSON-LD Organization normalization — and
-// nothing else. The build also generates the root dist/index.html gallery,
+// pages themselves receive exactly four transformations — CSP <meta>
+// injection, CSS minification, JSON-LD Organization normalization, and
+// ?v=<sha8> fingerprinting of same-tree CSS/JS references — and nothing else.
+// The build also generates the root dist/index.html gallery,
 // 404.html, robots.txt, sitemap.xml and assets/js/kit-manifest.js; the gallery
 // marks which kits have an authored site and which are still awaiting one.
 //
@@ -24,6 +25,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SITE_URL, buildSitemap, robotsTxt, sitemapUrls } from './gen-sitemap.mjs';
@@ -388,6 +390,19 @@ const inlineScan = assertNoInlineExecutables(DIST);
 // Only dist-relative validation catches that class, so it lives here.
 const fontUrlScan = assertFontUrlsResolve(DIST);
 
+// Asset fingerprint (finding phlix-website-040, S-website-31): GitHub Pages
+// serves no custom cache headers (_headers is inert — see the note above), and
+// the asset scheme shipped with ZERO cache pins, so an updated css/theme.css or
+// js/main.js could keep serving visitors a stale cached copy indefinitely after
+// a deploy. Every same-tree .css/.js reference in an emitted page now carries
+// ?v=<sha8> — the first 8 hex of the SHA-256 over the file's FINAL dist bytes.
+// The version is content: it appears where absent and moves the moment bytes
+// change, so no redeployed page can point at a stale pin. Determinism holds
+// because every hashed file comes from a pure build stage (verbatim copy,
+// string-aware minifyCss, writeManifest); test/asset-fingerprint.test.mjs pins
+// byte-stable double builds, exact sha8 agreement, and per-asset independence.
+const assetStamp = stampAssetFingerprints(DIST);
+
 // Sitemap of every built site's canonical URLs + robots.txt that references it.
 // ROOT is passed explicitly: this script's root is `process.cwd()` so it can be
 // aimed at a fixture, while gen-sitemap.mjs defaults to a root derived from its
@@ -521,6 +536,7 @@ console.log(
     `+ script-src 'self' scan: ${inlineScan.scanned} page(s), 0 inline executables ` +
     `(${inlineScan.exempt} data-only script blocks exempt) ` +
     `+ font-url gate: ${fontUrlScan.checked} relative url(s) across ${fontUrlScan.files} dist CSS file(s) all resolve ` +
+    `+ asset fingerprint: ${assetStamp.refs} css/js ref(s) → ${assetStamp.assets} file hash(es) across ${assetStamp.pages} page(s) ` +
     `→ ${DIST}`,
 );
 for (const k of kitSummaries) {
@@ -1269,4 +1285,64 @@ function assertFontUrlsResolve(dir) {
     );
   }
   return { files: files.length, checked };
+}
+
+/**
+ * Stamp same-tree CSS/JS references in every emitted HTML page with
+ * `?v=<sha8>`, sha8 = first 8 hex chars of the SHA-256 over the referenced
+ * file's final bytes in dist/ (finding phlix-website-040, S-website-31).
+ *
+ * Deliberately NOT touched: data:/javascript:/mailto: URLs, external and
+ * protocol-relative URLs (foreign hosts are not ours to version), already
+ * versioned refs (a `?` or `#` in the value), root-relative paths (no shipped
+ * page uses them under the Pages base path), and refs whose target does not
+ * exist in dist/ — dead refs must stay RED for linkcheck, not be laundered.
+ *
+ * Site-absolute refs under SITE_URL (the 404 shim + manifest pair, absolute so
+ * deep URLs resolve) ARE stamped: their pathname under SITE_URL maps into
+ * dist/ exactly as the deploy host serves them.
+ */
+function stampAssetFingerprints(dir) {
+  const htmlFiles = [];
+  const walk = (d) => {
+    for (const entry of readdirSync(d, { withFileTypes: true })) {
+      const fullPath = join(d, entry.name);
+      if (entry.isDirectory()) walk(fullPath);
+      else if (entry.isFile() && entry.name.endsWith('.html')) htmlFiles.push(fullPath);
+    }
+  };
+  walk(dir);
+  const hashByPath = new Map();
+  const sha8For = (abs) =>
+    hashByPath.get(abs) ??
+    hashByPath.set(abs, createHash('sha256').update(readFileSync(abs)).digest('hex').slice(0, 8)).get(abs);
+  // Bare .css/.js refs only — both quote styles; a value carrying a query or
+  // fragment never matches the extension-then-quote shape and stays as-is.
+  const ASSET_REF = /\b(href|src)\s*=\s*("|')([^"']*\.(?:css|js))\2/gi;
+  let pages = 0;
+  let refs = 0;
+  const assets = new Set();
+  for (const file of htmlFiles) {
+    const html = readFileSync(file, 'utf8');
+    const stamped = html.replace(ASSET_REF, (whole, attr, quote, ref) => {
+      let target;
+      if (SITE_URL && ref.startsWith(SITE_URL + '/')) {
+        target = join(dir, ref.slice(SITE_URL.length + 1));
+      } else if (/^(?:data:|javascript:|mailto:|#|\/|https?:\/\/)/i.test(ref)) {
+        return whole; // scheme-qualified, fragment, or root-relative: not ours to version
+      } else {
+        target = resolve(dirname(file), ref);
+      }
+      if (target !== dir && !target.startsWith(dir + sep)) return whole; // escapes dist root
+      if (!existsSync(target) || !statSync(target).isFile()) return whole; // dead ref: linkcheck's jurisdiction
+      refs += 1;
+      assets.add(target);
+      return `${attr}=${quote}${ref}?v=${sha8For(target)}${quote}`;
+    });
+    if (stamped !== html) {
+      pages += 1;
+      writeFileSync(file, stamped, 'utf8');
+    }
+  }
+  return { pages, refs, assets: assets.size };
 }

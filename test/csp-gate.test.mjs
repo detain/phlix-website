@@ -269,7 +269,10 @@ test('law 5: the real repo build ships the CSP on every page it emits', () => {
   // path, and the 404 shim via a SITE_URL-absolute src for deep URLs.
   assert.match(
     gallery,
-    /<script defer src="assets\/js\/gallery\.js"><\/script>/,
+    // S-website-31: the renderer ref rides with its content fingerprint —
+    // require the stamped form (the bare spelling now means an un-versioned
+    // cache pin, which is exactly the -040 regression).
+    /<script defer src="assets\/js\/gallery\.js\?v=[0-9a-f]{8}"><\/script>/,
     'dist gallery renderer vanished',
   );
   assert.ok(
