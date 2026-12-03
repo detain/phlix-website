@@ -69,6 +69,58 @@
 // same measured reason. `test/lighthouse-gate.test.mjs` pins both numbers as
 // ratchet constants: they may fall with future content diets (in lockstep
 // with the test) and rise only behind a re-measurement that says so.
+//
+// THE ENTRY SET (S-website-30, phlix-website-039)
+// ------------------------------------------------
+// Budgets used to grade exactly two URLs: the gallery and one arbitrary kit
+// out of 79. A whole-site gate sampling one kit's front door cannot see a
+// regression shipped by any other kit. The list below is now the ten pages
+// users actually enter through — derived from this repo's own entry surfaces,
+// every slug an authored deployed kit (brand-kits/expected-kits.json):
+//
+//   /                  root gallery: the only external inbound path (org
+//                      links, README badges, first sitemap <loc>)
+//   /abstract-canvas/  incumbent gate URL + the dev-server example kit
+//   /stellar-command/  \
+//   /storm-chaser/      | README flagship-table kits (README.md:14-19) —
+//   /swiss-modernist/   | the examples a visitor follows from the repo page
+//   /terraform/         | itself; raw WEB-PERF R-006 named this six
+//   /velocity-x/        |
+//   /void-walker/      /
+//   /chrome-velocity/  the one structurally-special kit named in README
+//                      (local content.json mirror — the shape a budget
+//                      regression could hide in)
+//   /neon-noir/        the exemplar site named in the authoring doc
+//                      (docs/new_site.md:42) — every authored kit starts
+//                      here, so a perf break on it gates the contributor
+//                      funnel, not just a page
+//
+// ROTATION LAW: this is a fixed set, not a rotating sample. The rotation idea
+// in the finding (a different subset per run) is incompatible with the
+// measured-derivation discipline above — with only a rotating subset graded,
+// a regression may sit green for several runs before a conviction, and every
+// budget re-derivation would need a rotation ledger of per-URL baselines. A
+// fixed entry set reds on the first push that breaks one of them, and the
+// numbers below re-derive honestly. Growing the set (more kits) is always
+// lawful; replacing an entry needs a note here saying why.
+//
+// RE-MEASUREMENT AT EXPANSION (2026-12-03, this machine, Chrome 148 via
+// puppeteer cache, 3 runs per URL, mobile preset, dist built at 7df949e7;
+// worst-of-3 across ALL ten URLs — mobile):
+//
+//   perf floor  98   (abstract-canvas)     vs asserted floor 0.85   -> holds
+//   LCP        1377ms (gallery)            vs ceiling 3300          -> holds
+//   CLS        0.092 (abstract-canvas)     vs ceiling 0.11          -> holds
+//   TBT         76.2ms (gallery)           vs ceiling 250           -> holds
+//   SI         1377ms (gallery)            vs ceiling 4600          -> holds
+//   transfer   all ten asserted <=500,000 B (autorun exited 0 with the
+//              size budget live; the 500,000 ratchet pin is untouched)
+//
+// Every mobile bound survives the expansion unchanged — the newly graded
+// kits score and time same-or-better than the two incumbents, and the only
+// number that grows is the measured transfer max (swiss-modernist 413,163 B,
+// recorded in the desktop file), still inside the 500,000 ratchet. The
+// desktop file carries the one budget the expansion moves.
 
 module.exports = {
   ci: {
@@ -78,7 +130,20 @@ module.exports = {
       // LHCI_GITHUB_APP_TOKEN, and that whole class is gone by design here.
       startServerCommand: 'node tools/serve-dist.mjs --port 8080',
       startServerReadyPattern: 'lhci-server ready',
-      url: ['http://127.0.0.1:8080/', 'http://127.0.0.1:8080/abstract-canvas/'],
+      // The ten entry-path pages (see THE ENTRY SET above). The mobile and
+      // desktop lists are held equal by test/lighthouse-gate.test.mjs.
+      url: [
+        'http://127.0.0.1:8080/',
+        'http://127.0.0.1:8080/abstract-canvas/',
+        'http://127.0.0.1:8080/stellar-command/',
+        'http://127.0.0.1:8080/storm-chaser/',
+        'http://127.0.0.1:8080/swiss-modernist/',
+        'http://127.0.0.1:8080/terraform/',
+        'http://127.0.0.1:8080/velocity-x/',
+        'http://127.0.0.1:8080/void-walker/',
+        'http://127.0.0.1:8080/chrome-velocity/',
+        'http://127.0.0.1:8080/neon-noir/',
+      ],
       numberOfRuns: 3,
       settings: {
         // --no-sandbox: containers and CI images have no user namespaces for

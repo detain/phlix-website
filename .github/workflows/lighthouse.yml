@@ -14,11 +14,18 @@ name: Lighthouse CI
 #
 # What it is now: build dist/, serve it locally (tools/serve-dist.mjs), run
 # @lhci/cli with the committed lighthouserc.cjs / lighthouserc.desktop.cjs
-# budgets (mobile + desktop passes, numbers measured — see those files'
-# headers), raw exit codes. Chrome comes from the runner image (ubuntu
+# budgets (mobile + desktop passes over the ten entry-path pages — the set
+# and its derivation are documented in lighthouserc.cjs "THE ENTRY SET",
+# S-website-30), raw exit codes. Chrome comes from the runner image (ubuntu
 # runners ship google-chrome-stable, and this job's pa11y sibling in lint.yml
 # has proven headless Chrome works there); if no Chrome is found, lhci's
 # healthcheck fails the job LOUDLY instead of pretending.
+#
+# Publish-path sibling (S-website-30, phlixwebsite-039): this workflow still
+# owns the BLOCKING verdict (PR merge + master push), and now pages.yml
+# carries a parallel, non-needing `lighthouse` job over the same mobile
+# budgets, so a perf regression is visible ON the publish run instead of
+# only post-hoc — fix-forward by job graph, never by a step-level excuse.
 
 on:
   push:
@@ -32,11 +39,17 @@ permissions:
 jobs:
   lhci:
     runs-on: ubuntu-26.04
-    # Timeout bound (review website__devops m2): runs measure ~3-5 min; 15
-    # caps a stuck runner with 5x headroom. Action SHAs pinned with resolve
-    # proof 2026-10-30 via git ls-remote (same idiom as pages.yml — see the
-    # note there; lightweight tags, the ref value IS the commit).
-    timeout-minutes: 15
+    # Timeout bound (review website__devops m2), re-derived at S-website-30:
+    # the entry set grew 2 URLs -> 10, so a full run is 60 passes — locally
+    # measured 6.5 min (mobile) + 8.5 min (desktop) ≈ 15 min of wall clock on
+    # the baseline box. The CI venue paints slower (gallery mobile SI 3876-
+    # 4094ms CI vs 2867-2919ms host, the ratio documented in lighthouserc.cjs:
+    # ~1.4x), so ~21 min expected + install/build ≈ 24 — 30 caps a stuck
+    # runner with honest headroom. (The old "~3-5 min" was the 12-run era.)
+    # Action SHAs pinned with resolve proof 2026-10-30 via git ls-remote
+    # (same idiom as pages.yml — see the note there; lightweight tags, the
+    # ref value IS the commit).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

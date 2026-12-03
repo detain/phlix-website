@@ -26,7 +26,10 @@
 //      (minScore >= 0.8 — a lower floor is a re-neuter by another name).
 //   5. All measured URLs are 127.0.0.1 (the fail-loud/no-remote-target law),
 //      the ready pattern they wait on is literally printed by
-//      tools/serve-dist.mjs, and collect runs >= 3 samples per URL.
+//      tools/serve-dist.mjs, and collect runs >= 3 samples per URL. Since
+//      S-website-30 (phlixwebsite-039) the entry set is pinned to the ten
+//      landing pages derived in the mobile config header, equal across both
+//      form factors — silent shrinkback to a two-URL sample convicts here.
 //   6. The desktop leg carries `!cancelled()` (S268 law: an earlier failure
 //      must not hide whether the later gate ran at all).
 //   7. .gitignore covers .lighthouseci/ so runs cannot dirty the tree.
@@ -134,6 +137,39 @@ test('no unset-secret pretense; the gate is local-server only', () => {
       'numberOfRuns < 3 cannot ride out Lighthouse run variance (mobile perf measured 89-93)',
     );
   }
+});
+
+test('the entry set is the ten landing pages on both form factors (S-website-30)', () => {
+  // phlixwebsite-039: budgets used to grade 2 URLs out of 79 kits. The list
+  // below is the entry-path set derived in lighthouserc.cjs "THE ENTRY SET"
+  // (root gallery, incumbent, six README flagship-table kits, and the two
+  // doc-named kits). This pins the set so it can only shrink deliberately:
+  // growing it is always lawful; dropping an entry must amend the
+  // derivation note and this roster together, or convict here.
+  const EXPECTED_PATHS = [
+    '/',
+    '/abstract-canvas/',
+    '/stellar-command/',
+    '/storm-chaser/',
+    '/swiss-modernist/',
+    '/terraform/',
+    '/velocity-x/',
+    '/void-walker/',
+    '/chrome-velocity/',
+    '/neon-noir/',
+  ];
+  const pathOf = (u) => u.replace(/^http:\/\/127\.0\.0\.1:\d+/, '');
+  const mobile = mobileConfig.ci.collect.url.map(pathOf);
+  const desktop = desktopConfig.ci.collect.url.map(pathOf);
+  assert.ok(
+    mobile.length >= 10,
+    `entry set shrank to ${mobile.length} URLs; -039's cure graded ten landing pages`,
+  );
+  for (const path of EXPECTED_PATHS) {
+    assert.ok(mobile.includes(path), `mobile entry set lost ${path}`);
+    assert.ok(desktop.includes(path), `desktop entry set lost ${path}`);
+  }
+  assert.deepEqual(desktop, mobile, 'mobile and desktop must grade the same pages, in order');
 });
 
 test('both configs assert error-level budgets with teeth', () => {

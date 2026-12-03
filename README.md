@@ -95,10 +95,11 @@ phlix-website/
 │   │                             an orphan kit worklog) — see its README
 │   └── HANDOFF_PROMPT.md     paste-into-fresh-session kickoff prompt (legacy — pre-kit `variants/` era; see its banner)
 └── .github/workflows/
-    ├── pages.yml             GH Pages deploy, gated: gates -> build -> deploy
+    ├── pages.yml             GH Pages deploy, gated: gates -> build -> deploy,
+    │                         plus a parallel non-blocking lighthouse leg
     ├── lint.yml              html/css/js + a11y + node:test unit job
     ├── linkcheck.yml         npm run build, then broken-link sweep of dist/
-    └── lighthouse.yml        Lighthouse CI budgets
+    └── lighthouse.yml        Lighthouse CI budgets, ten landing pages
 ```
 
 ## Brand source of truth
@@ -219,6 +220,13 @@ environment is default-only, so required status checks on `Lint`/`unit` and
 environment protection rules remain owner settings actions
 (`Settings → Branches / Environments`) — the workflow gating closes the
 publish path, not a bypass via a differently-triggered action.
+
+The publish run carries one more leg that is deliberately not in this menu:
+`pages.yml` also runs a parallel `lighthouse` job (S-website-30) that grades
+the ten-page mobile budget set described in `lighthouse.yml`. Nothing `needs`
+it, so it never blocks a deploy — but a perf regression is now visible on the
+publish run itself instead of only post-hoc, and the blocking verdict stays
+with `lighthouse.yml` on PRs and master pushes.
 
 **`dist/` is never committed — the deployed site is built from source.** `dist/`
 is gitignored; the Pages artifact is produced fresh on every deploy by

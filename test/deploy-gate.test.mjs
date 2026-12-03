@@ -346,12 +346,15 @@ test('every step-level if in pages.yml guards, never disables (M7 law)', () => {
 //
 // WHY THE COUNT IS PINNED
 // -----------------------
-// Same measured-from-red idiom as the budget ratchets: 6 is the true roster
-// at 67c58114 (lint.yml lint+unit, pages.yml gates+build, linkcheck.yml links,
-// lighthouse.yml lhci). A silent change to the install surface is exactly the
-// drift the tripwire family exists to catch.
+// Same measured-from-red idiom as the budget ratchets: 7 is the true roster
+// since S-website-30 added the parallel publish-path leg to pages.yml
+// (lint.yml lint+unit, pages.yml gates+build+lighthouse, linkcheck.yml links,
+// lighthouse.yml lhci). S-website-27 counted 6 at 67c58114; the seventh
+// install is the new `lighthouse` job's own `npm ci`, and it carries the env
+// pin like every other install here. A silent change to the install surface
+// is exactly the drift the tripwire family exists to catch.
 
-const EXPECTED_NPM_CI_STEPS = 6;
+const EXPECTED_NPM_CI_STEPS = 7;
 
 /** All `run:` steps across every job of every workflow doc, tagged. */
 function runStepsOf(workflows) {

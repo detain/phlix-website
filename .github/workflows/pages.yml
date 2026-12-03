@@ -137,6 +137,35 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run linkcheck:internal
 
+  # Publish-path perf leg (S-website-30, phlix-website-039). Before this, the
+  # Lighthouse budgets ran only in lighthouse.yml, and nothing on the publish
+  # path waited on them — a regression could publish and first read red hours
+  # later (the finding's "deploys race measurement"). The finding asked for a
+  # warn-only leg; this job is its honest shape: a SEPARATE parallel root (no
+  # needs:, nothing needs it), so a red here fails the run's checks — visible
+  # on the publish run itself — while `deploy` stays gated only by `gates`
+  # above. The whole point of the S268/M2 history in this file is that
+  # `if: !cancelled()` inside a chain is a neuter; warn-only semantics are
+  # therefore carried by the JOB GRAPH, never by a step-level excuse. No
+  # continue-on-error, no `|| true`, raw exit code, here or anywhere.
+  # Mobile leg only: it is the throttled end where budgets break first, and
+  # the blocking surface (lighthouse.yml) still runs both form factors.
+  lighthouse:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
+      - run: npm run build
+      - run: npm run lhci
+
   build:
     needs: gates
     runs-on: ubuntu-26.04

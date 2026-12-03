@@ -26,13 +26,49 @@
 // so the desktop-only 3.1 MB regression ceiling collapses onto the same
 // documented spec budget as mobile: 500,000 B (new_site.md:514). The ratchet
 // constants live in test/lighthouse-gate.test.mjs.
+//
+// THE ENTRY SET + DESKTOP RE-DERIVATION (S-website-30, 2026-12-03)
+// -----------------------------------------------------------------
+// The collect list below is now the same ten entry-path pages as the mobile
+// file (derivation there; the two lists are pinned equal by
+// test/lighthouse-gate.test.mjs). Re-measured on this machine (Chrome 148
+// via puppeteer cache, 3 runs per URL, desktop preset, dist at 7df949e7),
+// worst-of-3 across ALL ten URLs:
+//
+//   perf floor  99   (canvas/terraform)   vs asserted floor 0.85  -> holds
+//   LCP        404ms (gallery)            vs ceiling 1000         -> holds
+//   TBT         15.5ms (gallery)          vs ceiling 80           -> holds
+//   SI         404ms (gallery)            vs ceiling 2800         -> holds
+//   transfer   413,163 B (swiss-modernist, new measured max)
+//                                          vs ratchet 500,000     -> holds
+//   CLS        0.078 (terraform)          vs ceiling 0.08          -> MOVED
+//
+// CLS is the only bound the expansion legitimately moves. The incumbent
+// 0.08 ceiling covered the 2026-10-29 two-page baseline (canvas 0.064);
+// terraform measures 0.078 on desktop, leaving a 0.002 (2.5%) margin — a
+// gate that reds on an innocent push, the day-2 lie M-WEBSITE-01 exists to
+// prevent. Re-derived by the file's recipe (measured max +10% rounded
+// outward): 0.078 +10% = 0.0858 -> 0.09, restoring a ~13% margin. Every
+// other desktop bound keeps its value with same-or-better measured reality.
 
 module.exports = {
   ci: {
     collect: {
       startServerCommand: 'node tools/serve-dist.mjs --port 8080',
       startServerReadyPattern: 'lhci-server ready',
-      url: ['http://127.0.0.1:8080/', 'http://127.0.0.1:8080/abstract-canvas/'],
+      // The ten entry-path pages; see lighthouserc.cjs "THE ENTRY SET".
+      url: [
+        'http://127.0.0.1:8080/',
+        'http://127.0.0.1:8080/abstract-canvas/',
+        'http://127.0.0.1:8080/stellar-command/',
+        'http://127.0.0.1:8080/storm-chaser/',
+        'http://127.0.0.1:8080/swiss-modernist/',
+        'http://127.0.0.1:8080/terraform/',
+        'http://127.0.0.1:8080/velocity-x/',
+        'http://127.0.0.1:8080/void-walker/',
+        'http://127.0.0.1:8080/chrome-velocity/',
+        'http://127.0.0.1:8080/neon-noir/',
+      ],
       numberOfRuns: 3,
       settings: {
         preset: 'desktop',
@@ -46,7 +82,7 @@ module.exports = {
         'categories:best-practices': ['error', { minScore: 0.9 }],
         'categories:seo': ['error', { minScore: 0.85 }],
         'largest-contentful-paint': ['error', { maxNumericValue: 1000 }],
-        'cumulative-layout-shift': ['error', { maxNumericValue: 0.08 }],
+        'cumulative-layout-shift': ['error', { maxNumericValue: 0.09 }],
         'total-blocking-time': ['error', { maxNumericValue: 80 }],
         'speed-index': ['error', { maxNumericValue: 2800 }],
         'resource-summary:total:size': ['error', { maxNumericValue: 500000 }],
