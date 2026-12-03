@@ -229,12 +229,31 @@ enforce from the artifact alone from what only a fronting host could do
 | `_headers` (copied into `dist/`)    | CSP header + `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`          | Only if the origin is ever fronted by a headers-supporting host (Cloudflare Pages/Workers, nginx, …) — kept ready for that day |
 | `tools/dev-server.mjs`              | The header form served locally during `npm run dev`                                                       | Yes (dev only)                                                                                                                 |
 
-What the policy cannot cover on today's host is a **host-config TODO for the
-owner**: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and
-the CSP's own `frame-ancestors 'self'` directive (browsers ignore
-`frame-ancestors` inside a `<meta>`) are all unenforced until a
-headers-capable front serves `_headers`. Fronting GitHub Pages with Cloudflare
-(or moving host) is the decision that makes them real.
+**HOST-CONFIG TODO — tracked owner decision (opened 2026-12-03; finding
+`phlix-website-029`)**
+
+Four surfaces are inert on today's host: the three response headers held in
+`_headers` — `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`,
+`Referrer-Policy: strict-origin-when-cross-origin` — plus the CSP's own
+`frame-ancestors 'self'` directive (browsers ignore `frame-ancestors` inside a
+`<meta>`), so every page remains frameable. GitHub Pages reads none of them;
+they go live only once a headers-capable front serves `_headers`. This is
+deliberately a decision row, not prose that silently expires: the owner picks
+one of the three below and stamps the choice with its date on this row. Until
+a stamp lands, the decision is OPEN.
+
+1. **Front the Pages host** (Cloudflare Pages/Workers, nginx, …) so
+   `dist/_headers` is actually served — zero source change, all four go live.
+   When a front exists, wire a served-headers probe into the weekly Lighthouse
+   workflow (the `phlix-website-029` fix leg) so the directives can never lapse
+   back to inert unnoticed.
+2. **Move hosts** to any headers-capable origin — same effect, bigger commit.
+3. **Accept the gap** — the frameable surface plus the nosniff/referrer gaps
+   stay open by owner ruling; `_headers` stays checked in as the exact config
+   for the day a front arrives.
+
+The `_headers` file carries only a pointer comment to this row — the decision
+is never restated there, so the two places cannot drift.
 
 The allowances in the policy are measured, not aspirational. `script-src`
 ships **without** `'unsafe-inline'` (review `website__writer` R-WEBSITE-06):
