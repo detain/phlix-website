@@ -25,6 +25,7 @@ import { basename, dirname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SITE_URL, buildSitemap, robotsTxt, sitemapUrls } from './gen-sitemap.mjs';
 import { CSP_META_TAG } from './csp.mjs';
+import { kitAccent, kitColors, kitDisplayName } from './kit-schema.mjs';
 
 /**
  * CSS minifier - removes comments, collapses whitespace, optimizes - but is
@@ -286,8 +287,8 @@ for (const file of kitFiles) {
   // the recovery links / accent its generic fallback should use.
   const err = kit.error_page_experience || {};
   errorKits[slug] = {
-    name: kit.name || slug,
-    accent: kitAccent(kit),
+    name: kitDisplayName(kit, slug),
+    accent: kitAccent(kit, slug),
     has404: built && existsSync(join(siteSrc, '404.html')),
     recovery_links: Array.isArray(err.recovery_links) ? err.recovery_links : [],
   };
@@ -295,12 +296,12 @@ for (const file of kitFiles) {
   kitSummaries.push({
     slug,
     built,
-    name: kit.name || slug,
+    name: kitDisplayName(kit, slug),
     tagline: kit.tagline_primary || kit.tagline || '',
     personality: Array.isArray(kit.personality) ? kit.personality : [],
     archetype: kit.archetype || '',
-    colors: kitColors(kit),
-    accent: kitAccent(kit),
+    colors: kitColors(kit, slug),
+    accent: kitAccent(kit, slug),
   });
 }
 
@@ -327,6 +328,28 @@ if (kitSummaries.length !== kitFiles.length) {
     `build: kit accounting mismatch — ${kitFiles.length} kit file(s) on disk but ` +
       `${kitSummaries.length} summarised. A kit was dropped without being recorded as a failure.`,
   );
+}
+
+// Manifest completeness (S-website-04): the loop above can no longer *produce*
+// an incomplete row — tools/kit-schema.mjs THROWS on any unmappable shape
+// (missing colour group, zero surviving hex, absent display name) — but this
+// assertion is the data law stated at the assembly point, so a future edit
+// that re-adds a silent fallback (say, `colors: kit.colors ?? []` direct from
+// a dialect key) reddens HERE instead of shipping a swatch-less card. The
+// display-name-MUST-DIFFER-FROM-SLUG half is deliberately NOT checked here:
+// it is a corpus law over the 79 shipped kits, enforced per-slug by
+// test/kit-schema.test.mjs; the build stays readable by fixture stubs.
+{
+  const incomplete = kitSummaries.filter((k) => !k.colors.length || !k.accent);
+  if (incomplete.length) {
+    throw new Error(
+      `build: ${incomplete.length} kit summary(ies) fail manifest completeness:\n` +
+        incomplete
+          .map((k) => `  ✗ ${k.slug}: colors=${k.colors.length ? 'ok' : 'EMPTY'}, accent=${k.accent || 'null'}`)
+          .join('\n') +
+        `\nEach must declare a mappable colour group (colors/palette) with at least one #hex role.`,
+    );
+  }
 }
 
 // Sort: built sites first (alphabetical), then unbuilt (alphabetical).
@@ -499,48 +522,6 @@ console.log(
 );
 for (const k of kitSummaries) {
   console.log(`  ${k.built ? '✓' : '·'} ${k.slug}${k.built ? '' : ' (no site yet)'}`);
-}
-
-/**
- * Flatten a brand kit's nested colour groups into an ordered list of hex
- * strings for the gallery swatches / card accent tinting.
- */
-function kitColors(kit) {
-  const c = kit && kit.colors;
-  if (!c || typeof c !== 'object') return [];
-  const order = [
-    'primary',
-    'secondary',
-    'tertiary',
-    'accent',
-    'neutral',
-    'background',
-    'surface',
-    'surface_alt',
-    'text',
-    'success',
-    'warning',
-    'error',
-    'info',
-  ];
-  const seen = new Set();
-  const out = [];
-  const push = (v) => {
-    const hex = typeof v === 'string' ? v : v && typeof v === 'object' ? v.hex : null;
-    if (typeof hex === 'string' && /^#[0-9a-f]{3,8}$/i.test(hex) && !seen.has(hex.toLowerCase())) {
-      seen.add(hex.toLowerCase());
-      out.push(hex);
-    }
-  };
-  for (const key of order) if (c[key]) push(c[key]);
-  return out;
-}
-
-/** Vivid card accent: the kit's primary, else secondary, else first colour. */
-function kitAccent(kit) {
-  const c = kit && kit.colors;
-  const hex = (v) => (typeof v === 'string' ? v : v && v.hex) || null;
-  return (c && (hex(c.primary) || hex(c.secondary))) || kitColors(kit)[0] || null;
 }
 
 /**
