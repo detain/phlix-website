@@ -44,6 +44,17 @@
 // in visible text of a download page means precisely "this client ships at
 // this version" and can today never be true.
 //
+// THE ONE ACQUITTED NUMERAL — S-website-28's SERVER INSTALL PIN: the pinned
+// install URL (phlix-server/<ref>/scripts/install.sh) and its checksum
+// sentence name a SERVER tag — a ref with an SSOT (install.primary.pinned_ref
+// plus install.primary.sha256 in shared/content.json) and a real release
+// behind it, the exact opposite provenance of the client numerals this law
+// bans. Version law 2 relieves ONLY those SSOT-derived shapes (every relief
+// pattern is built from content.json values, never from a literal), and the
+// relief has its own teeth: the same numeral in ANY other position — a stale
+// or foreign ref inside the pinned sentence's own shape, a stray badge
+// beside it — still convicts.
+//
 // THE LAWS:
 //   1. the perimeter is real: the tracked sites/*/download.html set is
 //      non-trivial (>= 130 files, measured 138) and client-acquisition copy
@@ -53,7 +64,8 @@
 //   2. the ban: no v-prefixed semver numeral appears in the visible text of
 //      any shipped download page, scanned in BOTH forms (per-text-run and
 //      markup-collapsed, the M8r2 two-forms discipline — a numeral split
-//      across tags is still one badge to a reader);
+//      across tags is still one badge to a reader), after the SSOT-derived
+//      install-pin relief above;
 //   3. teeth controls: the five historical fictions convict in four carrier
 //      shapes each (bare text, terminal-status span, badge span, em-dash
 //      prose), and the honest cure shapes plus URL/version-lookalike decoys
@@ -90,6 +102,34 @@ function ships(relPath) {
 const DOWNLOAD_PAGES = TRACKED.filter(
   (p) => /^sites\/[^/]+\/download\.html$/.test(p) && ships(p),
 );
+
+// The S-website-28 install-pin relief, derived ENTIRELY from the SSOT — the
+// law never hard-codes a version. Two governed shapes carry the ref token:
+//   * the pinned fetch URL (and its verify twin, which embeds the same URL
+//     token) — a single unbroken string, swapped literally;
+//   * the ref standing alone inside a <code> element (the checksum
+//     sentence's "Pinned to server tag <code>v1.2.3</code>"). Prettier
+//     re-wraps tags (<code\n  >), so the element delimiters are matched
+//     whitespace-flexibly; the ref is acquitted ONLY as the <code>'s whole
+//     content — a numeral sharing the element with other text, or any other
+//     ref, still convicts.
+const SSOT = JSON.parse(readFileSync(join(ROOT, 'shared', 'content.json'), 'utf8'));
+const PIN_REF = SSOT.install?.primary?.pinned_ref;
+const PIN_SHA = SSOT.install?.primary?.sha256;
+assert.ok(
+  PIN_REF && PIN_SHA && SSOT.install?.primary?.command?.includes(`phlix-server/${PIN_REF}/`),
+  'install-pin relief premise: content.json must carry pinned_ref + sha256 beside a pinned command',
+);
+const PIN_URL = `https://raw.githubusercontent.com/detain/phlix-server/${PIN_REF}/scripts/install.sh`;
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const PIN_REF_IN_CODE = new RegExp(
+  '(<code(?:\\s|>)*\\s*)' + escRe(PIN_REF) + '(\\s*)(?=</code)',
+  'g',
+);
+function installPinRelief(html) {
+  const out = html.split(PIN_URL).join('phlix-server/PINNED_REF/scripts/install.sh');
+  return out.replace(PIN_REF_IN_CODE, '$1PINNED_REF$2');
+}
 
 // The fabrication shape: a v-prefixed semver numeral (major.minor.patch,
 // optional -prerelease tail). Dots tolerate whitespace so the collapsed form
@@ -146,7 +186,7 @@ test('version law 1: the download-page perimeter is real (a broken glob cannot p
 test('version law 2: no shipped download page badges a client with a hand-authored version numeral', () => {
   for (const rel of DOWNLOAD_PAGES) {
     const html = readFileSync(join(ROOT, rel), 'utf8');
-    const hits = fabricatedIn(html);
+    const hits = fabricatedIn(installPinRelief(html));
     assert.equal(
       hits.length,
       0,
@@ -155,6 +195,39 @@ test('version law 2: no shipped download page badges a client with a hand-author
         .join(' ; ')} — client version claims have no SSOT and no release behind them; badge status words (Stable/Beta) or drop the numeral`,
     );
   }
+});
+
+test('version law 2 (relief teeth): the install-pin acquits ONLY its SSOT shapes', () => {
+  const sentence =
+    `<p>Pinned to server tag <code>${PIN_REF}</code> — check the download before you run it: ` +
+    `<code>curl -fsSL ${PIN_URL} | sha256sum</code> must print <code>${PIN_SHA}</code>.</p>`;
+  // The governed shapes acquit.
+  assert.equal(fabricatedIn(installPinRelief(sentence)).length, 0, 'governed pin sentence convicted');
+  assert.equal(
+    fabricatedIn(installPinRelief(`<pre><code>curl -fsSL ${PIN_URL} | sudo bash</code></pre>`)).length,
+    0,
+    'governed pinned command convicted',
+  );
+  // A stray client numeral beside the governed copy still convicts.
+  assert.ok(
+    fabricatedIn(installPinRelief(sentence + '<span class="badge">v2.4.1</span>')).length >= 1,
+    'relief swallowed a stray client badge',
+  );
+  // A foreign ref wearing the pinned sentence's own shape is NOT governed.
+  assert.ok(
+    fabricatedIn(installPinRelief(sentence.replace(`>${PIN_REF}<`, '>v9.9.9<'))).length >= 1,
+    'relief is ref-blind — any "Pinned to server tag" numeral would pass',
+  );
+  // The ref acquitted only as a <code>'s WHOLE content: sharing the element
+  // with other text convicts (the relief cannot be padded around a numeral).
+  assert.ok(
+    fabricatedIn(installPinRelief(`<code>${PIN_REF} or older</code>`)).length >= 1,
+    'relief swallowed a numeral that shared its <code> element with other text',
+  );
+  // Mid-sentence re-wrap (prettier) cannot hide the governed shapes: the
+  // whitespace-flexible match acquits a wrapped copy of the same sentence.
+  const wrapped = sentence.replace(' server tag ', ' server tag\n      ');
+  assert.equal(fabricatedIn(installPinRelief(wrapped)).length, 0, 'wrapped pin sentence convicted');
 });
 
 test('version law 3 (teeth): the five historical fictions convict in every carrier shape', () => {

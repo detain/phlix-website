@@ -232,7 +232,7 @@
   if (copyCommandBtn) {
     copyCommandBtn.addEventListener('click', function () {
       navigator.clipboard.writeText(
-        'curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo bash',
+        'curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh | sudo bash',
       );
     });
   }

@@ -785,6 +785,14 @@ function assertLandingHero(template) {
   for (const [what, needle] of [
     ['hero subheadline', c.hero.subheadline],
     ['install command (install.primary.command)', c.install.primary.command],
+    [
+      'install checksum (install.primary.sha256)',
+      c.install.primary.sha256,
+    ],
+    [
+      'install checksum verify command (install.primary.verify_command)',
+      c.install.primary.verify_command,
+    ],
     ['install docs link (install.docs_url)', c.install.docs_url],
     ...c.install.other_platforms.links.map((l) => [
       `install alt-platform link (${l.label})`,

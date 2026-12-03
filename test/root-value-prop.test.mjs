@@ -31,8 +31,14 @@
 //      dist/<slug>/index.html — the cards the gallery JS will build from that
 //      same manifest cannot 404;
 //   7. the build pin has teeth: stripping the headline, subheadline, install
-//      command, or CTA target out of the template reddens the build BY NAME
+//      command, install checksum, checksum verify command, or CTA target out
+//      of the template reddens the build BY NAME
 //      (a pin nobody can violate is a pin nobody will keep).
+//   8. the install command is pinned CORPUS-WIDE: no shipped page or SSOT
+//      entry fetches a moving ref, and every shipped page carrying the pinned
+//      one-liner also carries its SHA-256 beside it (S-website-28 — the
+//      marketing pages sell `curl … | sudo bash`, so the bytes that ref
+//      serves must be named, not assumed).
 
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -252,6 +258,8 @@ test('law 5: the gallery survives, contextualised, and BELOW the install section
   for (const [what, needle] of [
     ['install label', content.install.primary.label],
     ['install command', content.install.primary.command],
+    ['install checksum', content.install.primary.sha256],
+    ['install verify command', content.install.primary.verify_command],
     ['requirements', content.install.requirements],
     ['installer notes', content.install.primary.notes],
     ['install docs link', content.install.docs_url],
@@ -355,6 +363,8 @@ test('law 7: the landing pin reddens the build by name for each stripped SSOT st
     [() => html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/, '<h1>Some gallery</h1>'), /hero headline/],
     [() => strip(content.hero.subheadline), /subheadline/],
     [() => strip(content.install.primary.command), /install command/],
+    [() => strip(content.install.primary.sha256), /install checksum/],
+    [() => strip(content.install.primary.verify_command), /checksum verify command/],
     [() => html.replace(`href="${content.hero.primary_cta.href}"`, 'href="#"'), /primary CTA/],
     [() => html.replace('id="install"', 'id="nope"'), /primary CTA/],
   ];
@@ -364,4 +374,33 @@ test('law 7: the landing pin reddens the build by name for each stripped SSOT st
     assert.notEqual(built.code, 0, `build accepted a mutated root template (${expected})`);
     assert.match(built.out, expected, `pin fired but not BY NAME:\n${built.out}`);
   }
+});
+
+test('law 8: the install command is pinned corpus-wide, checksummed where it ships', () => {
+  // The sweep mechanism is proven in copy-sweep-stability law 9; this law
+  // proves the FIXPOINT — the committed tree itself. History logs (.md under
+  // sites/, and reviews/ dirs that never ship) keep their verbatim bytes.
+  const PINNED = 'phlix-server/v1.2.3/scripts/install.sh';
+  const MOVING = 'phlix-server/master/scripts/install.sh';
+  const tracked = execFileSync('git', ['-C', ROOT, 'ls-files', '-z', 'index.html', 'shared', 'sites'], {
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter(Boolean)
+    .filter((p) => !p.split('/').includes('reviews'))
+    .filter((p) => /\.(html|js|css)$/.test(p) || p === 'shared/content.json');
+  assert.ok(tracked.length > 300, `corpus census premise: only ${tracked.length} shipped files listed`);
+  let carriers = 0;
+  for (const rel of tracked) {
+    const text = readFileSync(join(ROOT, rel), 'utf8');
+    assert.ok(!text.includes(MOVING), `${rel} still fetches the moving master ref`);
+    if (rel.endsWith('.html') && text.includes(PINNED)) {
+      carriers += 1;
+      assert.ok(
+        text.includes(content.install.primary.sha256),
+        `${rel} ships the install command without its checksum beside it`,
+      );
+    }
+  }
+  assert.ok(carriers >= 200, `install-command carrier count fell to ${carriers}`);
 });

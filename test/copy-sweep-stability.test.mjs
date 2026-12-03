@@ -161,6 +161,9 @@ const MUTATING_COUNTERS = [
   'httpsClaimsCured',
   'httpsPortsCured',
   'idpRosterSwaps',
+  'installRefPinned',
+  'unattendedRevoiced',
+  'installChecksumInserted',
 ];
 
 function runTool(cwd, extraArgs) {
@@ -648,6 +651,74 @@ test('law 8: the auth identity-provider list names GitHub in the SSOT and the P1
     }
     const again = runTool(dir, ['--dry-run']);
     assert.equal(again.idpRosterSwaps, 0, 'the identity-roster cure is not idempotent');
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+});
+
+// ── LAW 9 ─────────────────────────────────────────────────────────────────────
+test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the SSOT is pinned', () => {
+  const content = JSON.parse(readFileSync(join(ROOT, 'shared', 'content.json'), 'utf8'));
+  assert.equal(
+    content.install.primary.command,
+    'curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh | sudo bash',
+    `the install SSOT must fetch a pinned tag, never master — got: ${content.install.primary.command}`,
+  );
+  assert.equal(content.install.primary.pinned_ref, 'v1.2.3', 'the SSOT must name its pin');
+  assert.equal(
+    content.install.primary.sha256,
+    '0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c',
+    'the SSOT must publish the SHA-256 of the script at the pinned ref',
+  );
+  assert.ok(
+    !content.install.primary.notes.includes('fully unattended'),
+    'the notes must not advertise fully-unattended piping as the default — opt-in only',
+  );
+  assert.ok(
+    !content.install.with_https.command.includes('/master/'),
+    'the with_https variant must be pinned too — one moving ref is enough supply risk',
+  );
+  const dir = scratchTree();
+  try {
+    const rel = 'sites/synth/install.html';
+    writeFileSync(
+      join(dir, rel),
+      '<!doctype html><html><head><meta name="description" content="Install Phlix Server. One command, fully unattended."/></head><body>' +
+        '<pre class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo bash</code></pre>' +
+        '<p>Prompts for install path; runs fully unattended when piped or\n      given <code>-y</code>.</p></body></html>\n',
+    );
+    writeFileSync(
+      join(dir, 'shared', 'content.json'),
+      JSON.stringify({
+        command: 'curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo bash',
+        notes: 'Prompts in a terminal; runs fully unattended when piped or given -y.',
+      }) + '\n',
+    );
+    const dry = runTool(dir, ['--dry-run']);
+    assert.equal(dry.installRefPinned, 2, 'the planted page and the SSOT carrier must each be counted once');
+    assert.equal(dry.unattendedRevoiced, 3, 'the wrapped clause, the meta family and the SSOT clause must each be counted once');
+    assert.equal(dry.installChecksumInserted, 1, 'the checksum paragraph must land on the planted page');
+    const live = runTool(dir);
+    assert.equal(live.installRefPinned, 2, 'live install-ref count drifted from dry count');
+    assert.equal(live.unattendedRevoiced, 3, 'live install-voice count drifted from dry count');
+    assert.equal(live.installChecksumInserted, 1, 'live checksum-insert count drifted from dry count');
+    const html = readFileSync(join(dir, rel), 'utf8');
+    assert.ok(
+      html.includes('phlix-server/v1.2.3/scripts/install.sh') && !html.includes('phlix-server/master/'),
+      'the planted page was not cured to the pinned ref',
+    );
+    assert.ok(
+      html.includes('0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c'),
+      'the planted page did not receive the checksum paragraph',
+    );
+    assert.ok(
+      html.includes('runs unattended only when you pass') && !html.includes('fully unattended'),
+      'the planted page still advertises fully-unattended piping',
+    );
+    const again = runTool(dir, ['--dry-run']);
+    assert.equal(again.installRefPinned, 0, 'the install-ref pin is not idempotent');
+    assert.equal(again.unattendedRevoiced, 0, 'the install-voice cure is not idempotent');
+    assert.equal(again.installChecksumInserted, 0, 'the checksum paragraph is not idempotent');
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
   }

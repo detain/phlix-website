@@ -109,10 +109,20 @@
           <div class="code-block">
             <code
               >curl -fsSL
-              https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo
+              https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh | sudo
               bash</code
             >
           </div>
+          <p>
+            Pinned to server tag <code>v1.2.3</code> — check the download before you run it:
+            <code
+              >curl -fsSL
+              https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh |
+              sha256sum</code
+            >
+            must print
+            <code>0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c</code>.
+          </p>
           <p>
             Every Phlix release ships with its changelog — see the
             <a href="https://github.com/detain/phlix-server/releases"
@@ -138,9 +148,9 @@
           <div class="info-box">
             <p>
               Prompts for install path, database credentials and hostname when run in a terminal;
-              runs fully unattended when piped or given -y. Default ports: HTTP on :8096 behind
-              HAProxy on :80 (:443 once HTTPS is provisioned in the same run via --domain and
-              --admin-email), DLNA discovery on 1900/udp.
+              runs unattended only when you pass -y. Default ports: HTTP on :8096 behind HAProxy on
+              :80 (:443 once HTTPS is provisioned in the same run via --domain and --admin-email),
+              DLNA discovery on 1900/udp.
             </p>
           </div>
 
@@ -148,7 +158,7 @@
           <div class="code-block">
             <code
               >curl -fsSL
-              https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo
+              https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh | sudo
               bash -s -- --domain phlix.example.com --admin-email you@example.com</code
             >
           </div>

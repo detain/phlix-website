@@ -86,10 +86,20 @@
             <span class="code-block__label">php 8.3+ · mysql · ffmpeg · ubuntu / debian</span>
             <code
               >curl -fsSL
-              https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo
+              https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh | sudo
               bash</code
             >
           </div>
+          <p>
+            Pinned to server tag <code>v1.2.3</code> — check the download before you run it:
+            <code
+              >curl -fsSL
+              https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh |
+              sha256sum</code
+            >
+            must print
+            <code>0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c</code>.
+          </p>
           <p>
             Every Phlix release ships with its changelog — see the
             <a href="https://github.com/detain/phlix-server/releases"
@@ -119,7 +129,7 @@
             generated <code>JWT_SECRET</code>, runs database migrations, installs a systemd
             phlix-server service, and sets up an HAProxy reverse proxy with optional HTTPS via
             --domain and --admin-email. Prompts for install path, database credentials and hostname
-            when run in a terminal; runs fully unattended when piped or given <code>-y</code>.
+            when run in a terminal; runs unattended only when you pass <code>-y</code>.
           </p>
         </div>
 
@@ -130,7 +140,7 @@
             <span class="code-block__label">single command — includes letsencrypt</span>
             <code
               >curl -fsSL
-              https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo
+              https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh | sudo
               bash -s -- --domain phlix.example.com --admin-email you@example.com</code
             >
           </div>

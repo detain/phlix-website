@@ -584,6 +584,66 @@ function sweepIdpRoster(t) {
   return [out, n];
 }
 
+// P18 (S-website-28) — the marketed install command fetched `master`, a moving
+// target: what a reader copies today is not what shipped when we wrote it, and
+// `curl | sudo bash` asked them to trust whatever was there. Pin the fetch to
+// the newest server tag, publish the script's SHA-256 beside the command, and
+// demote the "fully unattended when piped" claim to opt-in language. The three
+// passes are intrinsic-idempotent: the pinned URL never re-matches the master
+// literal, the revoiced clause drops the "fully unattended" trigger, and the
+// checksum paragraph guards on the hash token itself.
+const INSTALL_REF_OLD = 'phlix-server/master/scripts/install.sh';
+const INSTALL_REF_NEW = 'phlix-server/v1.2.3/scripts/install.sh';
+const INSTALL_SHA256 = '0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c';
+const INSTALL_VERIFY_CMD = `curl -fsSL https://raw.githubusercontent.com/detain/${INSTALL_REF_NEW} | sha256sum`;
+const INSTALL_CHECKSUM_P = `<p>Pinned to server tag <code>v1.2.3</code> — check the download before you run it: <code>${INSTALL_VERIFY_CMD}</code> must print <code>${INSTALL_SHA256}</code>.</p>`;
+function sweepInstallRef(t) {
+  const n = t.split(INSTALL_REF_OLD).length - 1;
+  if (!n) return [t, 0];
+  return [t.split(INSTALL_REF_OLD).join(INSTALL_REF_NEW), n];
+}
+// Clause family, whitespace-tolerant across the corpus's wraps: "runs fully
+// unattended when piped or given X" and "runs fully unattended with X", where
+// X is -y plain or -y inside any <code> shape. Also the popcorn-palace meta
+// description family: "One command, fully unattended."
+const UNATTENDED_CLAUSE =
+  /runs\s+fully\s+unattended\s+(?:when\s+piped\s+or\s+given|with)\s+(<code[^>]*>\s*-y\s*<\/code>|-y)/g;
+const UNATTENDED_META = /One command, fully unattended\./g;
+function sweepUnattendedVoice(t) {
+  let n = 0;
+  let out = t.replace(UNATTENDED_CLAUSE, (_m, y) => {
+    n++;
+    return `runs unattended only when you pass ${y}`;
+  });
+  out = out.replace(UNATTENDED_META, () => {
+    n++;
+    return 'One pinned, checksummed command.';
+  });
+  return [out, n];
+}
+// Insertion mirrors P7: anchor on the primary block's `sudo bash` closing out
+// its markup (with_https's `sudo bash -s` never matches because a closer must
+// sit immediately behind it), consume only the closers stacked directly behind
+// so the <p> lands inside the same card. premiere-night/index.html ships the
+// command as a hero CTA anchor, so `</a>` is a legal anchor closer too.
+function sweepInstallChecksum(t) {
+  if (t.includes(INSTALL_SHA256)) return [t, 0];
+  const m = t.match(
+    /sudo\s+bash\s*(?:<\/span\s*>)?\s*(?:<\/code\s*>|<\/pre\s*>|<\/p\s*>|<\/div\s*>|<\/li\s*>|<\/a\s*>)/,
+  );
+  if (!m) return [t, -1];
+  const after = m.index + m[0].length;
+  const closers = t
+    .slice(after)
+    .match(
+      /^(\s*<\/code\s*>)?(\s*<\/pre\s*>)?(\s*<\/p\s*>)?(\s*<\/li\s*>)?(\s*<\/a\s*>)?(\s*<\/div\s*>)?(\s*<\/div\s*>)?(\s*<button[\s\S]{0,120}?<\/button>)?/,
+    )[0];
+  return [
+    t.slice(0, after + closers.length) + '\n' + INSTALL_CHECKSUM_P + t.slice(after + closers.length),
+    1,
+  ];
+}
+
 // P7: the primary install-command block ends at `sudo bash` closed through any
 // of the three shipped shapes (`</code></pre>`, span-wrapped, or a wrapped
 // `</code\n>` inside a div). Insert after it, consuming only the closers that
@@ -1103,6 +1163,10 @@ const counts = {
   httpsPorts: 0,
   idpRoster: 0,
   httpsResidual: [],
+  installRefPinned: 0,
+  unattendedRevoiced: 0,
+  installChecksumInserted: 0,
+  installChecksumMiss: [],
 };
 for (const f of files) {
   let t = readFileSync(f, 'utf8');
@@ -1202,6 +1266,18 @@ for (const f of files) {
   counts.httpsPorts += o;
   const resid = sweepHttpsResidual(t);
   if (resid.length) counts.httpsResidual.push(`${f}: ${resid.join(', ')}`);
+  // P18 — pinned install ref + opt-in unattended voice on every carrier
+  // (html and js copy sources alike); the checksum paragraph belongs to the
+  // shipped HTML surfaces only.
+  [t, o] = sweepInstallRef(t);
+  counts.installRefPinned += o;
+  [t, o] = sweepUnattendedVoice(t);
+  counts.unattendedRevoiced += o;
+  if (f.endsWith('.html') && t.includes(INSTALL_REF_NEW)) {
+    [t, o] = sweepInstallChecksum(t);
+    if (o === 1) counts.installChecksumInserted++;
+    else if (o === -1) counts.installChecksumMiss.push(f);
+  }
   if (t !== orig && !DRY) writeFileSync(f, t);
 }
 
@@ -1216,10 +1292,15 @@ for (const f of files) {
   const [secKey, n2] = sweepSecretKey(orthoFixed);
   const [claims, n3] = sweepHttpsClaims(secKey);
   const [ported, n4] = sweepHttpsPorts(claims);
-  const [fixed, n5] = sweepIdpRoster(ported);
-  const changed = n || n2 || n3 || n4 || n5;
+  const [rostered, n5] = sweepIdpRoster(ported);
+  const [refPinned, n6] = sweepInstallRef(rostered);
+  const [voiced, n7] = sweepUnattendedVoice(refPinned);
+  const fixed = voiced;
+  const changed = n || n2 || n3 || n4 || n5 || n6 || n7;
   if (changed && !DRY) writeFileSync(f, fixed);
   counts.idpRoster += n5;
+  counts.installRefPinned += n6;
+  counts.unattendedRevoiced += n7;
   counts.ortho += n;
   counts.secretKeyCured += n2;
   counts.httpsClaims += n3;
@@ -1257,6 +1338,10 @@ console.log(
       httpsClaimsCured: counts.httpsClaims,
       httpsPortsCured: counts.httpsPorts,
       idpRosterSwaps: counts.idpRoster,
+      installRefPinned: counts.installRefPinned,
+      unattendedRevoiced: counts.unattendedRevoiced,
+      installChecksumInserted: counts.installChecksumInserted,
+      installChecksumMisses: counts.installChecksumMiss,
       httpsResiduals: counts.httpsResidual,
     },
     null,

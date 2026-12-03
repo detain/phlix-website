@@ -83,9 +83,19 @@
               <h3>The One-Liner</h3>
               <div class="install-command" id="install-cmd">
                 curl -fsSL
-                https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh |
+                https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh |
                 sudo bash
               </div>
+              <p>
+                Pinned to server tag <code>v1.2.3</code> — check the download before you run it:
+                <code
+                  >curl -fsSL
+                  https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh |
+                  sha256sum</code
+                >
+                must print
+                <code>0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c</code>.
+              </p>
               <p>
                 Every Phlix release ships with its changelog — see the
                 <a href="https://github.com/detain/phlix-server/releases"
@@ -104,7 +114,7 @@
               <div class="flex gap-4 items-center">
                 <button
                   class="copy-btn"
-                  data-command="curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo bash"
+                  data-command="curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh | sudo bash"
                 >
                   COPY
                 </button>
@@ -123,10 +133,10 @@
               </p>
               <div class="install-notes">
                 <strong>Requirements:</strong> PHP 8.3+, MySQL, FFmpeg. Prompts for install path,
-                database credentials and hostname when run in a terminal; runs fully unattended when
-                piped or given <code>-y</code>. Default ports: HTTP on :8096 behind HAProxy on :80
-                (:443 once HTTPS is provisioned in the same run via --domain and --admin-email),
-                DLNA discovery on 1900/udp.
+                database credentials and hostname when run in a terminal; runs unattended only when
+                you pass <code>-y</code>. Default ports: HTTP on :8096 behind HAProxy on :80 (:443
+                once HTTPS is provisioned in the same run via --domain and --admin-email), DLNA
+                discovery on 1900/udp.
               </div>
             </div>
 
@@ -136,12 +146,12 @@
               <h3>HTTPS in the Same Run</h3>
               <div class="install-command" id="install-https-cmd">
                 curl -fsSL
-                https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh |
+                https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh |
                 sudo bash -s -- --domain phlix.example.com --admin-email you@example.com
               </div>
               <button
                 class="copy-btn"
-                data-command="curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo bash -s -- --domain phlix.example.com --admin-email you@example.com"
+                data-command="curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh | sudo bash -s -- --domain phlix.example.com --admin-email you@example.com"
               >
                 COPY
               </button>
