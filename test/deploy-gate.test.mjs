@@ -48,13 +48,25 @@
 //      (M7 mutation); because the whole normalized expression is matched,
 //      disguises like `!cancelled() && false` cannot pass either.
 //      (7 and 8 are the r2 close of review website__devops M-WEBSITE-02.)
+//   9. The puppeteer supply chain: every `npm ci` step in ALL FOUR workflows
+//      carries `env: PUPPETEER_SKIP_DOWNLOAD: '1'`, and the npm-ci roster size
+//      is pinned to a measured count. The mirror law (3) compares only `run:`
+//      strings — env blocks are invisible to it — so without this law a future
+//      edit can strip an env pin, silently restore puppeteer's postinstall
+//      fetch of a lockfile-unpinned Chrome-for-Testing binary from the Google
+//      CDN, and convict nothing. That hole is what review phlix-website-049
+//      was filed for; S-website-27 r1 mutation M1 (env removed from
+//      lighthouse.yml's install) convicted 0 tests before this law existed.
 //
 // WHEN THIS FAILS
 // ---------------
 // Same rule as test/lint-gate.test.mjs: do not delete an assertion to go
 // green. Either restore the mechanism, or pin whatever honestly replaces it
 // just as tightly. In particular, never "fix" failure 2 or 5 by weakening the
-// gates — that re-opens the exact hole this file exists to keep shut.
+// gates — that re-opens the exact hole this file exists to keep shut. For
+// failure 9: restore the stripped env pin; re-counting
+// EXPECTED_NPM_CI_STEPS is legitimate only when the install roster genuinely
+// changed, and the commit must say which step moved and why.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -67,9 +79,13 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const PAGES_PATH = resolve(ROOT, '.github/workflows/pages.yml');
 const LINT_PATH = resolve(ROOT, '.github/workflows/lint.yml');
+const LINKCHECK_PATH = resolve(ROOT, '.github/workflows/linkcheck.yml');
+const LIGHTHOUSE_PATH = resolve(ROOT, '.github/workflows/lighthouse.yml');
 
 const pagesText = readFileSync(PAGES_PATH, 'utf8');
 const lintText = readFileSync(LINT_PATH, 'utf8');
+const linkcheckDoc = yaml.load(readFileSync(LINKCHECK_PATH, 'utf8'));
+const lighthouseDoc = yaml.load(readFileSync(LIGHTHOUSE_PATH, 'utf8'));
 
 // Strip `#` comment lines so text-level detectors cannot match their own
 // explanation (and so a removed neuter cannot survive inside a comment
@@ -310,5 +326,72 @@ test('every step-level if in pages.yml guards, never disables (M7 law)', () => {
           `M-WEBSITE-02, M7).`,
       );
     }
+  }
+});
+
+// ─── Puppeteer supply-chain pin (review phlix-website-049, teeth law) ──────────
+//
+// WHAT THIS LOCKS
+// ---------------
+// Every `npm ci` step across all four workflows must carry
+// `env: PUPPETEER_SKIP_DOWNLOAD: '1'`, and the roster of npm-ci steps must
+// equal the measured count below. Two laws, one test: the env law pins the
+// mechanism (without it puppeteer's postinstall downloads a Chrome-for-Testing
+// binary from the Google CDN — bytes no lockfile pins), and the count law
+// watches the roster, so a seventh bare install convicts here even though the
+// mirror law above (which compares `run:` strings only, never step `env:`)
+// cannot see the pin, and an eighth install copied WITH its env still forces
+// a deliberate re-count. INFO-3 of S-website-27 r1 asked for all four
+// workflows' npm-ci rosters under one law; this is that law.
+//
+// WHY THE COUNT IS PINNED
+// -----------------------
+// Same measured-from-red idiom as the budget ratchets: 6 is the true roster
+// at 67c58114 (lint.yml lint+unit, pages.yml gates+build, linkcheck.yml links,
+// lighthouse.yml lhci). A silent change to the install surface is exactly the
+// drift the tripwire family exists to catch.
+
+const EXPECTED_NPM_CI_STEPS = 6;
+
+/** All `run:` steps across every job of every workflow doc, tagged. */
+function runStepsOf(workflows) {
+  const out = [];
+  for (const [workflowId, doc] of Object.entries(workflows)) {
+    for (const [jobId, job] of Object.entries(doc?.jobs ?? {})) {
+      for (const step of job?.steps ?? []) {
+        if (step && typeof step.run === 'string') {
+          out.push({ where: `${workflowId}.yml#${jobId}${step.name ? ` (${step.name})` : ''}`, step });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+test('every npm ci in all four workflows pins PUPPETEER_SKIP_DOWNLOAD, roster exact', () => {
+  const workflows = { lint: lintDoc, pages: pagesDoc, linkcheck: linkcheckDoc, lighthouse: lighthouseDoc };
+  // Non-vacuity: a law over a file that parsed to nothing is theater.
+  for (const [workflowId, doc] of Object.entries(workflows)) {
+    assert.ok(Object.keys(doc?.jobs ?? {}).length > 0, `${workflowId}.yml parsed to zero jobs — the pin law would pass on nothing`);
+  }
+
+  const installs = runStepsOf(workflows).filter(({ step }) => /^npm ci(\s|$)/m.test(step.run.trim()));
+
+  assert.ok(
+    installs.length > 0,
+    'no `npm ci` steps found across all four workflows — installs moved somewhere this test does not watch; fix the test to watch the new surface rather than letting it pass vacuously',
+  );
+  assert.equal(
+    installs.length,
+    EXPECTED_NPM_CI_STEPS,
+    `the npm-ci roster changed: found ${installs.length} install steps (${installs.map((i) => i.where).join(', ')}), expected exactly ${EXPECTED_NPM_CI_STEPS}. Give a new install the env pin below, then re-count deliberately with justification.`,
+  );
+
+  for (const { where, step } of installs) {
+    assert.equal(
+      String(step.env?.PUPPETEER_SKIP_DOWNLOAD ?? ''),
+      '1',
+      `\`${where}\` runs \`npm ci\` without \`PUPPETEER_SKIP_DOWNLOAD: '1'\` — puppeteer's postinstall would fetch a lockfile-unpinned Chrome from the Google CDN (review phlix-website-049). Restore the env block.`,
+    );
   }
 });
