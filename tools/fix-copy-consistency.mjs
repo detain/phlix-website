@@ -588,10 +588,13 @@ function sweepIdpRoster(t) {
 // target: what a reader copies today is not what shipped when we wrote it, and
 // `curl | sudo bash` asked them to trust whatever was there. Pin the fetch to
 // the newest server tag, publish the script's SHA-256 beside the command, and
-// demote the "fully unattended when piped" claim to opt-in language. The three
-// passes are intrinsic-idempotent: the pinned URL never re-matches the master
-// literal, the revoiced clause drops the "fully unattended" trigger, and the
-// checksum paragraph guards on the hash token itself.
+// state the installer's run modes truthfully. The r1 re-voice ("only when you
+// pass -y") was itself false-to-behavior: v1.2.3 auto-detects a TTY and runs
+// unattended when piped with no flag at all, so the clause now names both
+// modes. The three passes are intrinsic-idempotent: the pinned URL never
+// re-matches the master literal, the revoiced clause carries neither the
+// "fully unattended" nor the "only when you pass" trigger, and the checksum
+// paragraph guards on the hash token itself.
 const INSTALL_REF_OLD = 'phlix-server/master/scripts/install.sh';
 const INSTALL_REF_NEW = 'phlix-server/v1.2.3/scripts/install.sh';
 const INSTALL_SHA256 = '0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c';
@@ -602,18 +605,23 @@ function sweepInstallRef(t) {
   if (!n) return [t, 0];
   return [t.split(INSTALL_REF_OLD).join(INSTALL_REF_NEW), n];
 }
-// Clause family, whitespace-tolerant across the corpus's wraps: "runs fully
-// unattended when piped or given X" and "runs fully unattended with X", where
-// X is -y plain or -y inside any <code> shape. Also the popcorn-palace meta
-// description family: "One command, fully unattended."
+// Clause family, whitespace-tolerant across the corpus's wraps. Two arms, one
+// honest output: the original claim family — "runs fully unattended when piped
+// or given X" and "runs fully unattended with X" — and the r1 re-voice family
+// — "runs unattended only when you pass X" — which was itself false (the
+// pinned v1.2.3 install.sh auto-detects a TTY: piped stdin runs unattended
+// with NO flag; -y only forces non-interactivity). Both arms re-voice to the
+// behavior-true clause, which contains neither trigger word, so the pass is
+// intrinsically idempotent. X is -y plain or -y inside any <code> shape. Also
+// the popcorn-palace meta description family: "One command, fully unattended."
 const UNATTENDED_CLAUSE =
-  /runs\s+fully\s+unattended\s+(?:when\s+piped\s+or\s+given|with)\s+(<code[^>]*>\s*-y\s*<\/code>|-y)/g;
+  /runs\s+fully\s+unattended\s+(?:when\s+piped\s+or\s+given|with)\s+(<code[^>]*>\s*-y\s*<\/code>|-y)|runs\s+unattended\s+only\s+when\s+you\s+pass\s+(<code[^>]*>\s*-y\s*<\/code>|-y)/g;
 const UNATTENDED_META = /One command, fully unattended\./g;
 function sweepUnattendedVoice(t) {
   let n = 0;
-  let out = t.replace(UNATTENDED_CLAUSE, (_m, y) => {
+  let out = t.replace(UNATTENDED_CLAUSE, (_m, origY, r1Y) => {
     n++;
-    return `runs unattended only when you pass ${y}`;
+    return `runs unattended when piped or given ${origY ?? r1Y} — check the download against the SHA-256 above first`;
   });
   out = out.replace(UNATTENDED_META, () => {
     n++;

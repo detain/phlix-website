@@ -671,8 +671,15 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
     'the SSOT must publish the SHA-256 of the script at the pinned ref',
   );
   assert.ok(
-    !content.install.primary.notes.includes('fully unattended'),
-    'the notes must not advertise fully-unattended piping as the default — opt-in only',
+    !content.install.primary.notes.includes('fully unattended') &&
+      !content.install.primary.notes.includes('only when you pass'),
+    'the notes must not advertise piping as fully-unattended, nor as an opt-in-only mode — the pinned installer auto-detects a TTY',
+  );
+  assert.ok(
+    content.install.primary.notes.includes(
+      'runs unattended when piped or given -y — check the download against the SHA-256 above first',
+    ),
+    'the notes must carry the ratified behavior-true unattended clause',
   );
   assert.ok(
     !content.install.with_https.command.includes('/master/'),
@@ -685,7 +692,8 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
       join(dir, rel),
       '<!doctype html><html><head><meta name="description" content="Install Phlix Server. One command, fully unattended."/></head><body>' +
         '<pre class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo bash</code></pre>' +
-        '<p>Prompts for install path; runs fully unattended when piped or\n      given <code>-y</code>.</p></body></html>\n',
+        '<p>Prompts for install path; runs fully unattended when piped or\n      given <code>-y</code>.</p>' +
+        '<p>The r1 false clause: runs unattended only when you pass <code>-y</code>.</p></body></html>\n',
     );
     writeFileSync(
       join(dir, 'shared', 'content.json'),
@@ -696,11 +704,11 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
     );
     const dry = runTool(dir, ['--dry-run']);
     assert.equal(dry.installRefPinned, 2, 'the planted page and the SSOT carrier must each be counted once');
-    assert.equal(dry.unattendedRevoiced, 3, 'the wrapped clause, the meta family and the SSOT clause must each be counted once');
+    assert.equal(dry.unattendedRevoiced, 4, 'the wrapped old clause, the wrapped r1 clause, the meta family and the SSOT clause must each be counted once');
     assert.equal(dry.installChecksumInserted, 1, 'the checksum paragraph must land on the planted page');
     const live = runTool(dir);
     assert.equal(live.installRefPinned, 2, 'live install-ref count drifted from dry count');
-    assert.equal(live.unattendedRevoiced, 3, 'live install-voice count drifted from dry count');
+    assert.equal(live.unattendedRevoiced, 4, 'live install-voice count drifted from dry count');
     assert.equal(live.installChecksumInserted, 1, 'live checksum-insert count drifted from dry count');
     const html = readFileSync(join(dir, rel), 'utf8');
     assert.ok(
@@ -712,8 +720,10 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
       'the planted page did not receive the checksum paragraph',
     );
     assert.ok(
-      html.includes('runs unattended only when you pass') && !html.includes('fully unattended'),
-      'the planted page still advertises fully-unattended piping',
+      html.includes('runs unattended when piped or given <code>-y</code> — check the download against the SHA-256 above first') &&
+        !html.includes('fully unattended') &&
+        !html.includes('only when you pass'),
+      'the planted page was not re-voiced to the behavior-true clause (both trigger arms must drop)',
     );
     const again = runTool(dir, ['--dry-run']);
     assert.equal(again.installRefPinned, 0, 'the install-ref pin is not idempotent');
