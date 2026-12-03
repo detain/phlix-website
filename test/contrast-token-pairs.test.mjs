@@ -130,13 +130,19 @@ const pick = (toks, ...names) => {
 };
 
 const shippedKits = () =>
-  readdirSync(SITES).filter((d) => existsSync(join(SITES, d, 'css', 'base.css')));
+  readdirSync(SITES).filter((d) => {
+    // Any shipped site that carries a css/ directory with at least one
+    // stylesheet is in scope — not only kits with a base.css (blitzkrieg
+    // ships css/blitzkrieg.css and siblings; phlix-website-001 r1 F2).
+    const css = join(SITES, d, 'css');
+    return existsSync(css) && readdirSync(css).some((f) => f.endsWith('.css'));
+  });
 
 /* ------------------------------------------------- finding pair census (SSOT)
  * The named classes from finding phlix-website-001. A renamed/removal of one of
  * these tokens is a law violation here (the pair must exist and pass), not a
  * silent skip — every entry must measure. */
-const MUTED = 'abstract-canvas apex-predator bamboo-sanctuary bioluminescent-reef bollywood-dreams cosmic-horror cottagecore-bloom cyber-pursuit cyber-tokyo desert-horizon desert-mirage dia-de-muertos editorial-underground egyptian-dusk event-horizon exo-atmospheric festive-lantern ice-cathedral marble-atrium marina-breeze midnight-jazz moroccan-bazaar nordic-saga obsidian-pulse pastel-dreamscape pixel-dungeon prairie-bloom psychedelic-groove renaissance-atelier retro-seventies soundwave-studio swiss-modernist tropical-lagoon void-walker wilderness-trail'.split(' ');
+const MUTED = 'abstract-canvas afrofuturism apex-predator bamboo-sanctuary bioluminescent-reef bollywood-dreams cosmic-horror cottagecore-bloom cyber-pursuit cyber-tokyo desert-horizon desert-mirage dia-de-muertos editorial-underground egyptian-dusk event-horizon exo-atmospheric festive-lantern ice-cathedral marble-atrium marina-breeze midnight-jazz moroccan-bazaar nordic-saga obsidian-pulse pastel-dreamscape pixel-dungeon prairie-bloom psychedelic-groove renaissance-atelier retro-seventies soundwave-studio swiss-modernist tropical-lagoon void-walker wilderness-trail'.split(' ');
 const TEXTMUTED = 'demolition-crew inferno speakeasy-gold volcanic-forge wabi-sabi wilderness-trail'.split(' ');
 const BUTTON = 'prairie-bloom desert-mirage pastel-dreamscape bamboo-sanctuary venetian-masquerade thunder-strike quantum-stream library-amber marble-atrium event-horizon cosmic-odyssey street-mural chrome-velocity apex-predator demolition-crew festive-lantern desert-horizon psychedelic-groove pop-art-explosion cottagecore-bloom inferno pixel-dungeon copper-steampunk swiss-modernist blitzkrieg art-nouveau-garden'.split(' ');
 const FOCUS = 'pop-art-explosion desert-mirage blitzkrieg solarpunk-eden bamboo-sanctuary celtic-twilight renaissance-atelier art-nouveau-garden wabi-sabi library-amber pastel-dreamscape marina-breeze marble-atrium wilderness-trail'.split(' ');
