@@ -306,16 +306,20 @@ references may exist in either policy form or on the gallery page.
 Nothing in this repo records whether the site is registered and verified in
 Google Search Console, so the estate cannot tell whether the published sitemap
 is consumed at all. The sitemap and `robots.txt` carry the correct pointers —
-`Sitemap:` lives in every generated `robots.txt`, and since this finding the
-site-wide and per-kit sitemaps also carry per-page `<lastmod>` values derived
-from each source page's git committer date (`git log -1 --format=%cI`), so a
-re-crawl sees a real freshness signal instead of 645 undifferentiated entries
-across near-identical kits. Whether anyone is listening is an **owner action
-outside the repo**: register the property (DNS TXT on the origin is the
-GitHub-Pages-compatible path), submit `<site.url>/sitemap.xml`, and stamp the
-outcome and date on this row — mirroring how the HOST-CONFIG TODO above is
-kept honest. Until a stamp lands, treat every SEO signal in this repo as
-best-effort-by-crawl, not Console-confirmed.
+`Sitemap:` lives in every generated `robots.txt`, and site-wide and per-kit
+sitemaps carry per-page `<lastmod>` values derived from each source page's git
+committer date (`git log -1 --format=%cI`) **when the build runs from a
+full-history git checkout** — there a re-crawl sees a real freshness signal
+instead of 645 undifferentiated entries across near-identical kits. Shallow
+checkout builds (how the Pages deploy runs) and fixture builds emit the bare
+`<loc>` form instead: a one-graft-date clone would stamp every page "deployed
+today", which is noise dressed as signal, and an absent tag beats a false one.
+`test/sitemap-lastmod.test.mjs` gates both shapes. Whether anyone is listening
+is an **owner action outside the repo**: register the property (DNS TXT on the
+origin is the GitHub-Pages-compatible path), submit `<site.url>/sitemap.xml`,
+and stamp the outcome and date on this row — mirroring how the HOST-CONFIG TODO
+above is kept honest. Until a stamp lands, treat every SEO signal in this repo
+as best-effort-by-crawl, not Console-confirmed.
 
 ## License
 

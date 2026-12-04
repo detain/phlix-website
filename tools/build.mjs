@@ -536,12 +536,15 @@ const assetStamp = stampAssetFingerprints(DIST);
 checkTokensLinks(DIST, tokensInject.siteDirs);
 
 // Sitemap of every built site's canonical URLs + robots.txt that references it.
-// ROOT is passed explicitly: this script's root is `process.cwd()` so it can be
-// aimed at a fixture, while gen-sitemap.mjs defaults to a root derived from its
-// own file location. Without this argument a fixture build emits a sitemap
-// describing the phlix-website checkout instead of the tree it just built.
+// ROOT is passed explicitly to BOTH sitemapUrls and buildSitemap: this script's
+// root is `process.cwd()` so it can be aimed at a fixture, while gen-sitemap.mjs
+// defaults to a root derived from its own file location. Without the argument a
+// fixture build emits a sitemap describing the phlix-website checkout instead of
+// the tree it just built — and buildSitemap's <lastmod> walk reads that foreign
+// history too (r1 MAJOR-2: the root-gallery entry leaked the real checkout's
+// index.html date into a /tmp fixture's sitemap).
 const urls = sitemapUrls(null, ROOT);
-writeFileSync(join(DIST, 'sitemap.xml'), buildSitemap(urls), 'utf8');
+writeFileSync(join(DIST, 'sitemap.xml'), buildSitemap(urls, ROOT), 'utf8');
 writeFileSync(join(DIST, 'robots.txt'), robotsTxt(), 'utf8');
 
 // The `_headers` file is emitted for a headers-supporting origin only (it is
@@ -746,7 +749,9 @@ const perKitWritten = (() => {
         `build: emitted site "${slug}" owns no <loc> in the root sitemap walker (S-website-15)`,
       );
     }
-    writeFileSync(join(DIST, slug, 'sitemap.xml'), buildSitemap(kitUrls), 'utf8');
+    // ROOT here for the same r1 MAJOR-2 reason as the root sitemap above: a
+    // fixture build must not read the module checkout's git history.
+    writeFileSync(join(DIST, slug, 'sitemap.xml'), buildSitemap(kitUrls, ROOT), 'utf8');
     written += 1;
   }
   return written;

@@ -1,7 +1,10 @@
 #!/usr/bin/env node
-// gen-sitemap.mjs — emit a sitemap of every page's canonical URL (Step B1/B2),
-// each <url> carrying the <lastmod> of its git-tracked source page
-// (finding phlix-website-041 — bare <loc> entries ship no freshness signal).
+// gen-sitemap.mjs — emit a sitemap of every page's canonical URL (Step B1/B2);
+// each <url> carries the <lastmod> of its git-tracked source page when `root`
+// can vouch for one (full-history git checkout) and ships the bare <loc> form
+// when it cannot — fixture builds and shallow CI/Pages checkouts included
+// (finding phlix-website-041 — bare <loc> entries ship no freshness signal,
+// and a one-graft-date shallow clone ships a false one).
 //
 // Exposes buildSitemap()/sitemapUrls() so build.mjs can fold sitemap +
 // robots.txt emission into the static build, and can also be run standalone:
@@ -115,13 +118,45 @@ function sourcePathFor(url) {
  * path; walking newest-first and keeping the first sighting per path pins each
  * file to its own last change.
  *
- * Returns `null` when `root` is not a git checkout (a fixture build, a tarball
- * install): no map is a fact about the environment, and inventing one from file
- * mtimes would ship a freshness signal the repo cannot vouch for.
+ * Returns `null` — no map, every entry ships the bare <loc> form — when `root`
+ * cannot vouch for a per-page date:
+ *   - not a git checkout at all (a /tmp fixture build, a tarball install);
+ *   - a SHALLOW checkout (`actions/checkout` defaults to depth 1, which is how
+ *     the Pages deploy builds run): the graft commit lists the whole tree under
+ *     ONE committer date, so every `<lastmod>` would read the deploy timestamp —
+ *     the undifferentiated mass this feature exists to remove, dressed up as a
+ *     freshness signal. `git rev-parse --is-shallow-repository` is the fact;
+ *     bare-when-shallow is honest-when-unknown.
+ * Inventing a map from file mtimes would ship a signal the repo cannot back, so
+ * absence of the tag is the truthful shape for both arms.
+ *
+ * The memo is keyed by `root`, never a single module global: one process builds
+ * the real repo AND fixture trees (r1 MAJOR-2 — an un-keyed cache leaks one
+ * checkout's history into another's sitemap).
  */
-let lastmodCache = null;
+const lastmodCache = new Map();
+
 function gitLastmodMap(root) {
-  if (lastmodCache) return lastmodCache;
+  const key = resolve(root);
+  if (lastmodCache.has(key)) return lastmodCache.get(key);
+  const map = computeGitLastmodMap(key);
+  lastmodCache.set(key, map);
+  return map;
+}
+
+function computeGitLastmodMap(root) {
+  // Non-git checkouts throw here (rc 1, stderr suppressed) — that is the probe.
+  let shallow;
+  try {
+    shallow = execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim() === 'true';
+  } catch {
+    return null;
+  }
+  if (shallow) return null;
   let out;
   try {
     out = execFileSync('git', ['log', '--no-renames', '--name-only', '--format=%x00%cI', '--', 'sites', 'index.html'], {
@@ -144,7 +179,6 @@ function gitLastmodMap(root) {
     if (path && date && !map.has(path)) map.set(path, date);
   }
   if (map.size === 0) return null;
-  lastmodCache = map;
   return map;
 }
 
@@ -153,13 +187,16 @@ export function buildSitemap(urls = sitemapUrls(), root = ROOT) {
   const body = urls
     .map((u) => {
       // `<lastmod>` is optional per sitemaps.org, and it is emitted exactly when
-      // the page's SOURCE is git-tracked (finding phlix-website-041): a bare
-      // <loc> corpus forces Google to guess crawl priority across 79
-      // near-identical kits, while a real per-page commit date says which pages
-      // actually move. Fixture builds (sources absent from `root`) therefore
-      // ship the old bare form — the tag is a fact about the repo, never a
-      // timestamp invented at build time, which would reset every "freshness"
-      // reading on each deploy.
+      // `root` can vouch for a per-page history: a full-history git checkout
+      // (finding phlix-website-041 — bare <loc> entries ship no freshness
+      // signal, while a real per-page commit date says which pages actually
+      // move). A fixture build (sources untracked) and a shallow CI/Pages
+      // checkout (one graft date over the whole tree) both ship the old bare
+      // form instead — the tag is a fact about the repo, never a timestamp
+      // invented at build time, which would reset every "freshness" reading on
+      // each deploy. `root` is the CALLER's build root (r1 MAJOR-2): callers in
+      // build.mjs pass theirs; the default here is this module's repo, which is
+      // the right answer for the standalone --site CLI.
       const date = lastmod?.get(sourcePathFor(u));
       return (
         `  <url>\n    <loc>${u}</loc>${date ? `\n    <lastmod>${date}</lastmod>` : ''}\n  </url>`
