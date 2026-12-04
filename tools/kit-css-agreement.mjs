@@ -15,8 +15,11 @@
 //     EXCLUDED from this map: comparing kit values against a file the build
 //     emitted from those same kit values would make this fence vacuous. A declared
 //     var(--x) chain is NOT resolved — only a literal #hex on either side is a
-//     comparable fact. (stellar-command's `--color-bg: var(--color-primary)` is
-//     covered by the explicit exemption below, not by chain-guessing.)
+//     comparable fact. (S-website-22 flattened the last vocabulary chains —
+//     stellar-command's old `--color-bg: var(--color-primary)`, the night-hawk
+//     and terraform `--nh-*`/`--tf-*` dialects — onto canonical literals, so a
+//     chain anywhere else is drift and skips in silence; a deliberate
+//     disagreement carries an explicit exemption below, never chain-guessing.)
 //   * kit side: the winning colour group per kit-schema (`kitColorSource`), and
 //     the normalised font view (`kitFontsView`). #rgb/#rrggbb/#rrggbbaa compare
 //     after 3→6 expansion, case-insensitive; font heads compare de-quoted and
@@ -55,7 +58,14 @@ const kebab = (role) => role.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()).toL
 // Candidate CSS var names for a kit role (colour or font — fonts are always the
 // plain `--font-<kebab>` head; the alias table is colour-shaped names only).
 export function colorVarCandidates(role) {
-  return COLOR_ALIAS[role] ?? COLOR_ALIAS[kebab(role)] ?? ['--color-' + kebab(role)];
+  // S-website-22: the kebab default folds `_` to `-`. Kit roles are spelled
+  // text_secondary / text_muted / chaos_cyan while every site ships the
+  // hyphenated CSS name; the old default candidate (--color-text_muted) was
+  // declared nowhere, so the role read as absent and the fence stayed blind —
+  // the exact drift vocabulary the audit counted. Alias-table lookups above
+  // are hand-spelled and unchanged; checkKit's font path calls kebab()
+  // directly, never through here, so font law is byte-identical.
+  return COLOR_ALIAS[role] ?? COLOR_ALIAS[kebab(role)] ?? ['--color-' + kebab(role).replace(/_/g, '-')];
 }
 
 // #rgb / #rrggbb / #rrggbbaa → lowercase #rrggbb, or null when not a hex.
@@ -87,7 +97,9 @@ export function cssRootTokens(slug, sitesDir) {
 }
 
 // The one intentional disagreement in the corpus. stellar-command's page
-// background IS its primary (--color-bg chains to --color-primary #0b132b), so
+// background IS its primary (since S-website-22 the shipped navy #0b132b sits
+// literally on both --color-bg and --color-primary; the old chain said the same
+// thing), so
 // the CSS primary slot cannot also hold the beacon cyan — the cyan lives in the
 // kit (and in --color-accent) because it is what the gallery card tints
 // (test/contrast-token-pairs.test.mjs law 3 + the kit docblock). Pinned by
@@ -100,7 +112,16 @@ export const EXEMPTIONS = {
       cssVar: '--color-primary',
       expectCss: '#0b132b',
       reason:
-        'S-website-01 gallery-accent alias: CSS --color-primary is the page background (--color-bg chains to it); the kit primary carries the beacon cyan the built card tints (contrast-token-pairs law 3)',
+        'S-website-01 gallery-accent alias: CSS --color-primary is the page background (navy #0b132b — since S-website-22 --color-bg carries that literal directly where it once chained); the kit primary carries the beacon cyan the built card tints (contrast-token-pairs law 3)',
+    },
+  },
+  havoc: {
+    text_muted: {
+      kind: 'color',
+      cssVar: '--color-text-muted',
+      expectCss: '#b0b0b0',
+      reason:
+        'kit text_muted #9e9e9e never themed onto the page — the site mutes at #b0b0b0 on --color-text-muted. The underscore-name blind spot (old default candidate --color-text_muted, declared nowhere) hid the pair until S-website-22 widened the kebab default; page truth wins, and the emitter stays silent on the exempt role so no #9e9e9e shadow is minted. Re-adjudicate if either value moves.',
     },
   },
 };

@@ -96,6 +96,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { globSync } from 'glob';
+import { kitInventory } from './kit-inventory.mjs';
+import { cssRootTokens, colorVarCandidates, normalizeHex, EXEMPTIONS } from './kit-css-agreement.mjs';
+import { kitColorSource } from './kit-schema.mjs';
 
 const CONFIG = '.pa11yci.json';
 const PAGES = 'dist/**/*.html';
@@ -199,7 +202,79 @@ export function classifyCorpus(count) {
   return { exit: 1, kind: 'empty' };
 }
 
-function main() {
+// ---------------------------------------------------------------------------
+// Vocabulary denominator: every shipped kit must be MEASURABLE (S-website-22)
+// ---------------------------------------------------------------------------
+// Finding phlix-website-026 counted 24 sites whose colour tokens were renamed
+// or nested behind dialect variables (--nh-bg / --tf-primary / the underscore
+// spellings the old candidate default never matched). Drift of that class is
+// invisible to a comparison gate: a fence only weighs facts it can resolve, so
+// it reports green while learning nothing. This gate turns the audit
+// denominator into a number every CI run states: each shipped brand kit must
+// resolve its CORE triangle (background / text / primary) to a literal `#hex`
+// under a candidate name that sites/<slug>/css actually declares -- the same
+// literal-hex-on-either-side law tools/kit-css-agreement.mjs applies, and its
+// EXEMPTIONS count as measurable by construction (a sanctioned, self-reddening
+// anchor is an adjudicated fact, not a blind spot).
+//
+// Honest scope of "measurable":
+//   * kit-side values that are not colour facts (objects like night-hawk's
+//     text group, rgba()/var() on the kit side) are skipped -- there is no hex
+//     to compare, and demanding one would invent law the fence does not have;
+//   * NON-core roles a site does not ship stay tolerated silence -- the fence
+//     owns "absence is not licence", and the finding's "25 more kits lack
+//     --color-neutral" class is exactly why neutral is not core here;
+//   * a site with no css/ tree is an offender, not a skip: nothing is measurable.
+//
+// The count line prints on every run; a shortfall exits 1 with per-kit
+// offender detail -- the same failure class as the empty-corpus refusal.
+
+const CORE_ROLES = ['background', 'text', 'primary'];
+
+/**
+ * Pure policy over loaded inventory entries ({slug, kit}) and a sites dir.
+ * Exported and pure so test/a11y-gate.test.mjs asserts the POLICY on synthetic
+ * corpora instead of grepping the print.
+ *
+ * @param {Array<{slug: string, kit: object}>} entries
+ * @param {string} sitesDir
+ * @returns {{shipped: number, measurable: number, offenders: Array<{slug: string, role: string, why: string}>}}
+ */
+export function measureKitCoverage(entries, sitesDir) {
+  const offenders = [];
+  let measurable = 0;
+  for (const { slug, kit } of entries) {
+    const tokens = cssRootTokens(slug, sitesDir);
+    if (tokens === null) {
+      offenders.push({ slug, role: '*', why: 'no css/ tree to measure' });
+      continue;
+    }
+    const group = kitColorSource(kit, slug);
+    let offender = null;
+    for (const role of CORE_ROLES) {
+      if (EXEMPTIONS[slug] && EXEMPTIONS[slug][role]) continue; // sanctioned anchor
+      const raw = group[role];
+      const rawHex = typeof raw === 'string' ? raw : raw && typeof raw.hex === 'string' ? raw.hex : null;
+      const kitHex = rawHex === null ? null : normalizeHex(rawHex);
+      if (kitHex === null) continue; // not a colour fact on the kit side
+      const candidate = colorVarCandidates(role).find((v) => tokens.has(v));
+      if (candidate === undefined) {
+        offender = { slug, role, why: 'absent -- no declared candidate' };
+        break;
+      }
+      const cssVal = tokens.get(candidate);
+      if (!/^#/i.test(cssVal) || normalizeHex(cssVal) === null) {
+        offender = { slug, role, why: `chain -- ${candidate} is "${cssVal}"` };
+        break;
+      }
+    }
+    if (offender) offenders.push(offender);
+    else measurable++;
+  }
+  return { shipped: entries.length, measurable, offenders };
+}
+
+async function main() {
   const cfgPath = resolve(process.cwd(), CONFIG);
   const pages = globSync(PAGES).sort();
 
@@ -217,6 +292,25 @@ function main() {
 
   if (!existsSync(cfgPath)) {
     console.error(`[a11y] ${CONFIG} is missing -- refusing to run without chrome flags`);
+    process.exit(1);
+  }
+
+  // Vocabulary denominator (S-website-22): a kit whose core palette cannot be
+  // read off the shipped CSS is a blind spot, and blind spots are how the
+  // 24-site drift survived every other gate. Measure it on every run BEFORE
+  // spending chrome time; a shortfall is a gate failure, not a footnote.
+  const inventory = await kitInventory(join(process.cwd(), 'brand-kits'), 'a11y');
+  const coverage = measureKitCoverage(inventory.kits, join(process.cwd(), 'sites'));
+  console.log(
+    `[a11y] measurable kits: ${coverage.measurable} of ${coverage.shipped} shipped (vocabulary denominator)`,
+  );
+  if (coverage.measurable < coverage.shipped) {
+    for (const o of coverage.offenders) {
+      console.error(`[a11y] unmeasurable kit: ${o.slug} [${o.role}] ${o.why}`);
+    }
+    console.error(
+      '[a11y] every shipped kit must resolve background/text/primary to literal #hex under a declared candidate -- see the denominator law in this file.',
+    );
     process.exit(1);
   }
 
@@ -304,5 +398,8 @@ function main() {
 
 // Only run when invoked as a script, so the test can import classifyExit.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main();
+  main().catch((err) => {
+    console.error(`[a11y] ${err instanceof Error ? err.stack : String(err)}`);
+    process.exit(1);
+  });
 }

@@ -56,7 +56,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -228,7 +228,10 @@ test('importing tools/a11y.mjs does not launch pa11y-ci', async () => {
   assert.ok(src.includes('pa11y-ci'), 'comment-stripping removed the whole file');
   assert.match(
     src,
-    /if \(process\.argv\[1\][\s\S]*?\{\s*main\(\);/,
+    // S-website-22: main became async, so the guarded call is `main().catch(...)`
+    // instead of `main();` — the policy (import must not launch pa11y-ci; the
+    // call stays inside the entry check) is unchanged.
+    /if \(process\.argv\[1\][\s\S]*?\{\s*main\(\)/,
     'main() must be guarded by an entry-point check',
   );
 });
@@ -385,4 +388,94 @@ test('render-check --all carries the same only-downward ratchet doctrine', () =>
     Number(m[1]) > 0,
     `budget parsed ${m[1]}; the shipped corpus measured 761 defects, so a zero floor is fictional`,
   );
+});
+
+// ---- S-website-22: the vocabulary denominator --------------------------------
+//
+// The finding's audit was unreliable because drifted token vocabularies made
+// whole kits UNMEASURABLE in silence: a kit whose background chains to
+// `var(--xx-bg)` states no comparable colour fact against the shipped CSS, so
+// the audit counted ghosts. `node tools/a11y.mjs` now refuses to run the scan
+// (exit 1, before Chrome is spent) unless every shipped kit's core triangle
+// (background/text/primary) resolves to a literal hex — or a registered,
+// anchored EXEMPTION sanctions the divergence. These tests pin the policy on
+// the pure function; the corpus itself is proven by the a11y gate run.
+
+const { measureKitCoverage } = await import('../tools/a11y.mjs');
+
+function vocabFixture(name) {
+  const dir = mkdtempSync(join(tmpdir(), `phlix-vocab-${name}-`));
+  const site = (slug, css) => {
+    mkdirSync(join(dir, 'sites', slug, 'css'), { recursive: true });
+    writeFileSync(join(dir, 'sites', slug, 'css', 'base.css'), css);
+  };
+  return { dir, site };
+}
+
+test('measureKitCoverage: literals are measurable, chains/absence are offenders', () => {
+  const { dir, site } = vocabFixture('core');
+  site('clean-kit', ':root {\n--color-bg: #0d0d0d;\n--color-text: #ffffff;\n--color-primary: #f72585;\n}');
+  site('chain-kit', ':root {\n--color-bg: var(--xx-bg);\n--color-text: #fff;\n--color-primary: #00b4d8;\n}');
+  site('absent-kit', ':root {\n--color-bg: #0a0a0a;\n--color-primary: #00b4d8;\n}');
+  const cov = measureKitCoverage(
+    [
+      { slug: 'clean-kit', kit: { colors: { background: '#0D0D0D', text: '#FFFFFF', primary: '#F72585' } } },
+      { slug: 'chain-kit', kit: { colors: { background: '#0A0A0A', text: '#E0E1DD', primary: '#00B4D8' } } },
+      { slug: 'absent-kit', kit: { colors: { background: '#0A0A0A', text: '#E0E1DD', primary: '#00B4D8' } } },
+    ],
+    join(dir, 'sites'),
+  );
+  assert.equal(cov.shipped, 3);
+  assert.equal(cov.measurable, 1, 'only the all-literal triangle measures');
+  assert.equal(cov.offenders.length, 2);
+  const chain = cov.offenders.find((o) => o.slug === 'chain-kit');
+  assert.equal(chain.role, 'background');
+  assert.match(chain.why, /^chain -- --color-bg is "var\(--xx-bg\)"/);
+  const absent = cov.offenders.find((o) => o.slug === 'absent-kit');
+  assert.equal(absent.role, 'text');
+  assert.match(absent.why, /^absent/);
+});
+
+test('measureKitCoverage: non-colour-fact roles and sanctioned exemptions do not offend', () => {
+  const { dir, site } = vocabFixture('skip');
+  // kit `text` is a descriptor object with no hex — not a colour fact: skip.
+  site('object-role', ':root {\n--color-bg: #0a0a0a;\n--color-primary: #00b4d8;\n}');
+  // stellar-command's primary divergence is EXEMPTED (anchored); with bg/text
+  // literal the kit measures even though its primary slot never compares.
+  site('stellar-command', ':root {\n--color-bg: #0b132b;\n--color-text: #fff;\n}');
+  const cov = measureKitCoverage(
+    [
+      { slug: 'object-role', kit: { colors: { background: '#0A0A0A', text: { primary: '#E0E1DD' }, primary: '#00B4D8' } } },
+      { slug: 'stellar-command', kit: { colors: { background: '#0B132B', text: '#FFFFFF', primary: '#5BC0BE' } } },
+    ],
+    join(dir, 'sites'),
+  );
+  assert.equal(cov.measurable, 2, 'a skipped role and an exempted role are both measurable, not silently broken');
+  assert.deepEqual(cov.offenders, []);
+});
+
+test('measureKitCoverage: a site with no css tree is named, not counted', () => {
+  const { dir } = vocabFixture('nocss');
+  const cov = measureKitCoverage(
+    [{ slug: 'ghost-site', kit: { colors: { background: '#000000', text: '#FFFFFF', primary: '#FFFFFF' } } }],
+    join(dir, 'sites'),
+  );
+  assert.equal(cov.measurable, 0);
+  assert.equal(cov.offenders.length, 1);
+  assert.equal(cov.offenders[0].role, '*');
+  assert.match(cov.offenders[0].why, /no css\/ tree to measure/);
+});
+
+test('the a11y tool wires the denominator as a gate, after the corpus check', () => {
+  const src = stripComments(readFileSync(resolve(root, 'tools/a11y.mjs'), 'utf8'));
+  assert.ok(src.includes('export function measureKitCoverage'), 'the denominator must be an exported policy');
+  assert.ok(src.includes('measurable kits:'), 'the run must STATE the denominator');
+  assert.ok(src.includes('vocabulary denominator'), 'and name what it measures');
+  // Order law: the empty-corpus refusal (behaviourally pinned above by the
+  // real-tool run from an empty cwd) must short-circuit BEFORE the kit gate
+  // spawns nothing; the kit gate must exit nonzero on a shortfall.
+  const corpus = src.indexOf('empty corpus');
+  const gate = src.indexOf('measurable kits:');
+  assert.ok(corpus !== -1 && gate !== -1 && corpus < gate, 'corpus check must precede the denominator');
+  assert.match(src, /coverage\.measurable\s*<\s*coverage\.shipped[\s\S]{0,400}?process\.exit\(1\)/, 'a shortfall must hard-fail the run');
 });

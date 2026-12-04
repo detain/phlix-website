@@ -86,6 +86,20 @@ describe('checkKit: colour agreement semantics', () => {
     strictEqual(r.violations.length, 0);
     strictEqual(r.compared, 1, 'the alias hit must COUNT, not skip');
   });
+
+  it('folds underscore role spellings onto the hyphenated CSS default (S-website-22)', () => {
+    // The old default candidate for `text_secondary` was the literal
+    // `--color-text_secondary`, which no stylesheet declares — the role read
+    // ABSENT and the fence stayed blind (the drift vocabulary the finding
+    // counted). The default now kebab-folds `_` to `-`; alias-table lookups
+    // and the font path are untouched.
+    ok(colorVarCandidates('text_secondary').includes('--color-text-secondary'), 'kit spelling finds site spelling');
+    ok(colorVarCandidates('text_muted').includes('--color-text-muted'));
+    ok(colorVarCandidates('chaos_cyan').includes('--color-chaos-cyan'));
+    const r = checkKit({ colors: { text_secondary: '#94A3B8' } }, 'alpha', new Map([['--color-text-secondary', '#94a3b8']]));
+    strictEqual(r.violations.length, 0);
+    strictEqual(r.compared, 1, 'an underscore-spelled role must now COMPARE, not read absent');
+  });
 });
 
 describe('checkKit: font agreement', () => {
@@ -107,7 +121,7 @@ describe('checkKit: font agreement', () => {
   });
 });
 
-describe('EXEMPTIONS: the one intentional disagreement stays honest', () => {
+describe('EXEMPTIONS: the intentional disagreements stay honest', () => {
   const stellar = { colors: { primary: '#5BC0BE', secondary: '#1C2541' } };
 
   it('exempts the pinned alias pair AND counts it', () => {
@@ -127,6 +141,22 @@ describe('EXEMPTIONS: the one intentional disagreement stays honest', () => {
     const r = checkKit(stellar, 'stellar-command', new Map([['--color-secondary', '#1c2541']]));
     strictEqual(r.violations.length, 1);
     match(r.violations[0].cssValue, /\(unset\)/);
+  });
+
+  it('exempts the havoc muted disagreement AND counts it (S-website-22)', () => {
+    // kit text_muted #9e9e9e was never themed onto the page — the site mutes
+    // at #b0b0b0. The underscore-name blind spot hid this until S-website-22;
+    // the pinned anchor keeps the disagreement honest instead of silent.
+    const r = checkKit({ colors: { text_muted: '#9E9E9E' } }, 'havoc', new Map([['--color-text-muted', '#b0b0b0']]));
+    strictEqual(r.violations.length, 0, 'a sanctioned exemption never reports a divergence');
+    strictEqual(r.exempt, 1, 'the exemption is visible in the denominator, not silent');
+    strictEqual(r.compared, 0, 'the exempted pair is counted exempt, not compared');
+  });
+
+  it('havoc exemption goes RED if either value moves (stale-pin)', () => {
+    const r = checkKit({ colors: { text_muted: '#9E9E9E' } }, 'havoc', new Map([['--color-text-muted', '#111111']]));
+    strictEqual(r.violations.length, 1);
+    match(r.violations[0].why, /no longer resolves to the pinned #b0b0b0/);
   });
 });
 
@@ -153,7 +183,7 @@ describe('the shipped corpus agrees with its shipped CSS', () => {
     // broken extraction that stops matching ANY token cannot.
     ok(kits >= 60, `expected the bulk of the corpus to have agreement surface, saw ${kits}`);
     ok(compared >= 1000, `expected a substantial literal-token denominator, saw ${compared}`);
-    strictEqual(exempt, 1, 'stellar-command primary is the only intended exemption; if this moves, re-adjudicate');
+    strictEqual(exempt, 2, 'stellar-command primary + havoc text_muted are the only intended exemptions; if this moves, re-adjudicate');
   });
 });
 
