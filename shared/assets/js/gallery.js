@@ -306,7 +306,7 @@ function enhanceStaticGallery(grid) {
 
   const more = document.querySelector('.gallery-more');
   if (more && rest.length) {
-    more.textContent = `Show all ${KITS.length} brand kits`;
+    more.textContent = `Show all ${KITS.length} sites`;
     more.hidden = false;
     more.addEventListener(
       'click',
@@ -425,7 +425,7 @@ function init() {
 
   const more = document.querySelector('.gallery-more');
   if (more && rest.length) {
-    more.textContent = `Show all ${KITS.length} brand kits`;
+    more.textContent = `Show all ${KITS.length} sites`;
     more.hidden = false;
     more.addEventListener(
       'click',

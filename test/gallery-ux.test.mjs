@@ -202,7 +202,7 @@ test('law 3: featured default renders attached, keeps the instruction, and "Show
     `12 featured of ${kits.length} brand kits · ${kits.length} live`,
   );
   assert.equal(dom.more.hidden, false, '"Show all" stayed hidden although kits are held back');
-  assert.equal(dom.more.textContent, `Show all ${kits.length} brand kits`);
+  assert.equal(dom.more.textContent, `Show all ${kits.length} sites`);
 
   dom.more.handlers.click();
   const frames = drain(dom.frames);

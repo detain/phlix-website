@@ -37,10 +37,7 @@
         return res.text();
       })
       .then(function (html) {
-        var withBase = injectBase(html, base + '/' + slug + '/');
-        document.open();
-        document.write(withBase);
-        document.close();
+        adoptKitPage(html, base + '/' + slug + '/');
       })
       .catch(function () {
         // Network/asset failure — fall back rather than show nothing.
@@ -51,14 +48,22 @@
 
   showGeneric(kit, slug);
 
-  /** Put a <base> right after <head> so relative URLs resolve to the kit dir. */
-  function injectBase(html, href) {
-    var tag = '<base href="' + href + '">';
-    if (/<head[^>]*>/i.test(html))
-      return html.replace(/<head[^>]*>/i, function (m) {
-        return m + tag;
-      });
-    return tag + html;
+  /**
+   * Swap the live document for the fetched kit page. The <base> is a real
+   * element whose href is assigned as a property, so the URL never enters an
+   * HTML string and the takeover needs no document-stream writes at all
+   * (finding phlix-website-046: the old concatenated markup trusted the base
+   * URL to carry no quote). Trade-off of node adoption: the kit page's
+   * <script> tags arrive inert — their srcs are re-resolved by <base> but
+   * never execute; 404 copy and styling are static, and CSP script-src
+   * 'self' already vetoed inline scripts in fetched markup.
+   */
+  function adoptKitPage(html, href) {
+    var parsed = new DOMParser().parseFromString(html, 'text/html');
+    var baseEl = parsed.createElement('base');
+    baseEl.href = href;
+    parsed.head.insertBefore(baseEl, parsed.head.firstChild);
+    document.documentElement.replaceWith(parsed.documentElement);
   }
 
   /**
@@ -108,16 +113,16 @@
         (items.length ? '' : ' class="primary"') +
         ' href="' +
         esc(base + '/') +
-        '">Brand kit gallery</a></li>',
+        '">All sites</a></li>',
     );
 
     shell.innerHTML =
       '<p class="code">404</p>' +
       (k ? '<p class="kit">' + esc(k.name || requested) + '</p>' : '') +
-      '<h1>This page doesn’t exist</h1>' +
+      '<h1>This page doesn\'t exist</h1>' +
       '<p>' +
       (k
-        ? 'That page isn’t part of this brand kit’s site.'
+        ? 'That page isn\'t part of the rest of this site.'
         : 'The address may be mistyped, or the page may have moved.') +
       '</p>' +
       '<span class="path">' +
