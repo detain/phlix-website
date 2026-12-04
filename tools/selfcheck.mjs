@@ -23,6 +23,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { globSync } from 'glob';
+import { featureDetectIssues } from './feature-detect.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITES = join(ROOT, 'sites');
@@ -405,6 +406,24 @@ function checkSite(slug) {
   for (const rel of assetFiles) {
     if (!readFileSync(join(dir, rel), 'utf8').includes('@copyright')) {
       fail(`${rel}: no @copyright header (new_site.md §19.24)`);
+    }
+  }
+
+  // 18. Feature-detect IntersectionObserver + MediaQueryList listeners.
+  //
+  // phlix-website-022: the 2026-07 authoring pass constructed
+  // `new IntersectionObserver` with no capability check in 29 shipped kits
+  // (finding-era count; the family proved wider — 46 files carried the bare
+  // construct at S-website-20 time) and called `.addEventListener('change')`
+  // on MediaQueryList results in 61 kits — Safari < 14's MediaQueryList has
+  // no addEventListener, so either miss throws a TypeError that kills the
+  // whole IIFE. new_site.md §7 mandates "feature-detect and no-op without
+  // it." Pure rule in featureDetectIssues(); teeth pinned by
+  // tests/feature-detect-gate.test.mjs.
+  for (const rel of assetFiles) {
+    if (!rel.endsWith('.js')) continue;
+    for (const issue of featureDetectIssues(readFileSync(join(dir, rel), 'utf8'))) {
+      fail(`${rel}:${issue.line} ${issue.kind} — feature-detect and no-op (new_site.md §7, phlix-website-022)`);
     }
   }
 

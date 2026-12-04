@@ -139,6 +139,12 @@
     const els = $$('.reveal');
     if (!els.length) return;
 
+    if (!('IntersectionObserver' in window)) {
+      els.forEach(function (node) {
+        node.classList.add('is-visible');
+      });
+      return;
+    }
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -449,24 +455,26 @@
     const dismissBtn = $('.mascot__dismiss', mascot);
 
     // Tips on section entry
-    const tipObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const match = tips.find((t) => {
-              const [pg, sel] = t.where.split(':');
-              return (pg === 'home' || pg === pageId) && entry.target.matches(sel);
+    const tipObserver = !('IntersectionObserver' in window)
+      ? { observe: function () {}, unobserve: function () {}, disconnect: function () {} }
+      : new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                const match = tips.find((t) => {
+                  const [pg, sel] = t.where.split(':');
+                  return (pg === 'home' || pg === pageId) && entry.target.matches(sel);
+                });
+                if (match) {
+                  tipEl.textContent = match.say;
+                  tipEl.classList.add('is-visible');
+                  setTimeout(() => tipEl.classList.remove('is-visible'), 5000);
+                }
+              }
             });
-            if (match) {
-              tipEl.textContent = match.say;
-              tipEl.classList.add('is-visible');
-              setTimeout(() => tipEl.classList.remove('is-visible'), 5000);
-            }
-          }
-        });
-      },
-      { threshold: 0.3 },
-    );
+          },
+          { threshold: 0.3 },
+        );
 
     // Observe all tip targets
     tips.forEach((t) => {

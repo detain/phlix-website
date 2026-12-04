@@ -183,7 +183,7 @@
   // Scroll Reveal Animation
   // ============================================
   function initScrollReveal() {
-    if (prefersReducedMotion.matches) {
+    if (prefersReducedMotion.matches || !('IntersectionObserver' in window)) {
       // Show all elements immediately for reduced motion
       document.querySelectorAll('.reveal').forEach(function (el) {
         el.classList.add('visible');

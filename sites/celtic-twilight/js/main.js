@@ -75,7 +75,12 @@
 
   handleReducedMotion();
 
-  if (!prefersReducedMotion.matches) {
+  if (!('IntersectionObserver' in window)) {
+    document.querySelectorAll('.reveal').forEach(function (node) {
+      node.classList.add('visible');
+    });
+  }
+  if (!prefersReducedMotion.matches && 'IntersectionObserver' in window) {
     var revealObserver = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
@@ -96,9 +101,11 @@
   /* ---------------------------------------------------------------------
      3. Reduced Motion Change Listener
      --------------------------------------------------------------------- */
-  prefersReducedMotion.addEventListener('change', function () {
-    handleReducedMotion();
-  });
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', function () {
+      handleReducedMotion();
+    });
+  }
 
   /* ---------------------------------------------------------------------
      4. Mascot — Sídhe

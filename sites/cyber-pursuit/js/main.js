@@ -101,9 +101,15 @@
 
   const revealElements = document.querySelectorAll('.reveal');
 
+  if (!('IntersectionObserver' in window)) {
+    revealElements.forEach(function (node) {
+      node.classList.add('visible');
+    });
+  }
   if (
     revealElements.length &&
-    window.matchMedia('(prefers-reduced-motion: no-preference)').matches
+    window.matchMedia('(prefers-reduced-motion: no-preference)').matches &&
+    'IntersectionObserver' in window
   ) {
     const revealObserver = new IntersectionObserver(
       (entries) => {

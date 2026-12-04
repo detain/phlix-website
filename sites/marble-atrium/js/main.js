@@ -64,7 +64,9 @@
   }
 
   handleMotionPreference(motionQuery); // Set initial state
-  motionQuery.addEventListener('change', handleMotionPreference); // Listen for changes
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener('change', handleMotionPreference); // Listen for changes
+  }
 
   /* ---------------------------------------------------------------------
      Scroll Reveal — fade-in on scroll (disabled if reduced motion)

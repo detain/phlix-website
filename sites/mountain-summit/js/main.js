@@ -14,7 +14,9 @@
     document.documentElement.classList.toggle('reduce-motion', prefersReducedMotion.matches);
   }
 
-  prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  }
   handleReducedMotion();
 
   // ---------- Mobile Navigation Toggle ----------

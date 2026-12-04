@@ -39,7 +39,7 @@
 
   // ─── Scroll Reveal ───────────────────────────────────────────────────────
   function initScrollReveal() {
-    if (prefersReducedMotion.matches) {
+    if (prefersReducedMotion.matches || !('IntersectionObserver' in window)) {
       // Show all elements immediately when reduced motion is preferred
       document.querySelectorAll('.reveal').forEach(function (el) {
         el.classList.add('is-visible');

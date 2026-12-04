@@ -94,6 +94,10 @@ let iframeObserver;
 const loadedIframes = new WeakSet();
 
 function initIntersectionObserver() {
+  // new_site.md §7 / finding phlix-website-022: the observer is an optional
+  // enhancement. Without it no iframe ever loads — cards stay clickable and
+  // the placeholder copy explains itself. Never construct, never assume.
+  if (!('IntersectionObserver' in window)) return;
   iframeObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -148,6 +152,7 @@ function attachStaticPreview(card) {
 }
 
 function initStaticPreviewObserver() {
+  if (!('IntersectionObserver' in window)) return;
   previewObserver = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -298,10 +303,12 @@ function enhanceStaticGallery(grid) {
   setCount(featured.length);
 
   initStaticPreviewObserver();
-  for (const li of items) {
-    if (li.getAttribute('data-built') !== '1') continue;
-    const card = li.querySelector('a.variant-card');
-    if (card) previewObserver.observe(card);
+  if (previewObserver) {
+    for (const li of items) {
+      if (li.getAttribute('data-built') !== '1') continue;
+      const card = li.querySelector('a.variant-card');
+      if (card) previewObserver.observe(card);
+    }
   }
 
   const more = document.querySelector('.gallery-more');
@@ -338,7 +345,7 @@ function enhanceStaticGallery(grid) {
 // it while the gallery section is actually on screen.
 function wireHoverHint(container) {
   const hint = document.querySelector('.hover-hint');
-  if (hint) {
+  if (hint && 'IntersectionObserver' in window) {
     new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {

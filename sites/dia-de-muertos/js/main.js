@@ -32,9 +32,11 @@
   function onReducedMotionChange(callback) {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     callback(mq.matches);
-    mq.addEventListener('change', function (e) {
-      callback(e.matches);
-    });
+    if (mq.addEventListener) {
+      mq.addEventListener('change', function (e) {
+        callback(e.matches);
+      });
+    }
   }
 
   /**
@@ -113,7 +115,7 @@
      Scroll reveals — IntersectionObserver
      ----------------------------------------------------------------------- */
   function initScrollReveals() {
-    if (!window.IntersectionObserver) return;
+    if (!('IntersectionObserver' in window)) return;
     if (prefersReducedMotion()) return;
 
     const els = document.querySelectorAll('.reveal');
@@ -293,6 +295,7 @@
 
       if (!sections.length) return;
 
+      if (!('IntersectionObserver' in window)) return;
       var obs = new IntersectionObserver(
         function (entries) {
           entries.forEach(function (entry) {
@@ -514,7 +517,7 @@
      Scroll-driven Catrina tip reveal — tie to scroll position
      ----------------------------------------------------------------------- */
   function initScrollCatrinaTips() {
-    if (!window.IntersectionObserver) return;
+    if (!('IntersectionObserver' in window)) return;
     var tips = [
       { selector: '#hero', tip: 'Welcome. Every story is an ofrenda waiting to be honored.' },
       { selector: '#why-watch', tip: 'We gather to watch, to remember, to honor — together.' },
@@ -529,7 +532,7 @@
       { selector: '#light-it', tip: 'One line of code. Your library becomes the ofrenda.' },
     ];
 
-    if (!Catrina.sayEl) return;
+    if (!Catrina.sayEl || !('IntersectionObserver' in window)) return;
 
     var obs = new IntersectionObserver(
       function (entries) {

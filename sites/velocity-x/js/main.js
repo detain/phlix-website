@@ -15,7 +15,7 @@
      SCROLL ANIMATIONS — Animate on scroll
      ========================================================================== */
   function initScrollAnimations() {
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
       // Show all elements immediately
       document.querySelectorAll('.animate-on-scroll').forEach((el) => {
         el.classList.add('visible');
@@ -241,6 +241,7 @@
 
     const slashes = document.querySelectorAll('.slash-divider[data-reveal]');
 
+    if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -293,6 +294,12 @@
     const counters = document.querySelectorAll('.stat__number[data-count]');
     if (!counters.length) return;
 
+    if (!('IntersectionObserver' in window)) {
+      counters.forEach(function (node) {
+        node.textContent = parseInt(node.dataset.count, 10).toLocaleString();
+      });
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -435,6 +442,12 @@
       });
     } else {
       // Fallback
+      if (!('IntersectionObserver' in window)) {
+        document.querySelectorAll('img[data-src]').forEach(function (img) {
+          img.src = img.dataset.src;
+        });
+        return;
+      }
       const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {

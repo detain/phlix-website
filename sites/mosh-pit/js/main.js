@@ -48,7 +48,9 @@
   }
 
   handleReducedMotion();
-  prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  }
 
   // --------------------------------------------------------------------------
   // Scroll reveals (optional, respects reduced motion)

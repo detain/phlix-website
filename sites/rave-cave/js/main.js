@@ -47,7 +47,9 @@
         document.body.style.overflow = '';
       }
     };
-    mediaQuery.addEventListener('change', handleResize);
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', handleResize);
+    }
   }
 
   // ─── REDUCED MOTION ────────────────────────────────────────────────────────

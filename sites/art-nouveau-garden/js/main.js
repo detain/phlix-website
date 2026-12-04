@@ -95,7 +95,9 @@
     }
   }
 
-  motionQuery.addEventListener('change', handleMotionChange);
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener('change', handleMotionChange);
+  }
   handleMotionChange(); // run once on load
 
   /* ── Scroll reveals (IntersectionObserver) ─────────────────────────────── */

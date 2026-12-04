@@ -83,18 +83,20 @@
      Reduced motion listener — update on change
      -------------------------------------------------------------------------- */
   var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  motionQuery.addEventListener('change', function () {
-    if (motionQuery.matches) {
-      // Remove inline styles if user enables reduced motion
-      document
-        .querySelectorAll('.feature-card, .client-card, .feature-detail, .download-card')
-        .forEach(function (el) {
-          el.style.opacity = '';
-          el.style.transform = '';
-          el.style.transition = '';
-        });
-    }
-  });
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener('change', function () {
+      if (motionQuery.matches) {
+        // Remove inline styles if user enables reduced motion
+        document
+          .querySelectorAll('.feature-card, .client-card, .feature-detail, .download-card')
+          .forEach(function (el) {
+            el.style.opacity = '';
+            el.style.transform = '';
+            el.style.transition = '';
+          });
+      }
+    });
+  }
 
   /* --------------------------------------------------------------------------
      Active nav link — highlight current page

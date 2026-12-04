@@ -62,14 +62,25 @@
   }
 
   handleReducedMotion();
-  prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  }
 
   /* --------------------------------------------------------------------------
      Scroll Reveal (Intersection Observer)
      -------------------------------------------------------------------------- */
   var revealElements = document.querySelectorAll('.reveal');
 
-  if (revealElements.length > 0 && !prefersReducedMotion.matches) {
+  if (!('IntersectionObserver' in window)) {
+    revealElements.forEach(function (node) {
+      node.classList.add('is-visible');
+    });
+  }
+  if (
+    revealElements.length > 0 &&
+    !prefersReducedMotion.matches &&
+    'IntersectionObserver' in window
+  ) {
     var revealObserver = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {

@@ -28,7 +28,10 @@
    * ======================================================================== */
 
   function initScrollReveals() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !('IntersectionObserver' in window)
+    ) {
       // Show everything immediately
       document.querySelectorAll('.animate-fade-in-up, .animate-fade-in').forEach(function (el) {
         el.style.animationPlayState = 'paused';
@@ -109,24 +112,26 @@
     }
 
     // Show tip on first view of a tracked section
-    var observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting && !entry.target._mascotTipShown) {
-            entry.target._mascotTipShown = true;
-            var match = tips.find(function (t) {
-              return entry.target.matches(t.selector) || entry.target.querySelector(t.selector);
+    var observer = !('IntersectionObserver' in window)
+      ? { observe: function () {}, unobserve: function () {}, disconnect: function () {} }
+      : new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting && !entry.target._mascotTipShown) {
+                entry.target._mascotTipShown = true;
+                var match = tips.find(function (t) {
+                  return entry.target.matches(t.selector) || entry.target.querySelector(t.selector);
+                });
+                if (match) {
+                  setTimeout(function () {
+                    showTip(match.say);
+                  }, 800);
+                }
+              }
             });
-            if (match) {
-              setTimeout(function () {
-                showTip(match.say);
-              }, 800);
-            }
-          }
-        });
-      },
-      { threshold: 0.3 },
-    );
+          },
+          { threshold: 0.3 },
+        );
 
     tips.forEach(function (t) {
       var el = document.querySelector(t.selector);
@@ -203,7 +208,7 @@
 
     // Scroll past footer
     var footer = document.querySelector('.footer');
-    if (footer) {
+    if (footer && 'IntersectionObserver' in window) {
       var footerIO = new IntersectionObserver(
         function (entries) {
           entries.forEach(function (entry) {

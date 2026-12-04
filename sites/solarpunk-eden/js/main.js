@@ -65,7 +65,9 @@
     }
   }
 
-  motionQuery.addEventListener('change', handleMotionChange);
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener('change', handleMotionChange);
+  }
 
   /* ─── Intensity toggle (Dim the lights) ───────────────────────────────── */
   var intensityToggle = document.querySelector('.intensity-toggle');

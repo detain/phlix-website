@@ -49,7 +49,12 @@
   }
 
   /* ── Scroll reveals ─────────────────────────────────────────────────── */
-  if (!prefersReducedMotion) {
+  if (!('IntersectionObserver' in window)) {
+    document.querySelectorAll('.reveal').forEach(function (node) {
+      node.classList.add('is-visible');
+    });
+  }
+  if (!prefersReducedMotion && 'IntersectionObserver' in window) {
     const revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -224,20 +229,22 @@
         };
 
         // Show tip on first scroll into relevant section
-        const tipObserver = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                const tip = tips.find((t) => entry.target.closest(t.selector));
-                if (tip) {
-                  setTimeout(() => window.showMascotBubble(tip.text), 1500);
-                  tipObserver.unobserve(entry.target);
-                }
-              }
-            });
-          },
-          { threshold: 0.5 },
-        );
+        const tipObserver = !('IntersectionObserver' in window)
+          ? { observe: function () {}, unobserve: function () {}, disconnect: function () {} }
+          : new IntersectionObserver(
+              (entries) => {
+                entries.forEach((entry) => {
+                  if (entry.isIntersecting) {
+                    const tip = tips.find((t) => entry.target.closest(t.selector));
+                    if (tip) {
+                      setTimeout(() => window.showMascotBubble(tip.text), 1500);
+                      tipObserver.unobserve(entry.target);
+                    }
+                  }
+                });
+              },
+              { threshold: 0.5 },
+            );
 
         document
           .querySelectorAll('.hero, .feature-card, .feature-detail, #server')

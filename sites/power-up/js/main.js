@@ -67,7 +67,7 @@
   }
 
   /* ─── Scroll reveals ─────────────────────────────────────── */
-  if (!prefersReducedMotion.matches) {
+  if (!prefersReducedMotion.matches && 'IntersectionObserver' in window) {
     var observer = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {

@@ -91,9 +91,11 @@
     }
 
     applyMotionPreference(reduced.matches);
-    reduced.addEventListener('change', function (e) {
-      applyMotionPreference(e.matches);
-    });
+    if (reduced.addEventListener) {
+      reduced.addEventListener('change', function (e) {
+        applyMotionPreference(e.matches);
+      });
+    }
   })();
 
   /* ── Seasonal activation (live-js date-gate) ─────────────────────────────── */

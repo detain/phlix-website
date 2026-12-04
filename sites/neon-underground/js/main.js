@@ -62,6 +62,12 @@
     const reveals = document.querySelectorAll('.reveal');
     if (!reveals.length) return;
 
+    if (!('IntersectionObserver' in window)) {
+      reveals.forEach(function (node) {
+        node.classList.add('is-visible');
+      });
+      return;
+    }
     const observer = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
@@ -122,13 +128,15 @@
   }
 
   // Listen for reduced motion changes
-  prefersReducedMotion.addEventListener('change', function () {
-    if (prefersReducedMotion.matches) {
-      document.querySelectorAll('.reveal').forEach(function (el) {
-        el.classList.add('is-visible');
-      });
-    } else {
-      initScrollReveal();
-    }
-  });
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', function () {
+      if (prefersReducedMotion.matches) {
+        document.querySelectorAll('.reveal').forEach(function (el) {
+          el.classList.add('is-visible');
+        });
+      } else {
+        initScrollReveal();
+      }
+    });
+  }
 })();

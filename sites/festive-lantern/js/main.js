@@ -20,7 +20,9 @@
       document.documentElement.style.removeProperty('--motion-duration');
     }
   }
-  reduceMotion.addEventListener('change', onMotionChange);
+  if (reduceMotion.addEventListener) {
+    reduceMotion.addEventListener('change', onMotionChange);
+  }
   onMotionChange(); // run once at init
 
   /* ─── Intensity toggle (Soften the Glow) ───────────────────────────────── */

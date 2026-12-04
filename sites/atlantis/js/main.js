@@ -37,7 +37,16 @@ if (navToggle && navMenu) {
 
 /* ─── Scroll reveals ─────────────────────────────────────────────────────── */
 const revealEls = document.querySelectorAll('.reveal');
-if (revealEls.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+if (!('IntersectionObserver' in window)) {
+  revealEls.forEach(function (node) {
+    node.classList.add('is-visible');
+  });
+}
+if (
+  revealEls.length &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+  'IntersectionObserver' in window
+) {
   const revealObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -65,7 +74,9 @@ const applyReducedMotion = (active) => {
   }
 };
 
-reduceMotion.addEventListener('change', (e) => applyReducedMotion(e.matches));
+if (reduceMotion.addEventListener) {
+  reduceMotion.addEventListener('change', (e) => applyReducedMotion(e.matches));
+}
 applyReducedMotion(reduceMotion.matches);
 
 /* ─── Page init ────────────────────────────────────────────────────────────── */

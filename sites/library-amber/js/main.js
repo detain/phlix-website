@@ -47,7 +47,9 @@
     document.documentElement.classList.toggle('reduce-motion', e.matches);
   }
 
-  motionQuery.addEventListener('change', handleMotionChange);
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener('change', handleMotionChange);
+  }
   handleMotionChange(motionQuery); // Apply on load
 
   /* ======================================================================
@@ -101,7 +103,12 @@
      SCROLL REVEAL — IntersectionObserver fade-ins
      ====================================================================== */
   var revealEls = document.querySelectorAll('.reveal');
-  if (revealEls.length > 0 && !motionQuery.matches) {
+  if (!('IntersectionObserver' in window)) {
+    revealEls.forEach(function (node) {
+      node.classList.add('is-visible');
+    });
+  }
+  if (revealEls.length > 0 && !motionQuery.matches && 'IntersectionObserver' in window) {
     var revealObserver = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
@@ -299,7 +306,10 @@
   }
 
   // Tip on section entry (home page only)
-  if (window.location.pathname === '/' || window.location.pathname === '/index.html') {
+  if (
+    window.location.pathname === '/' ||
+    (window.location.pathname === '/index.html' && 'IntersectionObserver' in window)
+  ) {
     var homeObserver = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
@@ -545,7 +555,7 @@
     var sections = document.querySelectorAll('section[id]');
     var brassDivider = document.querySelector('.brass-divider');
 
-    if (sections.length > 0) {
+    if (sections.length > 0 && 'IntersectionObserver' in window) {
       var scrollObserver = new IntersectionObserver(
         function (entries) {
           entries.forEach(function (entry) {

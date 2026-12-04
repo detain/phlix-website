@@ -168,6 +168,7 @@
        -------------------------------------------------------------------------- */
     initScrollEffects: function () {
       if (this.reducedMotion) return;
+      if (!('IntersectionObserver' in window)) return;
 
       const observer = new IntersectionObserver(
         (entries) => {

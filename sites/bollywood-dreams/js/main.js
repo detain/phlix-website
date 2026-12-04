@@ -107,18 +107,20 @@
   var mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   var isReduced = mqReduced.matches;
 
-  mqReduced.addEventListener('change', function (e) {
-    isReduced = e.matches;
-    document.documentElement.dataset.motion = isReduced ? 'reduced' : 'full';
-    // Update Priya idle
-    var priya = document.getElementById('priya-companion');
-    if (priya) {
-      var figure = priya.querySelector('.priya-figure');
-      if (figure) {
-        figure.style.animation = isReduced ? 'none' : 'priya-idle 4s ease-in-out infinite';
+  if (mqReduced.addEventListener) {
+    mqReduced.addEventListener('change', function (e) {
+      isReduced = e.matches;
+      document.documentElement.dataset.motion = isReduced ? 'reduced' : 'full';
+      // Update Priya idle
+      var priya = document.getElementById('priya-companion');
+      if (priya) {
+        var figure = priya.querySelector('.priya-figure');
+        if (figure) {
+          figure.style.animation = isReduced ? 'none' : 'priya-idle 4s ease-in-out infinite';
+        }
       }
-    }
-  });
+    });
+  }
 
   document.documentElement.dataset.motion = isReduced ? 'reduced' : 'full';
 

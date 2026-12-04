@@ -62,7 +62,12 @@
 
   if (!prefersReducedMotion) {
     var revealEls = document.querySelectorAll('.reveal');
-    if (revealEls.length > 0) {
+    if (!('IntersectionObserver' in window)) {
+      revealEls.forEach(function (node) {
+        node.classList.add('is-visible');
+      });
+    }
+    if (revealEls.length > 0 && 'IntersectionObserver' in window) {
       var revealObserver = new IntersectionObserver(
         function (entries) {
           entries.forEach(function (entry) {

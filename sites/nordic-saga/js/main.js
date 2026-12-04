@@ -13,9 +13,11 @@
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let motionEnabled = !prefersReducedMotion.matches;
 
-  prefersReducedMotion.addEventListener('change', (e) => {
-    motionEnabled = !e.matches;
-  });
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', (e) => {
+      motionEnabled = !e.matches;
+    });
+  }
 
   function quietly(fn) {
     return motionEnabled ? fn() : void 0;
@@ -47,7 +49,12 @@
   /* ── Scroll Reveal (rune-burn) ────────────────────────────────────────── */
   const revealEls = document.querySelectorAll('.rune-burn');
 
-  if (revealEls.length > 0 && motionEnabled) {
+  if (!('IntersectionObserver' in window)) {
+    revealEls.forEach(function (node) {
+      node.classList.add('visible');
+    });
+  }
+  if (revealEls.length > 0 && motionEnabled && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {

@@ -46,9 +46,11 @@
     // Above 900px the toggle is display:none and the menu is always visible, so
     // an open menu left behind an `aria-expanded="true"` on a button that no
     // longer exists for AT. Reset the state when the breakpoint is crossed.
-    wideNav.addEventListener('change', function (e) {
-      if (e.matches) closeMenu(false);
-    });
+    if (wideNav.addEventListener) {
+      wideNav.addEventListener('change', function (e) {
+        if (e.matches) closeMenu(false);
+      });
+    }
   }
 
   /* ------------------------------------------------------------------------

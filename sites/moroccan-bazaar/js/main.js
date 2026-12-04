@@ -56,7 +56,9 @@
   function handleMotion(e) {
     document.documentElement.classList.toggle('reduce-motion', e.matches);
   }
-  motionQuery.addEventListener('change', handleMotion);
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener('change', handleMotion);
+  }
   handleMotion(motionQuery);
 
   /* ── Mobile nav toggle ───────────────────────────────────────────────── */

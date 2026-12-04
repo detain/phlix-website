@@ -43,12 +43,14 @@
     document.documentElement.classList.toggle('motion-reduced', motionQuery.matches);
   }
 
-  motionQuery.addEventListener('change', handleMotion);
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener('change', handleMotion);
+  }
   handleMotion(); // run once at load
 
   /* ─── Scroll reveals ─────────────────────────────────────────────────── */
   var reveals = document.querySelectorAll('.reveal');
-  if (reveals.length > 0 && !motionQuery.matches) {
+  if (reveals.length > 0 && !motionQuery.matches && 'IntersectionObserver' in window) {
     var observer = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {

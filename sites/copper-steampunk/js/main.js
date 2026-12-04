@@ -97,9 +97,11 @@
     }
 
     apply(mq.matches);
-    mq.addEventListener('change', function (e) {
-      apply(e.matches);
-    });
+    if (mq.addEventListener) {
+      mq.addEventListener('change', function (e) {
+        apply(e.matches);
+      });
+    }
   })();
 
   /* ---------------------------------------------------------------------

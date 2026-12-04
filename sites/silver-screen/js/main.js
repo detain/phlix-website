@@ -55,7 +55,9 @@
   }
 
   handleReducedMotion();
-  prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  }
 
   // -------------------------------------------------------------------------
   // Scroll Reveal (Intersection Observer)

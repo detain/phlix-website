@@ -21,7 +21,9 @@
   }
 
   applyReducedMotion();
-  prefersReducedMotion.addEventListener('change', applyReducedMotion);
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', applyReducedMotion);
+  }
 
   /* --------------------------------------------------------------------------
      1. Mobile nav toggle
@@ -69,7 +71,12 @@
      2. Scroll reveals — IntersectionObserver fade-ins
      -------------------------------------------------------------------------- */
   const revealEls = document.querySelectorAll('.reveal');
-  if (revealEls.length && !prefersReducedMotion.matches) {
+  if (!('IntersectionObserver' in window)) {
+    revealEls.forEach(function (node) {
+      node.classList.add('is-visible');
+    });
+  }
+  if (revealEls.length && !prefersReducedMotion.matches && 'IntersectionObserver' in window) {
     const revealObserver = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
@@ -95,7 +102,7 @@
      3. Scroll-chapter wipe effect — §19.12 grid + section-wipe
      -------------------------------------------------------------------------- */
   const wipeSections = document.querySelectorAll('.section-wipe');
-  if (wipeSections.length && !prefersReducedMotion.matches) {
+  if (wipeSections.length && !prefersReducedMotion.matches && 'IntersectionObserver' in window) {
     const wipeObserver = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
@@ -222,6 +229,7 @@
     tips.forEach(function (tip) {
       const target = document.querySelector(tip.where);
       if (!target) return;
+      if (!('IntersectionObserver' in window)) return;
       const obs = new IntersectionObserver(
         function (entries) {
           if (entries[0].isIntersecting && !dismissed) {
@@ -478,6 +486,7 @@
       showEasterReward('The keeper descends to guard the deeper archives.');
     }
 
+    if (!('IntersectionObserver' in window)) return;
     const footerObs = new IntersectionObserver(
       function (entries) {
         if (!entries[0].isIntersecting && !triggered) {

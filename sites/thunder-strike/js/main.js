@@ -311,6 +311,7 @@
   function initStatCounters() {
     const statNumbers = document.querySelectorAll('.stat-number[data-target]');
 
+    if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -357,6 +358,13 @@
 
     const animatedElements = document.querySelectorAll('.card, .section-title, .hero-content');
 
+    if (!('IntersectionObserver' in window)) {
+      animatedElements.forEach(function (node) {
+        node.style.opacity = '1';
+        node.style.transform = 'translateY(0)';
+      });
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {

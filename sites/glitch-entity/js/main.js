@@ -16,7 +16,9 @@
     document.body.classList.toggle('motion-reduced', prefersReducedMotion.matches);
   }
 
-  prefersReducedMotion.addEventListener('change', handleReducedMotionChange);
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', handleReducedMotionChange);
+  }
   handleReducedMotionChange();
 
   /* --------------------------------------------------------------------------

@@ -26,9 +26,11 @@
   applyReducedMotion(reducedMotionQuery.matches);
 
   // Re-read on change — not just at load
-  reducedMotionQuery.addEventListener('change', function (e) {
-    applyReducedMotion(e.matches);
-  });
+  if (reducedMotionQuery.addEventListener) {
+    reducedMotionQuery.addEventListener('change', function (e) {
+      applyReducedMotion(e.matches);
+    });
+  }
 
   /* ═══════════════════════════════════════════════════════════════
      MOBILE NAV TOGGLE

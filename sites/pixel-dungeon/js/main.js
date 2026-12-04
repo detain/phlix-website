@@ -18,7 +18,9 @@
     reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     document.body.classList.toggle('intensity-reduced', reduceMotion.matches);
   }
-  reduceMotion.addEventListener('change', onMotionChange);
+  if (reduceMotion.addEventListener) {
+    reduceMotion.addEventListener('change', onMotionChange);
+  }
   onMotionChange();
 
   /* -----------------------------------------------------------------------

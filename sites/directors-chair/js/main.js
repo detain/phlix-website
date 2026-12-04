@@ -78,6 +78,7 @@
       threshold: 0.1,
     };
 
+    if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {

@@ -63,7 +63,12 @@
    * --------------------------------------------------------------------------- */
   if (!prefersReducedMotion) {
     var revealElements = document.querySelectorAll('.fade-in');
-    if (revealElements.length > 0) {
+    if (!('IntersectionObserver' in window)) {
+      revealElements.forEach(function (node) {
+        node.style.animationPlayState = 'running';
+      });
+    }
+    if (revealElements.length > 0 && 'IntersectionObserver' in window) {
       var revealObserver = new IntersectionObserver(
         function (entries) {
           entries.forEach(function (entry) {

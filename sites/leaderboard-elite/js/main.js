@@ -70,6 +70,13 @@
 
     if (!reveals.length) return;
 
+    if (!('IntersectionObserver' in window)) {
+      reveals.forEach(function (node) {
+        node.style.opacity = '1';
+        node.style.transform = 'translateY(0)';
+      });
+      return;
+    }
     const observer = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {

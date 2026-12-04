@@ -34,7 +34,9 @@
     }
   }
 
-  motionQuery.addEventListener('change', handleMotionPreference);
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener('change', handleMotionPreference);
+  }
   handleMotionPreference(motionQuery); // initialise on load
 
   /* ─── Nav Toggle ──────────────────────────────────────────────────────── */

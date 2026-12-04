@@ -23,7 +23,12 @@
 //   4. no featured match (a fixture build) degrades to the full grid with no
 //      "Show all" button;
 //   5. every FEATURED_SLUGS entry is a real, pinned, BUILT kit — a typo or a
-//      deleted kit reddens here instead of silently shrinking the showcase.
+//      deleted kit reddens here instead of silently shrinking the showcase;
+//   6. IntersectionObserver is OPTIONAL (new_site.md §7 — S-website-20, finding
+//      phlix-website-022): with no IO in the environment NEITHER gallery path
+//      throws — the dynamic renderer still attaches the full grid (cards stay
+//      clickable, lazy iframes simply keep their placeholder), and the static
+//      enhancement still reorders/counts — previews are never created.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,34 +53,65 @@ function textOf(cls) {
 }
 
 /** A DOM just deep enough for gallery.js — every node it touches is recorded. */
-function fakeDom({ subtitleText, withMore = true }) {
+function makeEl(tag, cls = '') {
+  return {
+    tagName: tag.toUpperCase(),
+    className: cls,
+    children: [],
+    attrs: {},
+    textContent: '',
+    innerHTML: '',
+    hidden: false,
+    style: { setProperty() {}, animationDelay: '' },
+    focused: false,
+    appendChild(child) {
+      if (child.parentNode) {
+        const i = child.parentNode.children.indexOf(child);
+        if (i !== -1) child.parentNode.children.splice(i, 1);
+      }
+      this.children.push(child);
+      child.parentNode = this;
+      return child;
+    },
+    addEventListener(type, fn) {
+      (this.handlers ||= {})[type] = fn;
+    },
+    getAttribute(name) {
+      return this.attrs[name] ?? null;
+    },
+    setAttribute(name, value) {
+      this.attrs[name] = String(value);
+    },
+    querySelector(sel) {
+      const parts = /^(\w+)?((?:\.[\w-]+)*)$/.exec(sel);
+      if (!parts) return null;
+      const classes = parts[2].split('.').filter(Boolean);
+      const match = (node) =>
+        (!parts[1] || node.tagName === parts[1].toUpperCase()) &&
+        classes.every((c) => (node.className || '').split(' ').includes(c));
+      for (const child of this.children) {
+        if (match(child)) return child;
+        if (child.querySelector) {
+          const hit = child.querySelector(sel);
+          if (hit) return hit;
+        }
+      }
+      return null;
+    },
+    focus() {
+      this.focused = true;
+    },
+  };
+}
+
+function fakeDom({ subtitleText, withMore = true, withIO = true, staticChildren = null }) {
   const frames = [];
   const listeners = {};
-  function el(tag, cls = '') {
-    return {
-      tagName: tag.toUpperCase(),
-      className: cls,
-      children: [],
-      textContent: '',
-      innerHTML: '',
-      hidden: false,
-      style: { setProperty() {}, animationDelay: '' },
-      focused: false,
-      appendChild(child) {
-        this.children.push(child);
-        child.parentNode = this;
-        return child;
-      },
-      addEventListener(type, fn) {
-        (this.handlers ||= {})[type] = fn;
-      },
-      focus() {
-        this.focused = true;
-      },
-    };
-  }
+  const el = makeEl;
   const container = el('div');
   container.id = 'variants-container';
+  const staticGrid = staticChildren ? el('ul', 'variants-static-grid') : null;
+  if (staticGrid) for (const li of staticChildren) staticGrid.appendChild(li);
   const subtitle = el('p', 'subtitle');
   subtitle.textContent = subtitleText;
   const count = el('p', 'gallery-count');
@@ -91,13 +127,23 @@ function fakeDom({ subtitleText, withMore = true }) {
   };
   const document = {
     documentElement: { clientWidth: 1280 },
-    getElementById: (id) => (id === 'variants-container' ? container : null),
+    getElementById: (id) =>
+      id === 'variants-container' ? container : id === 'variants-static' ? staticGrid : null,
     querySelector: (sel) => bySelector[sel] ?? null,
     querySelectorAll: () => [],
     createElement: (tag) => el(tag),
   };
   class IntersectionObserver {
-    observe() {}
+    constructor(callback, options) {
+      this.callback = callback;
+      this.options = options;
+      this.observed = [];
+    }
+    observe(node) {
+      this.observed.push(node);
+    }
+    unobserve() {}
+    disconnect() {}
   }
   const window = {
     addEventListener: (type, fn) => (listeners[type] = fn),
@@ -105,12 +151,27 @@ function fakeDom({ subtitleText, withMore = true }) {
   const ctx = {
     document,
     window,
-    IntersectionObserver,
     requestAnimationFrame: (fn) => frames.push(fn),
     setTimeout,
     clearTimeout,
   };
-  return { ctx, window, frames, container, subtitle, count, more };
+  if (withIO) {
+    // Real browsers expose IO on window (and as the global) — mirror that, the
+    // no-IO law 6 pin below checks the ABSENCE of both.
+    ctx.IntersectionObserver = IntersectionObserver;
+    window.IntersectionObserver = IntersectionObserver;
+  }
+  return {
+    ctx,
+    window,
+    frames,
+    container,
+    subtitle,
+    count,
+    more,
+    staticGrid,
+    observerClass: IntersectionObserver,
+  };
 }
 
 function drain(frames) {
@@ -262,4 +323,41 @@ test('unbuilt kit tiles are programmatically focusable (tabindex -1)', () => {
     /else\s*\{[^}]*card\.tabIndex\s*=\s*-1/,
     'renderKitCard must give unbuilt (div) cards tabIndex = -1 so the Show-all focus lands',
   );
+});
+
+// S-website-20 (finding phlix-website-022) — law 6: IntersectionObserver is
+// feature-detected, never assumed. Red before the guards: with no IO in the
+// context both paths die on `new IntersectionObserver(...) is not a
+// constructor`; the whole page script aborts and the gallery never renders.
+test('law 6: dynamic renderer survives WITHOUT IntersectionObserver (grid still attaches)', () => {
+  const kits = Array.from({ length: 30 }, (_, i) => kit(`fixture-${i}`));
+  const dom = run(kits, { withIO: false });
+  drain(dom.frames);
+  assert.equal(dom.container.children.length, 1, 'no-IO run must still attach the grid');
+  assert.equal(dom.container.children[0].children.length, 30, 'cards were not all rendered');
+  assert.equal(dom.more.hidden, true);
+  assert.equal(dom.count.textContent, '30 brand kits · 30 live');
+});
+
+test('law 6: static enhancement survives WITHOUT IntersectionObserver (no previews, no throw)', () => {
+  const kits = FEATURED.map(kit); // every featured slug, all built, in order
+  const items = FEATURED.map((slug) => {
+    const li = makeEl('li');
+    li.setAttribute('data-slug', slug);
+    li.setAttribute('data-built', '1');
+    const card = makeEl('a', 'variant-card');
+    card.setAttribute('href', `./${slug}/`);
+    li.appendChild(card);
+    return li;
+  });
+  const dom = fakeDom({ subtitleText: 'INSTRUCTION', withIO: false, staticChildren: items });
+  dom.window.__PHLIX_KITS__ = kits;
+  vm.runInNewContext(GALLERY_SRC, dom.ctx, { filename: 'gallery.js' });
+  assert.equal(dom.staticGrid.children.length, 12, 'static grid lost its rows');
+  assert.equal(dom.count.textContent, '12 brand kits · 12 live', 'no-IO run skipped the count');
+  assert.equal(dom.subtitle.textContent, 'INSTRUCTION');
+  const withIframes = dom.staticGrid.children.filter(
+    (li) => li.children.some((c) => c.tagName === 'IFRAME'),
+  );
+  assert.equal(withIframes.length, 0, 'a preview iframe was created without IntersectionObserver');
 });

@@ -44,9 +44,11 @@
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = prefersReducedMotion.matches;
 
-  prefersReducedMotion.addEventListener('change', (e) => {
-    reducedMotion = e.matches;
-  });
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', (e) => {
+      reducedMotion = e.matches;
+    });
+  }
 
   // ─── Scroll Reveals ──────────────────────────────────────────────────────
 

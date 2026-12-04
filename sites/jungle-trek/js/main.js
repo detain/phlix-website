@@ -180,7 +180,9 @@
       function handler(e) {
         document.body.classList.toggle('reduce-motion', e.matches);
       }
-      mq.addEventListener('change', handler);
+      if (mq.addEventListener) {
+        mq.addEventListener('change', handler);
+      }
       handlers.push({ mq, handler });
     }
 
@@ -393,6 +395,13 @@
     );
     if (!reveals.length) return;
 
+    if (!('IntersectionObserver' in window)) {
+      reveals.forEach(function (node) {
+        node.style.opacity = '1';
+        node.style.transform = 'translateY(0)';
+      });
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {

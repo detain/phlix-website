@@ -82,7 +82,9 @@
   }
 
   handleReducedMotion();
-  prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  }
 
   /* ========================================
      SCROLL REVEAL ANIMATION
@@ -90,7 +92,16 @@
 
   const revealElements = document.querySelectorAll('.reveal');
 
-  if (revealElements.length > 0 && !prefersReducedMotion.matches) {
+  if (!('IntersectionObserver' in window)) {
+    revealElements.forEach(function (node) {
+      node.classList.add('is-visible');
+    });
+  }
+  if (
+    revealElements.length > 0 &&
+    !prefersReducedMotion.matches &&
+    'IntersectionObserver' in window
+  ) {
     const revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -142,7 +153,16 @@
 
   const staggerContainers = document.querySelectorAll('[data-stagger]');
 
-  if (staggerContainers.length > 0 && !prefersReducedMotion.matches) {
+  if (!('IntersectionObserver' in window)) {
+    document.querySelectorAll('[data-stagger-item]').forEach(function (node) {
+      node.classList.add('is-visible');
+    });
+  }
+  if (
+    staggerContainers.length > 0 &&
+    !prefersReducedMotion.matches &&
+    'IntersectionObserver' in window
+  ) {
     const staggerObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {

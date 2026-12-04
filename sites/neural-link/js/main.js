@@ -47,9 +47,11 @@
   var motionAllowed = !prefersReducedMotion.matches;
 
   // Listen for changes
-  prefersReducedMotion.addEventListener('change', function (e) {
-    motionAllowed = !e.matches;
-  });
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', function (e) {
+      motionAllowed = !e.matches;
+    });
+  }
 
   // ---- Scroll Reveals (if motion allowed) ----
   if (motionAllowed && 'IntersectionObserver' in window) {

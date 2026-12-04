@@ -89,7 +89,7 @@
      ========================================================================== */
 
   function initScrollReveals() {
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
       // Show all elements immediately if reduced motion preferred
       document.querySelectorAll('.reveal').forEach(function (el) {
         el.classList.add('revealed');

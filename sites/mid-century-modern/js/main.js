@@ -28,6 +28,12 @@
     const targets = qsa('.reveal');
     if (!targets.length) return;
 
+    if (!('IntersectionObserver' in window)) {
+      document.querySelectorAll('.reveal').forEach(function (node) {
+        node.classList.add('is-visible');
+      });
+      return;
+    }
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
@@ -251,6 +257,7 @@
     const footer = qs('.site-footer');
     if (!footer) return;
 
+    if (!('IntersectionObserver' in window)) return;
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {

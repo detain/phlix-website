@@ -53,7 +53,12 @@
 
   if (!prefersReducedMotion) {
     var revealEls = document.querySelectorAll('.reveal');
-    if (revealEls.length > 0) {
+    if (!('IntersectionObserver' in window)) {
+      revealEls.forEach(function (node) {
+        node.classList.add('is-visible');
+      });
+    }
+    if (revealEls.length > 0 && 'IntersectionObserver' in window) {
       var revealObserver = new IntersectionObserver(
         function (entries) {
           entries.forEach(function (entry) {
@@ -486,6 +491,7 @@
     if (!sections.length) return;
 
     // Add venetian-blind clip to each section as it enters
+    if (!('IntersectionObserver' in window)) return;
     var sectionObserver = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
@@ -510,6 +516,11 @@
   document.querySelectorAll('[data-vignette]').forEach(function (el) {
     if (prefersReducedMotion) {
       el.style.opacity = '1';
+      return;
+    }
+    if (!('IntersectionObserver' in window)) {
+      el.style.opacity = '1';
+      el.style.transform = 'translateY(0)';
       return;
     }
     var obs = new IntersectionObserver(

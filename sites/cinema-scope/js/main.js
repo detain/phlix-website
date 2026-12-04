@@ -49,11 +49,13 @@
   }
 
   handleReducedMotion();
-  prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  if (prefersReducedMotion.addEventListener) {
+    prefersReducedMotion.addEventListener('change', handleReducedMotion);
+  }
 
   /* ─── Scroll Reveal ────────────────────────────────────────── */
   function initScrollReveal() {
-    if (prefersReducedMotion.matches) {
+    if (prefersReducedMotion.matches || !('IntersectionObserver' in window)) {
       // Show all elements immediately if reduced motion
       document.querySelectorAll('.reveal').forEach(function (el) {
         el.classList.add('revealed');

@@ -40,14 +40,16 @@
   var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   var prefersReducedMotion = motionQuery.matches;
 
-  motionQuery.addEventListener('change', function (e) {
-    prefersReducedMotion = e.matches;
-    if (prefersReducedMotion) {
-      document.documentElement.classList.add('reduce-motion');
-    } else {
-      document.documentElement.classList.remove('reduce-motion');
-    }
-  });
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener('change', function (e) {
+      prefersReducedMotion = e.matches;
+      if (prefersReducedMotion) {
+        document.documentElement.classList.add('reduce-motion');
+      } else {
+        document.documentElement.classList.remove('reduce-motion');
+      }
+    });
+  }
 
   if (prefersReducedMotion) {
     document.documentElement.classList.add('reduce-motion');

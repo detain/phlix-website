@@ -105,6 +105,12 @@ function initScrollReveals() {
   const targets = document.querySelectorAll('.animate-fade-in');
   if (!targets.length) return;
 
+  if (!('IntersectionObserver' in window)) {
+    document.querySelectorAll('.animate-fade-in').forEach(function (node) {
+      node.classList.add('is-visible');
+    });
+    return;
+  }
   const io = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {

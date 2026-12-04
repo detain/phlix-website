@@ -124,6 +124,14 @@
       threshold: 0.1,
     };
 
+    if (!('IntersectionObserver' in window)) {
+      document
+        .querySelectorAll('.pitch-item, .feature-card, .scroll-animate')
+        .forEach(function (node) {
+          node.classList.add('visible');
+        });
+      return;
+    }
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -165,6 +173,12 @@
       threshold: 0.1,
     };
 
+    if (!('IntersectionObserver' in window)) {
+      document.querySelectorAll('.pitch-item').forEach(function (node) {
+        node.classList.add('visible');
+      });
+      return;
+    }
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry, index) => {
         if (entry.isIntersecting) {
@@ -389,6 +403,13 @@
     } else {
       // Fallback for older browsers
       const lazyImages = document.querySelectorAll('img[data-src]');
+      if (!('IntersectionObserver' in window)) {
+        lazyImages.forEach(function (img) {
+          img.src = img.dataset.src;
+          img.removeAttribute('data-src');
+        });
+        return;
+      }
       const imageObserver = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {

@@ -98,6 +98,12 @@
     const targets = $$('.reveal-section');
     if (!targets.length) return;
 
+    if (!('IntersectionObserver' in window)) {
+      document.querySelectorAll('.reveal-section').forEach(function (node) {
+        node.classList.add('is-visible');
+      });
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -119,14 +125,16 @@
 
   function initReducedMotion() {
     const mm = window.matchMedia('(prefers-reduced-motion: reduce)');
-    mm.addEventListener('change', () => {
-      if (mm.matches) {
-        document.body.classList.add('intensity-calm');
-      } else if (!state.calmMode) {
-        document.body.classList.remove('intensity-calm');
-      }
-      initScrollReveal(); // re-init without animation
-    });
+    if (mm.addEventListener) {
+      mm.addEventListener('change', () => {
+        if (mm.matches) {
+          document.body.classList.add('intensity-calm');
+        } else if (!state.calmMode) {
+          document.body.classList.remove('intensity-calm');
+        }
+        initScrollReveal(); // re-init without animation
+      });
+    }
   }
 
   /* ========================================================================

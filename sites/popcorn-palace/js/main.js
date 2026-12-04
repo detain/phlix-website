@@ -96,7 +96,9 @@
       function handler(e) {
         document.body.classList.toggle('reduce-motion', e.matches);
       }
-      mq.addEventListener('change', handler);
+      if (mq.addEventListener) {
+        mq.addEventListener('change', handler);
+      }
       handlers.push({ mq, handler });
     }
 
@@ -115,6 +117,12 @@
     const reveals = document.querySelectorAll('.reveal');
     if (!reveals.length) return;
 
+    if (!('IntersectionObserver' in window)) {
+      reveals.forEach(function (node) {
+        node.classList.add('is-visible');
+      });
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {

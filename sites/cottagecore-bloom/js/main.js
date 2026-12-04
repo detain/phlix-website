@@ -37,7 +37,7 @@ const isQuietMode = () => document.body.classList.contains('quiet-mode') || pref
 
 /* ---- Scroll reveal ---- */
 (function initScrollReveal() {
-  if (isQuietMode()) {
+  if (isQuietMode() || !('IntersectionObserver' in window)) {
     // Show everything immediately when motion is reduced
     document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible'));
     return;

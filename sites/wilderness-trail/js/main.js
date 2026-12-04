@@ -13,7 +13,9 @@
     document.documentElement.dataset.reducedMotion = prefersReduced.matches ? 'yes' : 'no';
   }
   handleReducedMotion();
-  prefersReduced.addEventListener('change', handleReducedMotion);
+  if (prefersReduced.addEventListener) {
+    prefersReduced.addEventListener('change', handleReducedMotion);
+  }
 
   /* ── Nav toggle ────────────────────────────────────────────────────────── */
   const navToggle = document.querySelector('.nav-toggle');
@@ -42,7 +44,12 @@
   }
 
   /* ── Scroll reveal for sections ────────────────────────────────────────── */
-  if (!prefersReduced.matches) {
+  if (!('IntersectionObserver' in window)) {
+    document.querySelectorAll('.section-reveal').forEach(function (node) {
+      node.classList.add('fade-in-up');
+    });
+  }
+  if (!prefersReduced.matches && 'IntersectionObserver' in window) {
     const sections = document.querySelectorAll('.section-reveal');
     if (sections.length > 0) {
       const observer = new IntersectionObserver(

@@ -305,6 +305,13 @@
     );
     if (!reveals.length) return;
 
+    if (!('IntersectionObserver' in window)) {
+      reveals.forEach(function (node) {
+        node.style.opacity = '1';
+        node.style.transform = 'translateY(0)';
+      });
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -347,6 +354,7 @@
     }
 
     // Start animation when in view
+    if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
