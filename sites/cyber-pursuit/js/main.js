@@ -198,7 +198,7 @@
 
         // Visual feedback
         const originalHTML = this.innerHTML;
-        this.innerHTML = '<span style="color: var(--color-primary)">Copied!</span>';
+        this.innerHTML = '<span style="color: var(--color-primary)">Copied to clipboard.</span>';
         setTimeout(() => {
           this.innerHTML = originalHTML;
         }, 1500);

@@ -158,6 +158,7 @@ const MUTATING_COUNTERS = [
   'britRosterCures',
   'mobileCtaInserted',
   'secretKeyCured',
+  'clipboardCured',
   'httpsClaimsCured',
   'httpsPortsCured',
   'idpRosterSwaps',
@@ -181,7 +182,10 @@ function scratchTree() {
   mkdirSync(join(dir, 'sites', 'synth'), { recursive: true });
   mkdirSync(join(dir, 'brand-kits'), { recursive: true });
   mkdirSync(join(dir, 'shared'), { recursive: true });
-  writeFileSync(join(dir, 'index.html'), '<!doctype html><html><body><p>synthetic</p></body></html>\n');
+  writeFileSync(
+    join(dir, 'index.html'),
+    '<!doctype html><html><body><p>synthetic</p></body></html>\n',
+  );
   writeFileSync(join(dir, 'brand_kit_schema.js'), '// synthetic\n');
   writeFileSync(join(dir, 'brand-kits', 'synth.js'), '// synthetic\n');
   writeFileSync(join(dir, 'shared', 'content.json'), '{}\n');
@@ -191,7 +195,12 @@ function scratchTree() {
 function hashTree(dir, rels) {
   const map = new Map();
   for (const rel of rels) {
-    map.set(rel, createHash('md5').update(readFileSync(join(dir, rel))).digest('hex'));
+    map.set(
+      rel,
+      createHash('md5')
+        .update(readFileSync(join(dir, rel)))
+        .digest('hex'),
+    );
   }
   return map;
 }
@@ -205,7 +214,10 @@ test('law 1: the committed tree is the sweep tool`s fixed point (dry-run prints 
     `filesScanned ${report.filesScanned} below the 1400 floor (measured 1507 at the w20 L9 tip) — the sweep perimeter collapsed`,
   );
   const offenders = MUTATING_COUNTERS.filter((k) => {
-    assert.ok(k in report, `counter ${k} vanished from the tool report — the JSON shape moved; re-derive this law`);
+    assert.ok(
+      k in report,
+      `counter ${k} vanished from the tool report — the JSON shape moved; re-derive this law`,
+    );
     return report[k] !== 0;
   });
   assert.deepEqual(
@@ -359,7 +371,11 @@ test('law 4: every verb form of the shared body is counted, cured, and stays cur
       'the canonical opt-in replacement did not land once per planted claim',
     );
     const again = runTool(dir, ['--dry-run']);
-    assert.equal(again.httpsClaimsCured, 0, 'the cured text re-matched its own cure (idempotence broken)');
+    assert.equal(
+      again.httpsClaimsCured,
+      0,
+      'the cured text re-matched its own cure (idempotence broken)',
+    );
     assert.equal(again.httpsPortsCured, 0, 'cured text trips a port sweep');
     assert.deepEqual(again.httpsResiduals, [], 'the cured tree still reports residuals');
   } finally {
@@ -478,7 +494,7 @@ const SHAPE_FALSE_CLAIMS = [
     '<p>Runs with optional HTTPS via --domain and --admin-email out of the box.</p>',
   ],
   [
-    "<meta name=\"description\" content=\"Phlix on your box: database, systemd service, and auto-provisioned HTTPS via Let's Encrypt.\">",
+    '<meta name="description" content="Phlix on your box: database, systemd service, and auto-provisioned HTTPS via Let\'s Encrypt.">',
     '<meta name="description" content="Phlix on your box: database, systemd service, and optional HTTPS via --domain and --admin-email.">',
   ],
   // "fully" list family (autumn-harvest index, leaderboard-elite index)
@@ -528,8 +544,8 @@ const SHAPE_HONEST_ACQUITTALS = [
   // the wilderness-trail infinitive, and both flag-position conditional shapes
   // (flags BEFORE the claim exercise the lookbehind, flags AFTER the lookahead).
   "<p>Adds <code>--domain</code> and <code>--admin-email</code> to provision a Let's Encrypt certificate in the same run.</p>",
-  '<p>When you pass --domain and --admin-email, the installer provisions a Let\'s Encrypt certificate via HAProxy.</p>',
-  '<p>The installer provisions a Let\'s Encrypt certificate in the same run when you add --domain and --admin-email.</p>',
+  "<p>When you pass --domain and --admin-email, the installer provisions a Let's Encrypt certificate via HAProxy.</p>",
+  "<p>The installer provisions a Let's Encrypt certificate in the same run when you add --domain and --admin-email.</p>",
 ];
 
 const SHAPE_WIRE_CONVICTIONS = [
@@ -538,7 +554,7 @@ const SHAPE_WIRE_CONVICTIONS = [
   '<p>One line gets you a fully running server with HTTPS, plugins, themes, docs, and remote access.</p>',
   // "handled automatically" on a NON-systemd enumeration: the narrow head-arm
   // is database-specific on purpose; the handled-wire catches the claim class.
-  "<p>Run the setup. HTTPS, transcoding, and remote access are handled automatically.</p>",
+  '<p>Run the setup. HTTPS, transcoding, and remote access are handled automatically.</p>',
   // round 3 survivor 1 (thunder-strike docs.html, byte-faithful incl. the
   // Prettier wrap): enumeration-TAIL scheme claim — HTTPS joins the list with
   // bare "and", no comma-item shape, no verb, no LE tail. No sweep may safely
@@ -567,15 +583,30 @@ test('law 7: the w17 L7 enum/adjective families cure to pinned grammar, honest g
       SHAPE_FALSE_CLAIMS.length,
       `expected exactly ${SHAPE_FALSE_CLAIMS.length} curable shape claims, got ${dry.httpsClaimsCured} — a survivor family went shape-blind again`,
     );
-    assert.deepEqual(dry.httpsResiduals, [], 'a curable shape reached the residual wire (arms must run on swept text)');
+    assert.deepEqual(
+      dry.httpsResiduals,
+      [],
+      'a curable shape reached the residual wire (arms must run on swept text)',
+    );
     const live = runTool(dir);
-    assert.equal(live.httpsClaimsCured, SHAPE_FALSE_CLAIMS.length, 'live shape count drifted from dry count');
+    assert.equal(
+      live.httpsClaimsCured,
+      SHAPE_FALSE_CLAIMS.length,
+      'live shape count drifted from dry count',
+    );
     const cured = readFileSync(falseFile, 'utf8');
     for (const [, expected] of SHAPE_FALSE_CLAIMS) {
-      assert.ok(cured.includes(expected), `the live sweep did not land pinned grammar: ${expected}`);
+      assert.ok(
+        cured.includes(expected),
+        `the live sweep did not land pinned grammar: ${expected}`,
+      );
     }
     const again = runTool(dir, ['--dry-run']);
-    assert.equal(again.httpsClaimsCured, 0, 'a cured shape re-matched its own cure (idempotence broken)');
+    assert.equal(
+      again.httpsClaimsCured,
+      0,
+      'a cured shape re-matched its own cure (idempotence broken)',
+    );
     assert.deepEqual(again.httpsResiduals, [], 'post-cure text still reports residuals');
 
     const honestFile = join(dir, 'sites', 'synth', 'honest-guide.html');
@@ -584,7 +615,11 @@ test('law 7: the w17 L7 enum/adjective families cure to pinned grammar, honest g
       '<!doctype html><html><body>\n' + SHAPE_HONEST_ACQUITTALS.join('\n') + '\n</body></html>\n',
     );
     const honest = runTool(dir, ['--dry-run']);
-    assert.equal(honest.httpsClaimsCured, 0, 'the sweeps over-reached into adjudicated-honest guide copy');
+    assert.equal(
+      honest.httpsClaimsCured,
+      0,
+      'the sweeps over-reached into adjudicated-honest guide copy',
+    );
     assert.deepEqual(honest.httpsResiduals, [], 'the wire convicted adjudicated-honest guide copy');
 
     const wireFile = join(dir, 'sites', 'synth', 'wire-convictions.html');
@@ -625,7 +660,9 @@ test('law 8: the auth identity-provider list names GitHub in the SSOT and the P1
   const auth = content.features.find((x) => x.id === 'auth');
   assert.ok(auth, 'the auth feature vanished from shared/content.json — re-derive this law');
   assert.ok(
-    auth.body.includes('Bring your existing identity too: OIDC, LDAP, GitHub, and passkeys all work'),
+    auth.body.includes(
+      'Bring your existing identity too: OIDC, LDAP, GitHub, and passkeys all work',
+    ),
     `the SSOT auth body must name GitHub sign-in beside OIDC/LDAP/passkeys, got: ${auth.body}`,
   );
   const dir = scratchTree();
@@ -637,10 +674,16 @@ test('law 8: the auth identity-provider list names GitHub in the SSOT and the P1
     );
     writeFileSync(
       join(dir, 'shared', 'content.json'),
-      JSON.stringify({ body: 'Bring your existing identity too: OIDC, LDAP, and passkeys all work.' }) + '\n',
+      JSON.stringify({
+        body: 'Bring your existing identity too: OIDC, LDAP, and passkeys all work.',
+      }) + '\n',
     );
     const dry = runTool(dir, ['--dry-run']);
-    assert.equal(dry.idpRosterSwaps, 2, 'the wrapped plant and the SSOT carrier must each be counted once');
+    assert.equal(
+      dry.idpRosterSwaps,
+      2,
+      'the wrapped plant and the SSOT carrier must each be counted once',
+    );
     const live = runTool(dir);
     assert.equal(live.idpRosterSwaps, 2, 'live identity-roster count drifted from dry count');
     for (const f of [rel, 'shared/content.json']) {
@@ -698,21 +741,39 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
     writeFileSync(
       join(dir, 'shared', 'content.json'),
       JSON.stringify({
-        command: 'curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo bash',
+        command:
+          'curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo bash',
         notes: 'Prompts in a terminal; runs fully unattended when piped or given -y.',
       }) + '\n',
     );
     const dry = runTool(dir, ['--dry-run']);
-    assert.equal(dry.installRefPinned, 2, 'the planted page and the SSOT carrier must each be counted once');
-    assert.equal(dry.unattendedRevoiced, 4, 'the wrapped old clause, the wrapped r1 clause, the meta family and the SSOT clause must each be counted once');
-    assert.equal(dry.installChecksumInserted, 1, 'the checksum paragraph must land on the planted page');
+    assert.equal(
+      dry.installRefPinned,
+      2,
+      'the planted page and the SSOT carrier must each be counted once',
+    );
+    assert.equal(
+      dry.unattendedRevoiced,
+      4,
+      'the wrapped old clause, the wrapped r1 clause, the meta family and the SSOT clause must each be counted once',
+    );
+    assert.equal(
+      dry.installChecksumInserted,
+      1,
+      'the checksum paragraph must land on the planted page',
+    );
     const live = runTool(dir);
     assert.equal(live.installRefPinned, 2, 'live install-ref count drifted from dry count');
     assert.equal(live.unattendedRevoiced, 4, 'live install-voice count drifted from dry count');
-    assert.equal(live.installChecksumInserted, 1, 'live checksum-insert count drifted from dry count');
+    assert.equal(
+      live.installChecksumInserted,
+      1,
+      'live checksum-insert count drifted from dry count',
+    );
     const html = readFileSync(join(dir, rel), 'utf8');
     assert.ok(
-      html.includes('phlix-server/v1.2.3/scripts/install.sh') && !html.includes('phlix-server/master/'),
+      html.includes('phlix-server/v1.2.3/scripts/install.sh') &&
+        !html.includes('phlix-server/master/'),
       'the planted page was not cured to the pinned ref',
     );
     assert.ok(
@@ -720,7 +781,9 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
       'the planted page did not receive the checksum paragraph',
     );
     assert.ok(
-      html.includes('runs unattended when piped or given <code>-y</code> — check the download against the SHA-256 above first') &&
+      html.includes(
+        'runs unattended when piped or given <code>-y</code> — check the download against the SHA-256 above first',
+      ) &&
         !html.includes('fully unattended') &&
         !html.includes('only when you pass'),
       'the planted page was not re-voiced to the behavior-true clause (both trigger arms must drop)',
@@ -729,6 +792,162 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
     assert.equal(again.installRefPinned, 0, 'the install-ref pin is not idempotent');
     assert.equal(again.unattendedRevoiced, 0, 'the install-voice cure is not idempotent');
     assert.equal(again.installChecksumInserted, 0, 'the checksum paragraph is not idempotent');
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+});
+
+// ── LAW 10 ────────────────────────────────────────────────────────────────────
+test('law 10: the P19 clipboard sweep has teeth, the corpus speaks one voice, and the bless valve is empty', () => {
+  // Structural: the finding's alternative ("bless the divergence in the
+  // allowlist") is shipped as CLIPBOARD_ALLOW — at tip it must be EMPTY, so
+  // every kit was cured to the canonical pair, not excused.
+  const tool = readFileSync(TOOL, 'utf8');
+  assert.ok(
+    tool.includes('const CLIPBOARD_ALLOW = new Set();'),
+    'CLIPBOARD_ALLOW must exist as the bless valve — and be empty at tip',
+  );
+
+  // Corpus pins: the four census voices are gone; the canonical pair is the
+  // only feedback wording, kit colour/markup intact; non-display carriers
+  // (affordances, CSS classes, console diagnostics) were exculpated.
+  const mains = globSync('sites/*/js/main.js', { cwd: ROOT });
+  assert.ok(mains.length >= 100, 'the corpus census must see every site kit');
+  let successSites = 0;
+  let failureSites = 0;
+  for (const rel of mains) {
+    const t = readFileSync(join(ROOT, rel), 'utf8');
+    assert.doesNotMatch(t, /(['"])Copied(!)?\1/, `${rel} still carries a bare Copied voice`);
+    assert.doesNotMatch(t, /(['"])COPIED(!)?\1/, `${rel} still carries a shouting COPIED voice`);
+    assert.doesNotMatch(
+      t,
+      /\.textContent\s*=\s*(['"])copied\1/,
+      `${rel} still assigns a lowercase copied feedback string`,
+    );
+    assert.doesNotMatch(
+      t,
+      /\.textContent\s*=\s*(['"])Failed\1/,
+      `${rel} still assigns bare Failed`,
+    );
+    assert.doesNotMatch(
+      t,
+      /(['"])Copied to clipboard\1/,
+      `${rel} carries the period-less aria voice`,
+    );
+    if (t.includes('Copied to clipboard.')) successSites += 1;
+    if (t.includes('Copy failed.')) failureSites += 1;
+  }
+  assert.equal(
+    successSites,
+    35,
+    'exactly the 35 cured sites must carry the canonical success voice',
+  );
+  assert.equal(
+    failureSites,
+    13,
+    'exactly the 12 Failed sites plus ricochet must carry the canonical failure voice',
+  );
+  const read = (slug) => readFileSync(join(ROOT, 'sites', slug, 'js', 'main.js'), 'utf8');
+  assert.ok(
+    read('cyber-pursuit').includes(
+      '<span style="color: var(--color-primary)">Copied to clipboard.</span>',
+    ),
+    'the embed cure must keep the kit colour and canonicalise only the word',
+  );
+  assert.ok(
+    /^ +Copied to clipboard\.$/m.test(read('velocity-x')),
+    'the template-literal line cure must sit on its own line',
+  );
+  assert.ok(
+    read('ricochet').includes("showToast('Copied to clipboard.', 'success')") &&
+      read('ricochet').includes("showToast('Copy failed.', 'error')"),
+    'the toast cure must keep the toast plumbing and fix only the words',
+  );
+  assert.ok(
+    read('ricochet').includes("classList.add('copied')"),
+    'the CSS class slot is not a displayed string — it must survive',
+  );
+  assert.ok(
+    read('festive-lantern').includes("setAttribute('aria-label', 'Copied to clipboard.')") &&
+      read('festive-lantern').includes("setAttribute('aria-label', 'Copy install command')"),
+    'the aria feedback is cured but the restore affordance is not touched',
+  );
+  assert.ok(
+    read('premiere-lens').includes("setAttribute('aria-label', 'Copied to clipboard.')"),
+    "premiere-lens's period-less aria voice must be cured to the canonical pair",
+  );
+  assert.ok(
+    read('cyber-pursuit').includes("console.warn('Copy failed:', err)"),
+    'console diagnostics are not user-facing copy — the warn must survive',
+  );
+
+  // Teeth: one offender per arm (12 arms), planted beside acquittals that must
+  // stay byte-intact; dry count == live count; cure reaches the pinned
+  // canonical grammar; re-run reports zero (fixed point).
+  const dir = scratchTree();
+  try {
+    const rel = 'sites/synth/js/main.js';
+    mkdirSync(join(dir, 'sites', 'synth', 'js'), { recursive: true });
+    writeFileSync(
+      join(dir, rel),
+      [
+        "btn.textContent = 'Copied!';",
+        'btn.textContent = "Copied";',
+        "el.textContent = 'COPIED!';",
+        "el.textContent = 'COPIED';",
+        "x.textContent = 'copied';",
+        "x.textContent = 'Failed';",
+        "btn.setAttribute('aria-label', 'Copied!');",
+        "btn.setAttribute('aria-label', 'Copied to clipboard');",
+        "showToast('Copied to clipboard!', 'success');",
+        "showToast('Failed to copy', 'error');",
+        `this.innerHTML = '<span style="color: var(--color-primary)">Copied!</span>';`,
+        'btn.innerHTML = `<svg aria-hidden="true">',
+        '  Copied',
+        '</svg>`;',
+        // Acquittals: affordance words, class slots, diagnostics, canonical pair.
+        "btn.textContent = 'copy';",
+        "btn.classList.add('copied');",
+        "btn.setAttribute('aria-label', 'Copy install command');",
+        "console.warn('Copy failed:', err);",
+        "btn.textContent = 'Copied to clipboard.';",
+        "showToast('Copy failed.', 'error');",
+      ].join('\n') + '\n',
+    );
+    const dry = runTool(dir, ['--dry-run']);
+    assert.equal(dry.clipboardCured, 12, 'each of the 12 planted feedback arms must count once');
+    const live = runTool(dir);
+    assert.equal(live.clipboardCured, 12, 'live clipboard count drifted from dry count');
+    const cured = readFileSync(join(dir, rel), 'utf8');
+    assert.ok(
+      cured.includes("btn.textContent = 'Copied to clipboard.';"),
+      'the shout cure lost its quotes',
+    );
+    assert.ok(
+      cured.includes('btn.textContent = "Copied to clipboard.";'),
+      'the double-quote arm lost its quote shape',
+    );
+    assert.ok(
+      cured.includes("x.textContent = 'Copy failed.';"),
+      'the failure arm did not reach the canonical pair',
+    );
+    assert.ok(
+      cured.includes('<span style="color: var(--color-primary)">Copied to clipboard.</span>'),
+      'the embed arm must canonicalise the word and keep the colour',
+    );
+    assert.ok(/^ +Copied to clipboard\.$/m.test(cured), 'the template-line arm must cure its line');
+    assert.ok(cured.includes("classList.add('copied')"), 'the class slot must survive untouched');
+    assert.ok(
+      cured.includes("btn.textContent = 'copy';"),
+      'the restore affordance must survive untouched',
+    );
+    assert.ok(
+      cured.includes("setAttribute('aria-label', 'Copy install command')"),
+      'the restore aria must survive',
+    );
+    assert.ok(cured.includes("console.warn('Copy failed:', err)"), 'the diagnostic must survive');
+    const again = runTool(dir, ['--dry-run']);
+    assert.equal(again.clipboardCured, 0, 'the clipboard cure is not idempotent');
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
   }

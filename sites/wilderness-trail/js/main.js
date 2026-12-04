@@ -267,7 +267,7 @@
           .writeText(text)
           .then(function () {
             var orig = btn.textContent;
-            btn.textContent = 'Copied!';
+            btn.textContent = 'Copied to clipboard.';
             setTimeout(function () {
               btn.textContent = orig;
             }, 2000);
@@ -294,7 +294,7 @@
     }
     document.body.removeChild(ta);
     var orig = btn.textContent;
-    btn.textContent = 'Copied!';
+    btn.textContent = 'Copied to clipboard.';
     setTimeout(function () {
       btn.textContent = orig;
     }, 2000);

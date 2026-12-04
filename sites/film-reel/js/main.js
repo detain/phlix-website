@@ -152,13 +152,13 @@
           navigator.clipboard
             .writeText(code.textContent || '')
             .then(function () {
-              button.textContent = 'Copied!';
+              button.textContent = 'Copied to clipboard.';
               setTimeout(function () {
                 button.textContent = 'Copy';
               }, 2000);
             })
             .catch(function () {
-              button.textContent = 'Failed';
+              button.textContent = 'Copy failed.';
               setTimeout(function () {
                 button.textContent = 'Copy';
               }, 2000);

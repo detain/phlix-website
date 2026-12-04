@@ -83,13 +83,13 @@
       var text = pre.textContent || '';
       navigator.clipboard.writeText(text).then(
         function () {
-          copyBtn.textContent = 'Copied!';
+          copyBtn.textContent = 'Copied to clipboard.';
           setTimeout(function () {
             copyBtn.textContent = 'Copy';
           }, 2000);
         },
         function () {
-          copyBtn.textContent = 'Failed';
+          copyBtn.textContent = 'Copy failed.';
           setTimeout(function () {
             copyBtn.textContent = 'Copy';
           }, 2000);

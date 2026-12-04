@@ -119,8 +119,8 @@
         navigator.clipboard.writeText(code.textContent).then(
           function () {
             const originalText = button.textContent;
-            button.textContent = 'Copied!';
-            button.setAttribute('aria-label', 'Copied to clipboard');
+            button.textContent = 'Copied to clipboard.';
+            button.setAttribute('aria-label', 'Copied to clipboard.');
 
             setTimeout(function () {
               button.textContent = originalText;
@@ -128,7 +128,7 @@
             }, 2000);
           },
           function () {
-            button.textContent = 'Failed';
+            button.textContent = 'Copy failed.';
             setTimeout(function () {
               button.textContent = 'Copy';
             }, 2000);

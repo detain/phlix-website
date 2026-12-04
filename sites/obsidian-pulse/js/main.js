@@ -28,7 +28,7 @@
       navigator.clipboard.writeText(code.textContent.trim()).then(function () {
         copyBtn.classList.add('install-box__copy--copied');
         var label = copyBtn.querySelector('.sr-only');
-        if (label) label.textContent = 'Copied!';
+        if (label) label.textContent = 'Copied to clipboard.';
         setTimeout(function () {
           copyBtn.classList.remove('install-box__copy--copied');
           if (label) label.textContent = 'Copy';

@@ -106,12 +106,12 @@
 
         try {
           await navigator.clipboard.writeText(code);
-          button.textContent = 'Copied!';
+          button.textContent = 'Copied to clipboard.';
           setTimeout(() => {
             button.textContent = 'Copy';
           }, 2000);
         } catch (err) {
-          button.textContent = 'Failed';
+          button.textContent = 'Copy failed.';
           setTimeout(() => {
             button.textContent = 'Copy';
           }, 2000);

@@ -95,7 +95,7 @@
         .writeText(cmd)
         .then(function () {
           var original = btn.textContent;
-          btn.textContent = 'COPIED!';
+          btn.textContent = 'Copied to clipboard.';
           btn.style.background = 'var(--color-secondary)';
           setTimeout(function () {
             btn.textContent = original;

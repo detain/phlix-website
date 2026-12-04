@@ -78,13 +78,13 @@
       if (code) {
         navigator.clipboard.writeText(code.textContent).then(
           function () {
-            btn.textContent = 'Copied!';
+            btn.textContent = 'Copied to clipboard.';
             setTimeout(function () {
               btn.textContent = 'Copy';
             }, 2000);
           },
           function () {
-            btn.textContent = 'Failed';
+            btn.textContent = 'Copy failed.';
             setTimeout(function () {
               btn.textContent = 'Copy';
             }, 2000);

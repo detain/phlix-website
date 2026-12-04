@@ -585,7 +585,7 @@
       navigator.clipboard.writeText(text).then(
         function () {
           var original = btn.textContent;
-          btn.textContent = 'Copied';
+          btn.textContent = 'Copied to clipboard.';
           btn.style.color = 'var(--color-success)';
           setTimeout(function () {
             btn.textContent = original;

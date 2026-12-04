@@ -106,7 +106,7 @@
       var code = codeBlock.querySelector('code');
       if (code) {
         navigator.clipboard.writeText(code.textContent).then(function () {
-          btn.textContent = 'Copied!';
+          btn.textContent = 'Copied to clipboard.';
           setTimeout(function () {
             btn.textContent = 'Copy';
           }, 2000);

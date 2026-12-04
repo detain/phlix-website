@@ -116,7 +116,7 @@
         .writeText(text)
         .then(function () {
           var original = btn.textContent;
-          btn.textContent = 'Copied!';
+          btn.textContent = 'Copied to clipboard.';
           btn.style.color = 'var(--color-secondary)';
           setTimeout(function () {
             btn.textContent = original;
@@ -124,7 +124,7 @@
           }, 2000);
         })
         .catch(function () {
-          btn.textContent = 'Failed';
+          btn.textContent = 'Copy failed.';
           setTimeout(function () {
             btn.textContent = 'Copy';
           }, 2000);

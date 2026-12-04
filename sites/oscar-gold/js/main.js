@@ -82,7 +82,7 @@
       navigator.clipboard.writeText(code).then(
         function () {
           const originalText = btn.textContent;
-          btn.textContent = 'Copied!';
+          btn.textContent = 'Copied to clipboard.';
           btn.style.background = 'var(--color-primary)';
           btn.style.color = 'var(--color-text-inverse)';
 
@@ -93,7 +93,7 @@
           }, 2000);
         },
         function () {
-          btn.textContent = 'Failed';
+          btn.textContent = 'Copy failed.';
           setTimeout(function () {
             btn.textContent = 'Copy';
           }, 2000);

@@ -393,7 +393,7 @@ function triggerPetalShower() {
   if (!cmd || !btn) return;
   btn.addEventListener('click', () => {
     navigator.clipboard.writeText(cmd.textContent.trim()).then(() => {
-      btn.textContent = 'Copied!';
+      btn.textContent = 'Copied to clipboard.';
       setTimeout(() => (btn.textContent = 'Copy'), 2000);
     });
   });

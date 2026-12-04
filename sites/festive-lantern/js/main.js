@@ -399,7 +399,7 @@
       var text = btn.getAttribute('data-copy');
       if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(function () {
-          btn.setAttribute('aria-label', 'Copied!');
+          btn.setAttribute('aria-label', 'Copied to clipboard.');
           setTimeout(function () {
             btn.setAttribute('aria-label', 'Copy install command');
           }, 2000);

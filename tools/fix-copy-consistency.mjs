@@ -153,6 +153,16 @@
  *     SSOT tail block, so mirrors and source move together. Idempotent: the
  *     cured list ("OIDC, LDAP, GitHub, and passkeys") cannot re-match.
  *
+ *  P19 clipboard feedback voice (phlix-website-043, S-website-33): the install
+ *     copy button answered the same action in four voices — "Copied!",
+ *     "Copied", a shouting "COPIED!" and a bare "Failed". Every displayed
+ *     clipboard feedback slot (textContent, aria-label, toast, colour-span
+ *     embed, template word line) now says 'Copied to clipboard.' /
+ *     'Copy failed.'; kit identity stays in the surrounding colour, never in
+ *     the words. Arms anchor on the assignment shape, so affordance labels,
+ *     CSS class names and console diagnostics cannot match. CLIPBOARD_ALLOW
+ *     is the bless-the-divergence valve (empty at this tip).
+ *
  * House doctrine (carved by tools/fix-license-facts.mjs PASS 2): matching is
  * whitespace-tolerant because Prettier owns wrapping and mid-sentence breaks
  * silently defeat single-line literals; every pass is idempotent; --dry-run
@@ -647,7 +657,10 @@ function sweepInstallChecksum(t) {
       /^(\s*<\/code\s*>)?(\s*<\/pre\s*>)?(\s*<\/p\s*>)?(\s*<\/li\s*>)?(\s*<\/a\s*>)?(\s*<\/div\s*>)?(\s*<\/div\s*>)?(\s*<button[\s\S]{0,120}?<\/button>)?/,
     )[0];
   return [
-    t.slice(0, after + closers.length) + '\n' + INSTALL_CHECKSUM_P + t.slice(after + closers.length),
+    t.slice(0, after + closers.length) +
+      '\n' +
+      INSTALL_CHECKSUM_P +
+      t.slice(after + closers.length),
     1,
   ];
 }
@@ -838,6 +851,62 @@ function sweepMobileAcquisition(t) {
 function sweepSecretKey(t) {
   const n = (t.match(/PHLIX_SECRET_KEY/g) ?? []).length;
   return n ? [t.replaceAll('PHLIX_SECRET_KEY', 'JWT_SECRET'), n] : [t, 0];
+}
+
+// P19 (S-website-33) — one clipboard feedback string across the corpus
+// (phlix-website-043). The install-code copy button answered the same action
+// in four voices: "Copied!" (21 kits), a clipped "Copied" (8), a shouting
+// "COPIED!" (3) and a bare "Failed" for the failure leg (1 at census; the
+// family had grown to 12 by tip, plus ricochet's "Failed to copy" toast).
+// The corpus now answers with one canonical pair — 'Copied to clipboard.' /
+// 'Copy failed.' — everywhere the feedback WORD is displayed: textContent
+// assignments, aria-label feedback, the toast call, cyber-pursuit's
+// colour-span embed and velocity-x's template-literal word line. Kit
+// identity rides the surrounding colour (cyber-pursuit's primary-colour
+// span, apex-predator's success background, each kit's own label restore),
+// never the words — that is the finding's "kit colour, not kit words".
+// Every arm anchors on the assignment/call shape, never a bare quoted
+// token, so the affordance labels ("Copy to clipboard", "Copy install
+// command"), the CSS class names (classList.add('copied'),
+// 'install-box__copy--copied') and console diagnostics ("Copy failed:" in
+// a console.warn) can never match. CLIPBOARD_ALLOW is the finding's
+// bless-the-divergence valve: a site listed there keeps its own voice by
+// adjudication, not by drift, and is skipped wholesale. Currently empty —
+// every kit adopted the canonical pair at this tip.
+const CLIPBOARD_ALLOW = new Set();
+const CLIPBOARD_ARMS = [
+  // Success voices on the displayed assignment.
+  [/(\.textContent\s*=\s*)(['"])Copied!\2/g, '$1$2Copied to clipboard.$2'],
+  [/(\.textContent\s*=\s*)(['"])Copied\2/g, '$1$2Copied to clipboard.$2'],
+  [/(\.textContent\s*=\s*)(['"])COPIED!\2/g, '$1$2Copied to clipboard.$2'],
+  [/(\.textContent\s*=\s*)(['"])COPIED\2/g, '$1$2Copied to clipboard.$2'],
+  [/(\.textContent\s*=\s*)(['"])copied\2/g, '$1$2Copied to clipboard.$2'],
+  // Failure voice on the displayed assignment.
+  [/(\.textContent\s*=\s*)(['"])Failed\2/g, '$1$2Copy failed.$2'],
+  // Aria feedback (festive-lantern's shout, premiere-lens's bare canonical).
+  [/(setAttribute\(\s*['"]aria-label['"]\s*,\s*)(['"])Copied!\2/g, '$1$2Copied to clipboard.$2'],
+  [
+    /(setAttribute\(\s*['"]aria-label['"]\s*,\s*)(['"])Copied to clipboard\2/g,
+    '$1$2Copied to clipboard.$2',
+  ],
+  // Toast feedback (ricochet): canonical words, wrong terminators.
+  [/showToast\(\s*(['"])Copied to clipboard!\1/g, 'showToast($1Copied to clipboard.$1'],
+  [/showToast\(\s*(['"])Failed to copy\1/g, 'showToast($1Copy failed.$1'],
+  // Colour-span embed (cyber-pursuit): the kit colour stays, the word moves.
+  [/(>)\s*Copied!\s*(<\/span>)/g, '$1Copied to clipboard.$2'],
+  // Template-literal word line (velocity-x): the check-svg markup is untouched.
+  [/^([ \t]*)Copied[ \t]*$/gm, '$1Copied to clipboard.'],
+];
+function sweepClipboardVoices(t) {
+  let n = 0;
+  for (const [re, newText] of CLIPBOARD_ARMS) {
+    const hit = t.match(re);
+    if (hit) {
+      n += hit.length;
+      t = t.replace(re, newText);
+    }
+  }
+  return [t, n];
 }
 
 // P16 — install copy overpromises HTTPS on the default one-liner (TW-092, w20).
@@ -1167,6 +1236,7 @@ const counts = {
   mobileCtaInserted: 0,
   mobileCtaMiss: [],
   secretKeyCured: 0,
+  clipboardCured: 0,
   httpsClaims: 0,
   httpsPorts: 0,
   idpRoster: 0,
@@ -1286,6 +1356,13 @@ for (const f of files) {
     if (o === 1) counts.installChecksumInserted++;
     else if (o === -1) counts.installChecksumMiss.push(f);
   }
+  // P19 — clipboard feedback voice on the kit copy sources only (the
+  // displayed word lives in sites/*/js/main.js); allowlisted slugs keep
+  // their adjudicated voice wholesale.
+  if (/^sites\/[^/]+\/js\/main\.js$/.test(f) && !CLIPBOARD_ALLOW.has(f)) {
+    [t, o] = sweepClipboardVoices(t);
+    counts.clipboardCured += o;
+  }
   if (t !== orig && !DRY) writeFileSync(f, t);
 }
 
@@ -1343,6 +1420,7 @@ console.log(
       mobileCtaInserted: counts.mobileCtaInserted,
       mobileCtaMisses: counts.mobileCtaMiss,
       secretKeyCured: counts.secretKeyCured,
+      clipboardCured: counts.clipboardCured,
       httpsClaimsCured: counts.httpsClaims,
       httpsPortsCured: counts.httpsPorts,
       idpRosterSwaps: counts.idpRoster,

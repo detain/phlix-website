@@ -358,7 +358,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M20 6L9 17l-5-5"/>
             </svg>
-            Copied
+            Copied to clipboard.
           `;
           setTimeout(() => {
             btn.innerHTML = original;

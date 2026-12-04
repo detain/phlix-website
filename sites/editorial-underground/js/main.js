@@ -367,7 +367,7 @@
         if (code) {
           navigator.clipboard.writeText(code.textContent).then(() => {
             const orig = btn.textContent;
-            btn.textContent = 'COPIED';
+            btn.textContent = 'Copied to clipboard.';
             setTimeout(() => {
               btn.textContent = orig;
             }, 1500);

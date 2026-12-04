@@ -470,7 +470,7 @@
       navigator.clipboard
         .writeText(cmd)
         .then(function () {
-          btn.textContent = 'Copied!';
+          btn.textContent = 'Copied to clipboard.';
           setTimeout(function () {
             btn.textContent = 'Copy';
           }, 2000);
@@ -483,7 +483,7 @@
           ta.select();
           document.execCommand('copy');
           document.body.removeChild(ta);
-          btn.textContent = 'Copied!';
+          btn.textContent = 'Copied to clipboard.';
           setTimeout(function () {
             btn.textContent = 'Copy';
           }, 2000);

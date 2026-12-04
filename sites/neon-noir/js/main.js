@@ -117,7 +117,7 @@
 
       navigator.clipboard.writeText(code.textContent.trim()).then(
         function () {
-          btn.textContent = 'Copied';
+          btn.textContent = 'Copied to clipboard.';
           btn.style.color = 'var(--color-success)';
           btn.style.borderColor = 'var(--color-success)';
           setTimeout(function () {

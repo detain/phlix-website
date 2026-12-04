@@ -68,13 +68,13 @@
           btn.classList.add('copied');
 
           // Show toast
-          showToast('Copied to clipboard!', 'success');
+          showToast('Copied to clipboard.', 'success');
 
           setTimeout(() => {
             btn.classList.remove('copied');
           }, 2000);
         } catch (err) {
-          showToast('Failed to copy', 'error');
+          showToast('Copy failed.', 'error');
         }
       });
     });

@@ -297,7 +297,7 @@
         const pre = btn.closest('.code-block')?.querySelector('pre');
         if (!pre) return;
         navigator.clipboard.writeText(pre.textContent || '').then(function () {
-          btn.textContent = 'Copied!';
+          btn.textContent = 'Copied to clipboard.';
           setTimeout(function () {
             btn.textContent = 'Copy';
           }, 1800);

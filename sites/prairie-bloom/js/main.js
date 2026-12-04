@@ -366,7 +366,7 @@
       const code = block.querySelector('code');
       if (!code) return;
       navigator.clipboard.writeText(code.textContent || '').then(() => {
-        copyBtn.textContent = 'Copied!';
+        copyBtn.textContent = 'Copied to clipboard.';
         setTimeout(() => {
           copyBtn.textContent = 'Copy';
         }, 2000);

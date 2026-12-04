@@ -129,7 +129,7 @@
       navigator.clipboard.writeText(text).then(
         function () {
           const original = btn.textContent;
-          btn.textContent = 'COPIED!';
+          btn.textContent = 'Copied to clipboard.';
           btn.style.background = 'var(--color-green)';
           btn.style.color = 'var(--color-black)';
           setTimeout(function () {
