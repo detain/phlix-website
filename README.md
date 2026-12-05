@@ -194,7 +194,7 @@ installs skip puppeteer's unpinned browser download; the gates use the runner
 image's Chrome),
 `npm run format:check`, `npm run lint:html`, `npm run lint:css`,
 `npm run lint:js`, `npm run lint:es-floor`, `node scripts/audit-gate.mjs`,
-`npm run test:unit`, `npm run meta`, `npm run build`, `npm run a11y`,
+`npm run meta`, `npm run build`, `npm run test:unit`, `npm run a11y`,
 `npm run selfcheck`, `npm run render-check:all`, and
 `npm run linkcheck:internal`; `build` runs with `needs: gates` and `deploy`
 with `needs: build`, so a red gate means no Pages artifact is ever produced.

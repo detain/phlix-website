@@ -195,5 +195,13 @@ jobs:
       - run: npm ci
         env:
           PUPPETEER_SKIP_DOWNLOAD: '1'
+      # test/contrast-token-pairs.test.mjs law 3 reads dist/index.html and its
+      # fail-loud message documents the CI order (`npm run build` before
+      # `npm run test:unit`). The job grew that dist-consuming law after the
+      # unit job was wired; building here makes the documented order real in
+      # CI. Same `npm run build` command the lint job already runs, so the
+      # deploy-gate mirror set is unchanged.
+      - name: Build dist (input for dist-reading unit tests)
+        run: npm run build
       - name: Unit tests (node:test)
         run: npm run test:unit

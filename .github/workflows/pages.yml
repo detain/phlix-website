@@ -100,13 +100,6 @@ jobs:
       - name: npm audit (allow-list gate)
         if: ${{ !cancelled() }}
         run: node scripts/audit-gate.mjs
-      # S-website-02: the a11y leg (with the selfcheck + render-check legs)
-      # moved BELOW the build step — all three audit the built dist artifact.
-      # Mirror law (deploy-gate.test.mjs) keeps the chain byte-identical here
-      # and in lint.yml's lint job.
-      - name: Unit tests (node:test)
-        if: ${{ !cancelled() }}
-        run: npm run test:unit
       - name: Meta audit (check-meta)
         if: ${{ !cancelled() }}
         # Mirror of lint.yml's Meta audit step (review website__devops m3) —
@@ -119,6 +112,16 @@ jobs:
       - name: Build dist (input for the internal link gate)
         if: ${{ !cancelled() }}
         run: npm run build
+      # Unit tests run AFTER the build: test/contrast-token-pairs.test.mjs law 3
+      # reads dist/index.html (its fail-loud message documents that CI order),
+      # mirroring lint.yml where the unit job now builds before `npm run
+      # test:unit`. S-website-02 moved the a11y + selfcheck + render-check legs
+      # below the build step too — all four audit the built dist artifact.
+      # Mirror law (deploy-gate.test.mjs) compares command SETS, so the reorder
+      # inside gates is unconstrained; keep the !cancelled() guard either way.
+      - name: Unit tests (node:test)
+        if: ${{ !cancelled() }}
+        run: npm run test:unit
       # S-website-02 chain — a11y (failing-PAGES ratchet over dist/**/*.html),
       # selfcheck (bare dist reference sweep) and render-check --all (shipped
       # artifact layout probe). Step names and commands are the byte-twins of
