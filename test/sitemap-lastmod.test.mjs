@@ -274,9 +274,30 @@ test('a full-history git checkout emits <lastmod> == <loc> count, each equal to 
   // The two fixture dates must BOTH be observable: an all-DATE1 blanket (old
   // cache, uniform stamp) or an all-DATE2 blanket both satisfy count equality
   // while lying about every page they did not touch.
-  assert.equal(root.entries.get(`${SITE_URL}/alpha-kit/about.html`), DATE2, 'the page commit 2 touched lost its newer date');
-  assert.equal(root.entries.get(`${SITE_URL}/`), DATE1, 'untouched root index.html picked up commit 2 — uniform stamp');
-  assert.equal(root.entries.get(`${SITE_URL}/beta-kit/`), DATE1, 'untouched beta page picked up commit 2 — uniform stamp');
+  //
+  // Instant compare, not string compare: `git log --format=%cI` renders the UTC
+  // offset as `Z` from git 2.56 (runner ubuntu-26.04 image 20261129) but as
+  // `+00:00` on older git — the same instant, different spelling. The
+  // per-source loop above is byte-equal by construction because both sides
+  // come from the fixture's own git; comparing against the literal DATE
+  // constants here pins a point in time, and pinning one git version's
+  // formatting would convict correct dates on another. A missing entry parses
+  // to NaN and still convicts.
+  assert.equal(
+    Date.parse(root.entries.get(`${SITE_URL}/alpha-kit/about.html`)),
+    Date.parse(DATE2),
+    'the page commit 2 touched lost its newer date',
+  );
+  assert.equal(
+    Date.parse(root.entries.get(`${SITE_URL}/`)),
+    Date.parse(DATE1),
+    'untouched root index.html picked up commit 2 — uniform stamp',
+  );
+  assert.equal(
+    Date.parse(root.entries.get(`${SITE_URL}/beta-kit/`)),
+    Date.parse(DATE1),
+    'untouched beta page picked up commit 2 — uniform stamp',
+  );
 
   for (const slug of DEPLOYED) {
     const kit = readSitemap(dir, `${slug}/sitemap.xml`);
