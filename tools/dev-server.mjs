@@ -23,8 +23,8 @@
  * served at /<slug>/, exactly as it appears in dist/<slug>/ on Pages.
  *
  * NOTE: this used to serve the `variants/` tree via tools/render.mjs. That
- * directory was removed on 2026-06-30 and render.mjs is legacy (see the header
- * comment in tools/render.mjs) — neither is part of the deploy path any more.
+ * directory was removed on 2026-06-30 and the legacy tools/render.mjs was
+ * retired with it — neither is part of the deploy path any more.
  */
 
 import http from 'node:http';

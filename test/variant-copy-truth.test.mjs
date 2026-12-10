@@ -1764,9 +1764,9 @@ test('law 7: the plugin-catalog law has teeth, an SSOT to pair against, and its 
 
   // Real coordinates (WEB-08 idiom): every cured row that names the catalog
   // links the live catalog repo — prose truth without a reachable source is
-  // half a cure. The legacy render.mjs scaffold template (not the deployed
-  // build path — build.mjs ships the sources above) carries the same href so
-  // the historical generator cannot mint fresh linkless copy.
+  // half a cure. (The legacy render.mjs scaffold template that used to carry
+  // the same href was retired with the tool itself; the deployed sources
+  // below remain the build path and keep their pins.)
   for (const rel of [
     'sites/ambient-pulse/plugins.html',
     'sites/hollywood-sign/plugins.html',
@@ -1781,11 +1781,6 @@ test('law 7: the plugin-catalog law has teeth, an SSOT to pair against, and its 
       `${rel}: the M-WEBSITE-10 cure lost its link to the live catalog repo`,
     );
   }
-  assert.match(
-    readFileSync(join(ROOT, 'tools', 'render.mjs'), 'utf8'),
-    /The public <a href="https:\/\/github\.com\/detain\/phlix-plugins">phlix-plugins catalog<\/a> is live/,
-    'tools/render.mjs: the generated plugins page no longer links the live catalog repo',
-  );
 });
 
 // LIT-FIXTURE-BEGIN law8-test-fixtures (preamble + plants + cure-pins quote the fiction to prove the hub-window arms bind)

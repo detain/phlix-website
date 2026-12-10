@@ -259,7 +259,8 @@ the document is swapped in, its content must not depend on script.
 
 Each page = the shared shell (§4) wrapping a `<main id="main-content">` whose
 inner sections are below. Section class names are the canonical ones the
-tooling/CSS expect (see `tools/render.mjs` for the reference markup) — keep them
+tooling/CSS expect (see a shipped site's markup — e.g.
+`sites/chrome-velocity/index.html` — for the reference) — keep them
 so styling and reviews stay portable.
 
 ### 3.1 `index.html` — Home
@@ -596,8 +597,8 @@ discovers one site per brand kit in `brand-kits/*.js` (asserted against the pin
 in `brand-kits/expected-kits.json`) and publishes its `sites/<slug>/` folder;
 `tools/dev-server.mjs` serves every `sites/<slug>/` folder that contains an
 `index.html`. Nothing scans `variants/` any more — that directory was removed on
-2026-06-30 and `tools/render.mjs` is legacy (see the header comment in
-`tools/dev-server.mjs`). Lint must be **zero-warning** (ESLint flat
+2026-06-30 and the legacy `tools/render.mjs` renderer it used has since been
+retired (see the note in `tools/dev-server.mjs`). Lint must be **zero-warning** (ESLint flat
 config; prefix deliberately-unused params with `_`). Do not mix stylelint majors.
 
 ---

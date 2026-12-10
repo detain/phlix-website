@@ -5,6 +5,22 @@ Keep a Changelog; versions follow SemVer.
 
 ## [Unreleased]
 
+- `tools/render.mjs` retired (deleted): the legacy `variants/`-era page
+  renderer is gone from the repo and its last author-facing pointers were
+  re-pointed at shipped markup — `new_site.md` §3 and `new_site_prompt.md`
+  now name a shipped site (`sites/chrome-velocity/`) as the reference for the
+  canonical section/class names, and the README/dev-server notes record the
+  retirement instead of pointing into the tool. Its only live consumer was a
+  copy-truth pin in `test/variant-copy-truth.test.mjs` requiring the scaffold
+  template to keep the `phlix-plugins` catalog link; with the tool deleted
+  that pin retires alongside it, while the deployed sources' catalog-link
+  pins (WEB-08/M-WEBSITE-10) are untouched. Historical records keep their era
+  prose as tombstones: the LEGACY banners in `docs/PLAN.md` /
+  `docs/HANDOFF_PROMPT.md`, the `docs/history/` archive, the
+  historical-record banner on `tools/scaffold-new-variants.mjs`, and the
+  per-site `BUILD_LOG.md` / `FINAL-REVIEW.md` archives. `plan_site_regen.md`
+  §0.5's stale-tooling bullet is annotated RESOLVED with the per-file
+  dispositions (finding phlix-website-031, S-website-26).
 - The contrast cure is now regression-guarded: `test/contrast-token-pairs.test.mjs`
   recomputes the finding's named colour-pair classes over the current kit
   lineup (41 muted-on-background pairs including the afrofuturism neutral pair

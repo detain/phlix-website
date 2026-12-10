@@ -156,7 +156,7 @@ bite on any move to Cloudflare, and the regen should not add inline scripts.)
 
 - `.github/workflows/linkcheck.yml` PR trigger still filters on `variants/**/*.html` → never fires on `sites/**`.
 - `tools/dev-server.mjs:150-198` and `tools/preview-all.mjs` serve the deleted `variants/`, so **`npm run dev` / `npm run preview` do not work** — authoring agents currently have no local preview.
-- `shared/data/brand-kits.json` (25 legacy slugs) + `tools/render.mjs` + `tools/scaffold-new-variants.mjs` are dead relative to the deploy path. Delete or clearly mark legacy so agents stop treating them as source of truth.
+- `shared/data/brand-kits.json` (25 legacy slugs) + `tools/render.mjs` + `tools/scaffold-new-variants.mjs` are dead relative to the deploy path. Delete or clearly mark legacy so agents stop treating them as source of truth. ✅ RESOLVED (S-website-25/26): `tools/render.mjs` deleted; `shared/data/brand-kits.json` archived under `docs/history/`; `tools/scaffold-new-variants.mjs` carries a historical-record banner.
 - `package.json` still carries ~35 `dev:NNNN` / `build:waveN` / `preview:waveN` scripts naming the deleted variant system.
 
 ### 0.6 Root pages are unlinted

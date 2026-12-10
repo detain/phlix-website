@@ -24,8 +24,9 @@ you chose.
    there; this prompt defines how the kit drives the look, feel, and copy.**
 4. `phlix-website/shared/content.json` — the fixed marketing copy (do not invent
    product claims; pull feature/clients/faq/footer copy from here).
-5. Skim `tools/render.mjs` for the canonical section/class names and the shared
-   shell markup the CSS/reviews expect.
+5. Skim a shipped site's markup (e.g. `sites/chrome-velocity/index.html`) for
+   the canonical section/class names and the shared shell markup the
+   CSS/reviews expect.
 
 Then parse the kit object. The current kits are all `metadata.kit_type: "base"`
 (complete, standalone identities). If you are ever handed a `"variation"` kit,
