@@ -22,6 +22,23 @@
 // glob/minimatch override lines; no backports exist), so both joined the
 // allow-list with package.json + package-lock.json untouched. The exact set
 // below is therefore [glob, basic-ftp, minimatch, deepmerge, zod].
+// A fourth drift batch landed on 2026-12-10/11 (lint run 48659975347 + pages
+// gates run 48659975355 at tip fe36f7f98 — the red this gate exists to make
+// legible): the live `npm audit --json` reports 27 advisory ids (16 package
+// keys), of which 26 were un-listed — 22 node-tar advisories from the
+// 2026-12-01/02 hardening batch (all fixed only on the tar 8.x major line,
+// cross-major from node-gyp 11.5.0's and cacache 19.0.1's ^7.4.3 declarations,
+// behind ttf2woff2 8.0.1's node-gyp ^11.2.0 pin — dev-chain install-time
+// extraction of official nodejs.org/registry tarballs only), 3 css-what
+// advisories fixed only at 8.1.0 (no current cheerio/cheerio-select release
+// can even consume it), and glob GHSA-c6wh-w8c3-cv3g, flagged exclusively at
+// the glob@7.2.3 kept under the deliberate "globby" carve-out override.
+// `npm audit fix --dry-run` proposes ZERO actions across the whole report. All
+// 26 join the allow-list below with per-entry proofs and a shared removal
+// ritual per family; package.json + package-lock.json stay untouched, and the
+// six 2026-era entries stay (subset semantics: un-reported allowed ids cost
+// nothing, and their own re-verify duty at 2027-01-03 prunes them).
+//
 // The gate may pass ONLY while every reported advisory id is explicitly
 // allow-listed, and it must fail LOUD on every neutering vector: unparseable
 // JSON, unknown report shape, a failed spawn, or a nonzero audit exit reporting
@@ -56,6 +73,27 @@ const GCQX = 'GHSA-gcqx-w48m-w2h4'; // deepmerge (no patched release exists)
 const FTP_5PM8 = 'GHSA-5pm8-86m8-9m6r'; // basic-ftp MLSD parser (6.2.4 patch unreachable under get-uri ^5.x)
 const FTP_R4JH = 'GHSA-r4jh-29pc-gfqr'; // basic-ftp login/download control chars (6.2.3 patch unreachable)
 const MRHX = 'GHSA-mrhx-c7xc-m3w5'; // zod (4.6.6 cross-major; S321 override pins the chain)
+
+// Fourth drift batch (2026-12-10/11): the 22-advisory node-tar hardening batch —
+// one chain (ttf2woff2 -> node-gyp -> tar / make-fetch-happen -> cacache -> tar,
+// all ^7.4.3; installed 7.5.24 = top of the 7.x line), patched only at 8.0.0
+// (GHSA-7c32-79xj-j3jp at 8.0.2), one removal ritual for the whole family.
+const TAR_IDS = [
+  'GHSA-25mm-r35j-6hgm', 'GHSA-343g-5v7x-x325', 'GHSA-3wwj-8j6r-q339', 'GHSA-4pf9-5fpx-xmr6',
+  'GHSA-5qxq-cgm8-6j7r', 'GHSA-6wwr-g865-f46r', 'GHSA-72fp-85cc-g945', 'GHSA-7c32-79xj-j3jp',
+  'GHSA-9239-v992-p74f', 'GHSA-98v3-7xjr-fg83', 'GHSA-9hmx-4f52-v64x', 'GHSA-ffhw-4r4q-5cwv',
+  'GHSA-gvrf-jx37-rjv5', 'GHSA-hqgx-p3r3-2cfg', 'GHSA-jmj2-9c5q-vw73', 'GHSA-mhqm-9wj8-w7r4',
+  'GHSA-mpg7-vg3p-wc3m', 'GHSA-p96f-8xj2-g85p', 'GHSA-qv2w-fc3h-pm27', 'GHSA-rgjp-p5j7-w36x',
+  'GHSA-wpwg-r92p-fjjh', 'GHSA-xm6h-2993-3ch9',
+];
+// css-what batch: fixed only at 8.1.0; no current cheerio/cheerio-select
+// release can consume it (installed 6.2.2 = top of the 6.x line).
+const CSSW_IDS = ['GHSA-2xp8-p559-r942', 'GHSA-4x64-245j-54h4', 'GHSA-9j36-46c5-8qff'];
+// glob, flagged only at the globby@7 carve-out's nested 7.2.3 (patched 14.0.6).
+const GLOB_C6WH = 'GHSA-c6wh-w8c3-cv3g';
+
+const FOURTH_BATCH_IDS = [...TAR_IDS, ...CSSW_IDS, GLOB_C6WH]; // 26
+const ALL_LISTED_IDS = [C475, FTP_5PM8, FTP_R4JH, G3HV, GCQX, MRHX, ...FOURTH_BATCH_IDS]; // 32
 
 /** v3 npm-audit advisory object for an arbitrary GHSA (url carries the id). */
 function advisory(ghsa, name = 'some-package', severity = 'high') {
@@ -198,27 +236,40 @@ describe('decide — pass verdicts', () => {
     assert.deepEqual(verdict.allowed, [GCQX]);
   });
 
-  it('passes the live six-advisory state, each with its documented escape analysis', () => {
+  it('passes the live 27-advisory state (fourth batch + zod), each family with its documented escape analysis', () => {
+    // Mirror of `npm audit --json` on 2026-12-11 at tip fe36f7f98: 16 package
+    // keys → 27 advisory ids (the 22 node-tar batch under the ttf2woff2 ->
+    // node-gyp -> tar and make-fetch-happen -> cacache -> tar chains, the
+    // 3 css-what ids under pa11y-ci -> cheerio -> cheerio-select -> css-select,
+    // the globby-carve-out glob@7.2.3, and zod). The older allowed ids (ftp
+    // trio, minimatch, deepmerge) are NOT currently reported; the gate is
+    // subset-based, so they cost nothing while their own re-verify duty is
+    // pending — see the allow-list integrity block below.
     const verdict = decide({
       exitCode: 1,
       stdout: json(
         v3Report({
-          'basic-ftp': [
-            advisory(C475, 'basic-ftp'),
-            advisory(FTP_5PM8, 'basic-ftp'),
-            advisory(FTP_R4JH, 'basic-ftp'),
-          ],
-          minimatch: [advisory(G3HV, 'minimatch')],
-          deepmerge: [advisory(GCQX, 'deepmerge')],
           zod: [advisory(MRHX, 'zod')],
+          tar: TAR_IDS.map((id) => advisory(id, 'tar')),
+          'css-what': CSSW_IDS.map((id) => advisory(id, 'css-what')),
+          glob: [advisory(GLOB_C6WH, 'glob')],
         }),
       ),
     });
     assert.equal(verdict.code, EXIT_OK);
     assert.deepEqual(
       [...verdict.allowed].sort(),
-      [C475, FTP_5PM8, FTP_R4JH, G3HV, GCQX, MRHX].sort(),
+      [MRHX, ...TAR_IDS, ...CSSW_IDS, GLOB_C6WH].sort(),
     );
+    assert.deepEqual(verdict.unknown, []);
+
+    for (const id of FOURTH_BATCH_IDS) {
+      const entry = ALLOWED_ADVISORIES.get(id);
+      assert.ok(entry, `${id} missing from the allow-list`);
+      assert.match(entry.justification, /UNREACHABLE/);
+      assert.match(entry.justification, /UPSTREAM WATCH/);
+      assert.match(entry.justification, /Re-verify advisory status by 2027-03-11/);
+    }
 
     const c475 = ALLOWED_ADVISORIES.get(C475);
     assert.equal(c475.package, 'basic-ftp');
@@ -345,11 +396,12 @@ describe('decide — fail-loud verdicts', () => {
 });
 
 describe('allow-list integrity', () => {
-  it('contains EXACTLY the six justified entries (c475+5pm8+r4jh/basic-ftp, g3hv/minimatch, gcqx/deepmerge, mrhx/zod) — additions/removals must be a reviewed decision', () => {
+  it('contains EXACTLY the 32 justified entries (six 2026-era + 22 tar + 3 css-what + 1 glob fourth-batch) — additions/removals must be a reviewed decision', () => {
     assert.deepEqual(
       [...ALLOWED_ADVISORIES.keys()].sort(),
-      [C475, FTP_5PM8, FTP_R4JH, G3HV, GCQX, MRHX].sort(),
+      ALL_LISTED_IDS.slice().sort(),
     );
+    assert.equal(ALLOWED_ADVISORIES.size, 32);
   });
 
   it('no longer carries the glob entry (GHSA-3g3m-2fjr-6pw4, cleared by glob 14.0.6)', () => {
@@ -382,5 +434,8 @@ describe('allow-list integrity', () => {
     assert.equal(ALLOWED_ADVISORIES.get(G3HV).package, 'minimatch');
     assert.equal(ALLOWED_ADVISORIES.get(GCQX).package, 'deepmerge');
     assert.equal(ALLOWED_ADVISORIES.get(MRHX).package, 'zod');
+    for (const id of TAR_IDS) assert.equal(ALLOWED_ADVISORIES.get(id).package, 'tar', id);
+    for (const id of CSSW_IDS) assert.equal(ALLOWED_ADVISORIES.get(id).package, 'css-what', id);
+    assert.equal(ALLOWED_ADVISORIES.get(GLOB_C6WH).package, 'glob');
   });
 });

@@ -19,6 +19,17 @@
  * patched releases are cross-major from the deliberate glob/minimatch override
  * lines this repo maintains, so both join the allow-list below with per-entry
  * proofs and package.json + package-lock.json stay entirely untouched.
+ * A fourth drift batch landed on 2026-12-10/11 (lint run 48659975347 + pages
+ * gates run 48659975355 at tip fe36f7f98 — the red CI carried for days): the
+ * live report grows to 27 advisory ids (16 package keys), 26 of them un-listed —
+ * the 22-advisory node-tar 8.0 hardening batch (published 2026-12-01/02; every
+ * fix is cross-major from node-gyp 11.5.0's and cacache 19.0.1's ^7.4.3, behind
+ * ttf2woff2 8.0.1's node-gyp ^11.2.0 pin), the 3-advisory css-what batch (fixed
+ * only at 8.1.0, which no current cheerio/cheerio-select release can consume),
+ * and glob GHSA-c6wh-w8c3-cv3g (flagged only at the glob@7.2.3 under the
+ * deliberate globby carve-out). `npm audit fix --dry-run` proposes zero actions.
+ * All 26 join the allow-list below with per-entry proofs and per-family removal
+ * rituals; package.json + package-lock.json again stay entirely untouched.
  * The braces entry from the 2026-10-08 era (GHSA-vfj7-8cjw-p6xm) was REMOVED as
  * dead weight: the advisory was WITHDRAWN upstream on 2026-10-23 (gh api
  * /advisories/GHSA-vfj7-8cjw-p6xm → withdrawn_at 2026-10-23T12:53:02Z; npm audit
@@ -33,8 +44,9 @@
  * REACH: every allowed advisory sits in dev tooling only — every package in this
  * repo's tree is devDependency-reachable (site builds output static files; nothing
  * of the audit's chain is served to users). npm's human output counts affected
- * PACKAGES (29 at 2026-10-31); this gate dedupes by advisory id via the JSON
- * parse below (29 package keys → 5 advisory ids).
+ * PACKAGES (29 at 2026-10-31; 16 at the 2026-12-11 fourth-batch report); this gate
+ * dedupes by advisory id via the JSON parse below (29 package keys → 5 advisory
+ * ids in 2026-10; 16 package keys → 27 advisory ids on 2026-12-11).
  *
  * ANTI-NEUTERING LAW:
  * A silent gate is worse than no gate. The script distinguishes "audit clean"
@@ -206,6 +218,926 @@ export const ALLOWED_ADVISORIES = new Map([
         'stays gone), and REMOVE this entry, its justification, and the mrhx fixtures in ' +
         'test/audit-gate.test.mjs. Re-verify advisory status by 2027-01-03: ' +
         'https://github.com/advisories/GHSA-mrhx-c7xc-m3w5',
+    },
+  ],
+  // ── Fourth drift batch (2026-12-10/11, runs 48659975347/48659975355 at fe36f7f98) ──
+  // The node-tar 8.0 hardening batch — 22 ids, one chain, one removal ritual.
+  [
+    'GHSA-25mm-r35j-6hgm',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a failed-entry UnpackSync extraction ' +
+        'that never completes (PEND/UNPEND imbalance)) only fires when node-tar ' +
+        'EXTRACTS an attacker-crafted archive while every extraction in this repo ' +
+        'consumes official nodejs.org/npm-registry tarballs over HTTPS with pinned ' +
+        'hosts); a patched release EXISTS (8.0.0, one of the 22-advisory node-tar ' +
+        'hardening batch published 2026-12-01/02, none withdrawn as of 2026-12-11) but ' +
+        'is UNREACHABLE: the advisory range >=7.5.22 <8.0.0 covers every 7.x release, ' +
+        'tar 7.5.24 is the TOP of the 7.x line ever published (registry version lists ' +
+        'verified 2026-12-11 — no backport was issued for any id in the batch), and the ' +
+        'patched line is the 8.x major; the first parent release that could consume it ' +
+        'is node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the newest release — ' +
+        'pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any depth; cacache ' +
+        '21.0.2 drops the tar dependency outright but only behind make-fetch-happen 16 ' +
+        '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
+        'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
+        'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
+        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        '11/cacache 19 for an install-time code path that never handles hostile ' +
+        'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
+        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
+        'family and ALL 22 tar entries — their justifications and their fixtures in ' +
+        'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
+        'removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-25mm-r35j-6hgm',
+    },
+  ],
+  [
+    'GHSA-343g-5v7x-x325',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (an uncapped linkpath driving quadratic ' +
+        'async path-reservation (getDirs) into an uncatchable OOM) only fires when ' +
+        'node-tar EXTRACTS an attacker-crafted archive while every extraction in this ' +
+        'repo consumes official nodejs.org/npm-registry tarballs over HTTPS with pinned ' +
+        'hosts); a patched release EXISTS (8.0.0, one of the 22-advisory node-tar ' +
+        'hardening batch published 2026-12-01/02, none withdrawn as of 2026-12-11) but ' +
+        'is UNREACHABLE: the advisory range <8.0.0 covers every 7.x release, tar 7.5.24 ' +
+        'is the TOP of the 7.x line ever published (registry version lists verified ' +
+        '2026-12-11 — no backport was issued for any id in the batch), and the patched ' +
+        'line is the 8.x major; the first parent release that could consume it is ' +
+        'node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the newest release — ' +
+        'pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any depth; cacache ' +
+        '21.0.2 drops the tar dependency outright but only behind make-fetch-happen 16 ' +
+        '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
+        'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
+        'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
+        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        '11/cacache 19 for an install-time code path that never handles hostile ' +
+        'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
+        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
+        'family and ALL 22 tar entries — their justifications and their fixtures in ' +
+        'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
+        'removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-343g-5v7x-x325',
+    },
+  ],
+  [
+    'GHSA-3wwj-8j6r-q339',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a symlink-containment bypass through ' +
+        'chained symlinks letting tar.x() create links outside the extraction dir) only ' +
+        'fires when node-tar EXTRACTS an attacker-crafted archive while every ' +
+        'extraction in this repo consumes official nodejs.org/npm-registry tarballs ' +
+        'over HTTPS with pinned hosts); a patched release EXISTS (8.0.0, one of the ' +
+        '22-advisory node-tar hardening batch published 2026-12-01/02, none withdrawn ' +
+        'as of 2026-12-11) but is UNREACHABLE: the advisory range >=7.5.5 <8.0.0 covers ' +
+        'every 7.x release, tar 7.5.24 is the TOP of the 7.x line ever published ' +
+        '(registry version lists verified 2026-12-11 — no backport was issued for any ' +
+        'id in the batch), and the patched line is the 8.x major; the first parent ' +
+        'release that could consume it is node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 ' +
+        '— itself the newest release — pins node-gyp ^11.2.0, so no upstream path ' +
+        'reaches 8.x at any depth; cacache 21.0.2 drops the tar dependency outright but ' +
+        'only behind make-fetch-happen 16 (also cross-major). A cross-major override to ' +
+        'tar ^8 under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides ' +
+        'only when a parent range blocks resolution, never majors", ' +
+        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
+        'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
+        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
+        'id in this family and ALL 22 tar entries — their justifications and their ' +
+        'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
+        'no partial removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-3wwj-8j6r-q339',
+    },
+  ],
+  [
+    'GHSA-4pf9-5fpx-xmr6',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a symlink target escaping the extraction ' +
+        'dir through an in-archive symlink chain) only fires when node-tar EXTRACTS an ' +
+        'attacker-crafted archive while every extraction in this repo consumes official ' +
+        'nodejs.org/npm-registry tarballs over HTTPS with pinned hosts); a patched ' +
+        'release EXISTS (8.0.0, one of the 22-advisory node-tar hardening batch ' +
+        'published 2026-12-01/02, none withdrawn as of 2026-12-11) but is UNREACHABLE: ' +
+        'the advisory range >=7.5.5 <8.0.0 covers every 7.x release, tar 7.5.24 is the ' +
+        'TOP of the 7.x line ever published (registry version lists verified 2026-12-11 ' +
+        '— no backport was issued for any id in the batch), and the patched line is the ' +
+        '8.x major; the first parent release that could consume it is node-gyp 13.2.0 ' +
+        '(tar ^8.0.2) while ttf2woff2 — itself the newest release — pins node-gyp ' +
+        '^11.2.0, so no upstream path reaches 8.x at any depth; cacache 21.0.2 drops ' +
+        'the tar dependency outright but only behind make-fetch-happen 16 (also ' +
+        'cross-major). A cross-major override to tar ^8 under the ^7.4.3 declarations ' +
+        'was REJECTED: S430 discipline ("overrides only when a parent range blocks ' +
+        'resolution, never majors", deps-audit-floors.test.mjs header) bars forcing ' +
+        'node-tar 8\'s changed extraction semantics onto node-gyp 11/cacache 19 for an ' +
+        'install-time code path that never handles hostile archives. UPSTREAM WATCH ' +
+        '(the removal plan): once ttf2woff2 moves to a node-gyp line that can take tar ' +
+        '^8 (or npm\'s own stack replaces the make-fetch-happen/cacache tar users), `npm ' +
+        'update` clears every id in this family and ALL 22 tar entries — their ' +
+        'justifications and their fixtures in test/audit-gate.test.mjs — leave together ' +
+        'in one reviewed prune, no partial removal. Re-verify advisory status by ' +
+        '2027-03-11: ' +
+        'https://github.com/advisories/GHSA-4pf9-5fpx-xmr6',
+    },
+  ],
+  [
+    'GHSA-5qxq-cgm8-6j7r',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a deep symlink linkpath reaching ' +
+        'quadratic getDirs heap-exhaustion during async extraction) only fires when ' +
+        'node-tar EXTRACTS an attacker-crafted archive while every extraction in this ' +
+        'repo consumes official nodejs.org/npm-registry tarballs over HTTPS with pinned ' +
+        'hosts); a patched release EXISTS (8.0.0, one of the 22-advisory node-tar ' +
+        'hardening batch published 2026-12-01/02, none withdrawn as of 2026-12-11) but ' +
+        'is UNREACHABLE: the advisory range <8.0.0 covers every 7.x release, tar 7.5.24 ' +
+        'is the TOP of the 7.x line ever published (registry version lists verified ' +
+        '2026-12-11 — no backport was issued for any id in the batch), and the patched ' +
+        'line is the 8.x major; the first parent release that could consume it is ' +
+        'node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the newest release — ' +
+        'pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any depth; cacache ' +
+        '21.0.2 drops the tar dependency outright but only behind make-fetch-happen 16 ' +
+        '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
+        'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
+        'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
+        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        '11/cacache 19 for an install-time code path that never handles hostile ' +
+        'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
+        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
+        'family and ALL 22 tar entries — their justifications and their fixtures in ' +
+        'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
+        'removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-5qxq-cgm8-6j7r',
+    },
+  ],
+  [
+    'GHSA-6wwr-g865-f46r',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a nested symlink target escaping the ' +
+        'node-tar extraction root) only fires when node-tar EXTRACTS an ' +
+        'attacker-crafted archive while every extraction in this repo consumes official ' +
+        'nodejs.org/npm-registry tarballs over HTTPS with pinned hosts); a patched ' +
+        'release EXISTS (8.0.0, one of the 22-advisory node-tar hardening batch ' +
+        'published 2026-12-01/02, none withdrawn as of 2026-12-11) but is UNREACHABLE: ' +
+        'the advisory range >=7.5.22 <8.0.0 covers every 7.x release, tar 7.5.24 is the ' +
+        'TOP of the 7.x line ever published (registry version lists verified 2026-12-11 ' +
+        '— no backport was issued for any id in the batch), and the patched line is the ' +
+        '8.x major; the first parent release that could consume it is node-gyp 13.2.0 ' +
+        '(tar ^8.0.2) while ttf2woff2 — itself the newest release — pins node-gyp ' +
+        '^11.2.0, so no upstream path reaches 8.x at any depth; cacache 21.0.2 drops ' +
+        'the tar dependency outright but only behind make-fetch-happen 16 (also ' +
+        'cross-major). A cross-major override to tar ^8 under the ^7.4.3 declarations ' +
+        'was REJECTED: S430 discipline ("overrides only when a parent range blocks ' +
+        'resolution, never majors", deps-audit-floors.test.mjs header) bars forcing ' +
+        'node-tar 8\'s changed extraction semantics onto node-gyp 11/cacache 19 for an ' +
+        'install-time code path that never handles hostile archives. UPSTREAM WATCH ' +
+        '(the removal plan): once ttf2woff2 moves to a node-gyp line that can take tar ' +
+        '^8 (or npm\'s own stack replaces the make-fetch-happen/cacache tar users), `npm ' +
+        'update` clears every id in this family and ALL 22 tar entries — their ' +
+        'justifications and their fixtures in test/audit-gate.test.mjs — leave together ' +
+        'in one reviewed prune, no partial removal. Re-verify advisory status by ' +
+        '2027-03-11: ' +
+        'https://github.com/advisories/GHSA-6wwr-g865-f46r',
+    },
+  ],
+  [
+    'GHSA-72fp-85cc-g945',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (an uncaught-exception process crash on a ' +
+        '4-byte zstd magic header when the runtime lacks native zstd) only fires when ' +
+        'node-tar EXTRACTS an attacker-crafted archive while every extraction in this ' +
+        'repo consumes official nodejs.org/npm-registry tarballs over HTTPS with pinned ' +
+        'hosts); a patched release EXISTS (8.0.0, one of the 22-advisory node-tar ' +
+        'hardening batch published 2026-12-01/02, none withdrawn as of 2026-12-11) but ' +
+        'is UNREACHABLE: the advisory range >=7.5.22 <8.0.0 covers every 7.x release, ' +
+        'tar 7.5.24 is the TOP of the 7.x line ever published (registry version lists ' +
+        'verified 2026-12-11 — no backport was issued for any id in the batch), and the ' +
+        'patched line is the 8.x major; the first parent release that could consume it ' +
+        'is node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the newest release — ' +
+        'pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any depth; cacache ' +
+        '21.0.2 drops the tar dependency outright but only behind make-fetch-happen 16 ' +
+        '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
+        'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
+        'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
+        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        '11/cacache 19 for an install-time code path that never handles hostile ' +
+        'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
+        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
+        'family and ALL 22 tar entries — their justifications and their fixtures in ' +
+        'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
+        'removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-72fp-85cc-g945',
+    },
+  ],
+  [
+    'GHSA-7c32-79xj-j3jp',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a small archive exhausting memory or CPU ' +
+        'through path-reservation bookkeeping) only fires when node-tar EXTRACTS an ' +
+        'attacker-crafted archive while every extraction in this repo consumes official ' +
+        'nodejs.org/npm-registry tarballs over HTTPS with pinned hosts); a patched ' +
+        'release EXISTS (8.0.2, one of the 22-advisory node-tar hardening batch ' +
+        'published 2026-12-01/02, none withdrawn as of 2026-12-11) but is UNREACHABLE: ' +
+        'the advisory range <8.0.2 covers every 7.x release, tar 7.5.24 is the TOP of ' +
+        'the 7.x line ever published (registry version lists verified 2026-12-11 — no ' +
+        'backport was issued for any id in the batch), and the patched line is the 8.x ' +
+        'major; the first parent release that could consume it is node-gyp 13.2.0 (tar ' +
+        '^8.0.2) while ttf2woff2 — itself the newest release — pins node-gyp ^11.2.0, ' +
+        'so no upstream path reaches 8.x at any depth; cacache 21.0.2 drops the tar ' +
+        'dependency outright but only behind make-fetch-happen 16 (also cross-major). A ' +
+        'cross-major override to tar ^8 under the ^7.4.3 declarations was REJECTED: ' +
+        'S430 discipline ("overrides only when a parent range blocks resolution, never ' +
+        'majors", deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
+        'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
+        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
+        'id in this family and ALL 22 tar entries — their justifications and their ' +
+        'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
+        'no partial removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-7c32-79xj-j3jp',
+    },
+  ],
+  [
+    'GHSA-9239-v992-p74f',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (an unbounded memory allocation bypassing ' +
+        'maxDecompressionRatio (DoS)) only fires when node-tar EXTRACTS an ' +
+        'attacker-crafted archive while every extraction in this repo consumes official ' +
+        'nodejs.org/npm-registry tarballs over HTTPS with pinned hosts); a patched ' +
+        'release EXISTS (8.0.0, one of the 22-advisory node-tar hardening batch ' +
+        'published 2026-12-01/02, none withdrawn as of 2026-12-11) but is UNREACHABLE: ' +
+        'the advisory range <8.0.0 covers every 7.x release, tar 7.5.24 is the TOP of ' +
+        'the 7.x line ever published (registry version lists verified 2026-12-11 — no ' +
+        'backport was issued for any id in the batch), and the patched line is the 8.x ' +
+        'major; the first parent release that could consume it is node-gyp 13.2.0 (tar ' +
+        '^8.0.2) while ttf2woff2 — itself the newest release — pins node-gyp ^11.2.0, ' +
+        'so no upstream path reaches 8.x at any depth; cacache 21.0.2 drops the tar ' +
+        'dependency outright but only behind make-fetch-happen 16 (also cross-major). A ' +
+        'cross-major override to tar ^8 under the ^7.4.3 declarations was REJECTED: ' +
+        'S430 discipline ("overrides only when a parent range blocks resolution, never ' +
+        'majors", deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
+        'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
+        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
+        'id in this family and ALL 22 tar entries — their justifications and their ' +
+        'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
+        'no partial removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-9239-v992-p74f',
+    },
+  ],
+  [
+    'GHSA-98v3-7xjr-fg83',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a permanent async-extraction deadlock ' +
+        'when an entry linkpath is a hierarchical relative of its own path) only fires ' +
+        'when node-tar EXTRACTS an attacker-crafted archive while every extraction in ' +
+        'this repo consumes official nodejs.org/npm-registry tarballs over HTTPS with ' +
+        'pinned hosts); a patched release EXISTS (8.0.0, one of the 22-advisory ' +
+        'node-tar hardening batch published 2026-12-01/02, none withdrawn as of ' +
+        '2026-12-11) but is UNREACHABLE: the advisory range >=7.5.22 <8.0.0 covers ' +
+        'every 7.x release, tar 7.5.24 is the TOP of the 7.x line ever published ' +
+        '(registry version lists verified 2026-12-11 — no backport was issued for any ' +
+        'id in the batch), and the patched line is the 8.x major; the first parent ' +
+        'release that could consume it is node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 ' +
+        '— itself the newest release — pins node-gyp ^11.2.0, so no upstream path ' +
+        'reaches 8.x at any depth; cacache 21.0.2 drops the tar dependency outright but ' +
+        'only behind make-fetch-happen 16 (also cross-major). A cross-major override to ' +
+        'tar ^8 under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides ' +
+        'only when a parent range blocks resolution, never majors", ' +
+        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
+        'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
+        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
+        'id in this family and ALL 22 tar entries — their justifications and their ' +
+        'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
+        'no partial removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-98v3-7xjr-fg83',
+    },
+  ],
+  [
+    'GHSA-9hmx-4f52-v64x',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (in-ratio decompression buffered without ' +
+        'backpressure plus zero-size entries queuing without bound) only fires when ' +
+        'node-tar EXTRACTS an attacker-crafted archive while every extraction in this ' +
+        'repo consumes official nodejs.org/npm-registry tarballs over HTTPS with pinned ' +
+        'hosts); a patched release EXISTS (8.0.0, one of the 22-advisory node-tar ' +
+        'hardening batch published 2026-12-01/02, none withdrawn as of 2026-12-11) but ' +
+        'is UNREACHABLE: the advisory range <8.0.0 covers every 7.x release, tar 7.5.24 ' +
+        'is the TOP of the 7.x line ever published (registry version lists verified ' +
+        '2026-12-11 — no backport was issued for any id in the batch), and the patched ' +
+        'line is the 8.x major; the first parent release that could consume it is ' +
+        'node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the newest release — ' +
+        'pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any depth; cacache ' +
+        '21.0.2 drops the tar dependency outright but only behind make-fetch-happen 16 ' +
+        '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
+        'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
+        'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
+        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        '11/cacache 19 for an install-time code path that never handles hostile ' +
+        'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
+        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
+        'family and ALL 22 tar entries — their justifications and their fixtures in ' +
+        'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
+        'removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-9hmx-4f52-v64x',
+    },
+  ],
+  [
+    'GHSA-ffhw-4r4q-5cwv',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a global PAX extended header injecting ' +
+        'an attacker-controlled linkpath past strict-mode validation) only fires when ' +
+        'node-tar EXTRACTS an attacker-crafted archive while every extraction in this ' +
+        'repo consumes official nodejs.org/npm-registry tarballs over HTTPS with pinned ' +
+        'hosts); a patched release EXISTS (8.0.0, one of the 22-advisory node-tar ' +
+        'hardening batch published 2026-12-01/02, none withdrawn as of 2026-12-11) but ' +
+        'is UNREACHABLE: the advisory range <8.0.0 covers every 7.x release, tar 7.5.24 ' +
+        'is the TOP of the 7.x line ever published (registry version lists verified ' +
+        '2026-12-11 — no backport was issued for any id in the batch), and the patched ' +
+        'line is the 8.x major; the first parent release that could consume it is ' +
+        'node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the newest release — ' +
+        'pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any depth; cacache ' +
+        '21.0.2 drops the tar dependency outright but only behind make-fetch-happen 16 ' +
+        '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
+        'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
+        'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
+        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        '11/cacache 19 for an install-time code path that never handles hostile ' +
+        'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
+        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
+        'family and ALL 22 tar entries — their justifications and their fixtures in ' +
+        'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
+        'removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-ffhw-4r4q-5cwv',
+    },
+  ],
+  [
+    'GHSA-gvrf-jx37-rjv5',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a lexical linkpath escape check letting ' +
+        '".." after an in-archive symlink create links outside the extraction dir) only ' +
+        'fires when node-tar EXTRACTS an attacker-crafted archive while every ' +
+        'extraction in this repo consumes official nodejs.org/npm-registry tarballs ' +
+        'over HTTPS with pinned hosts); a patched release EXISTS (8.0.0, one of the ' +
+        '22-advisory node-tar hardening batch published 2026-12-01/02, none withdrawn ' +
+        'as of 2026-12-11) but is UNREACHABLE: the advisory range <8.0.0 covers every ' +
+        '7.x release, tar 7.5.24 is the TOP of the 7.x line ever published (registry ' +
+        'version lists verified 2026-12-11 — no backport was issued for any id in the ' +
+        'batch), and the patched line is the 8.x major; the first parent release that ' +
+        'could consume it is node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the ' +
+        'newest release — pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any ' +
+        'depth; cacache 21.0.2 drops the tar dependency outright but only behind ' +
+        'make-fetch-happen 16 (also cross-major). A cross-major override to tar ^8 ' +
+        'under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides only ' +
+        'when a parent range blocks resolution, never majors", ' +
+        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
+        'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
+        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
+        'id in this family and ALL 22 tar entries — their justifications and their ' +
+        'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
+        'no partial removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-gvrf-jx37-rjv5',
+    },
+  ],
+  [
+    'GHSA-hqgx-p3r3-2cfg',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a SymbolicLink extraction escape on ' +
+        'non-Windows hosts via a backslash separator differential) only fires when ' +
+        'node-tar EXTRACTS an attacker-crafted archive while every extraction in this ' +
+        'repo consumes official nodejs.org/npm-registry tarballs over HTTPS with pinned ' +
+        'hosts); a patched release EXISTS (8.0.0, one of the 22-advisory node-tar ' +
+        'hardening batch published 2026-12-01/02, none withdrawn as of 2026-12-11) but ' +
+        'is UNREACHABLE: the advisory range <8.0.0 covers every 7.x release, tar 7.5.24 ' +
+        'is the TOP of the 7.x line ever published (registry version lists verified ' +
+        '2026-12-11 — no backport was issued for any id in the batch), and the patched ' +
+        'line is the 8.x major; the first parent release that could consume it is ' +
+        'node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the newest release — ' +
+        'pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any depth; cacache ' +
+        '21.0.2 drops the tar dependency outright but only behind make-fetch-happen 16 ' +
+        '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
+        'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
+        'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
+        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        '11/cacache 19 for an install-time code path that never handles hostile ' +
+        'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
+        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
+        'family and ALL 22 tar entries — their justifications and their fixtures in ' +
+        'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
+        'removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-hqgx-p3r3-2cfg',
+    },
+  ],
+  [
+    'GHSA-jmj2-9c5q-vw73',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a symlink linkpath containment bypass ' +
+        'through entry paths ending in "/.") only fires when node-tar EXTRACTS an ' +
+        'attacker-crafted archive while every extraction in this repo consumes official ' +
+        'nodejs.org/npm-registry tarballs over HTTPS with pinned hosts); a patched ' +
+        'release EXISTS (8.0.0, one of the 22-advisory node-tar hardening batch ' +
+        'published 2026-12-01/02, none withdrawn as of 2026-12-11) but is UNREACHABLE: ' +
+        'the advisory range >=7.5.5 <8.0.0 covers every 7.x release, tar 7.5.24 is the ' +
+        'TOP of the 7.x line ever published (registry version lists verified 2026-12-11 ' +
+        '— no backport was issued for any id in the batch), and the patched line is the ' +
+        '8.x major; the first parent release that could consume it is node-gyp 13.2.0 ' +
+        '(tar ^8.0.2) while ttf2woff2 — itself the newest release — pins node-gyp ' +
+        '^11.2.0, so no upstream path reaches 8.x at any depth; cacache 21.0.2 drops ' +
+        'the tar dependency outright but only behind make-fetch-happen 16 (also ' +
+        'cross-major). A cross-major override to tar ^8 under the ^7.4.3 declarations ' +
+        'was REJECTED: S430 discipline ("overrides only when a parent range blocks ' +
+        'resolution, never majors", deps-audit-floors.test.mjs header) bars forcing ' +
+        'node-tar 8\'s changed extraction semantics onto node-gyp 11/cacache 19 for an ' +
+        'install-time code path that never handles hostile archives. UPSTREAM WATCH ' +
+        '(the removal plan): once ttf2woff2 moves to a node-gyp line that can take tar ' +
+        '^8 (or npm\'s own stack replaces the make-fetch-happen/cacache tar users), `npm ' +
+        'update` clears every id in this family and ALL 22 tar entries — their ' +
+        'justifications and their fixtures in test/audit-gate.test.mjs — leave together ' +
+        'in one reviewed prune, no partial removal. Re-verify advisory status by ' +
+        '2027-03-11: ' +
+        'https://github.com/advisories/GHSA-jmj2-9c5q-vw73',
+    },
+  ],
+  [
+    'GHSA-mhqm-9wj8-w7r4',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a symlink containment bypass through ' +
+        'nested symlink plus ".." against the lexical linkpath check) only fires when ' +
+        'node-tar EXTRACTS an attacker-crafted archive while every extraction in this ' +
+        'repo consumes official nodejs.org/npm-registry tarballs over HTTPS with pinned ' +
+        'hosts); a patched release EXISTS (8.0.0, one of the 22-advisory node-tar ' +
+        'hardening batch published 2026-12-01/02, none withdrawn as of 2026-12-11) but ' +
+        'is UNREACHABLE: the advisory range <8.0.0 covers every 7.x release, tar 7.5.24 ' +
+        'is the TOP of the 7.x line ever published (registry version lists verified ' +
+        '2026-12-11 — no backport was issued for any id in the batch), and the patched ' +
+        'line is the 8.x major; the first parent release that could consume it is ' +
+        'node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the newest release — ' +
+        'pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any depth; cacache ' +
+        '21.0.2 drops the tar dependency outright but only behind make-fetch-happen 16 ' +
+        '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
+        'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
+        'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
+        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        '11/cacache 19 for an install-time code path that never handles hostile ' +
+        'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
+        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
+        'family and ALL 22 tar entries — their justifications and their fixtures in ' +
+        'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
+        'removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4',
+    },
+  ],
+  [
+    'GHSA-mpg7-vg3p-wc3m',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (newline injection in PAX extended-header ' +
+        'records forging entry attributes (path overwrite, npm postinstall RCE vector ' +
+        'on Windows)) only fires when node-tar EXTRACTS an attacker-crafted archive ' +
+        'while every extraction in this repo consumes official nodejs.org/npm-registry ' +
+        'tarballs over HTTPS with pinned hosts); a patched release EXISTS (8.0.0, one ' +
+        'of the 22-advisory node-tar hardening batch published 2026-12-01/02, none ' +
+        'withdrawn as of 2026-12-11) but is UNREACHABLE: the advisory range <8.0.0 ' +
+        'covers every 7.x release, tar 7.5.24 is the TOP of the 7.x line ever published ' +
+        '(registry version lists verified 2026-12-11 — no backport was issued for any ' +
+        'id in the batch), and the patched line is the 8.x major; the first parent ' +
+        'release that could consume it is node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 ' +
+        '— itself the newest release — pins node-gyp ^11.2.0, so no upstream path ' +
+        'reaches 8.x at any depth; cacache 21.0.2 drops the tar dependency outright but ' +
+        'only behind make-fetch-happen 16 (also cross-major). A cross-major override to ' +
+        'tar ^8 under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides ' +
+        'only when a parent range blocks resolution, never majors", ' +
+        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
+        'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
+        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
+        'id in this family and ALL 22 tar entries — their justifications and their ' +
+        'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
+        'no partial removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-mpg7-vg3p-wc3m',
+    },
+  ],
+  [
+    'GHSA-p96f-8xj2-g85p',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (a ReadEntry pending-PAX-size ' +
+        'reapplication smuggling metadata into file bodies) only fires when node-tar ' +
+        'EXTRACTS an attacker-crafted archive while every extraction in this repo ' +
+        'consumes official nodejs.org/npm-registry tarballs over HTTPS with pinned ' +
+        'hosts); a patched release EXISTS (8.0.0, one of the 22-advisory node-tar ' +
+        'hardening batch published 2026-12-01/02, none withdrawn as of 2026-12-11) but ' +
+        'is UNREACHABLE: the advisory range >=7.0.0 <8.0.0 covers every 7.x release, ' +
+        'tar 7.5.24 is the TOP of the 7.x line ever published (registry version lists ' +
+        'verified 2026-12-11 — no backport was issued for any id in the batch), and the ' +
+        'patched line is the 8.x major; the first parent release that could consume it ' +
+        'is node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the newest release — ' +
+        'pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any depth; cacache ' +
+        '21.0.2 drops the tar dependency outright but only behind make-fetch-happen 16 ' +
+        '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
+        'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
+        'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
+        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        '11/cacache 19 for an install-time code path that never handles hostile ' +
+        'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
+        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
+        'family and ALL 22 tar entries — their justifications and their fixtures in ' +
+        'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
+        'removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-p96f-8xj2-g85p',
+    },
+  ],
+  [
+    'GHSA-qv2w-fc3h-pm27',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (an archive framing differential from PAX ' +
+        'size applied to GNU/PAX meta entries) only fires when node-tar EXTRACTS an ' +
+        'attacker-crafted archive while every extraction in this repo consumes official ' +
+        'nodejs.org/npm-registry tarballs over HTTPS with pinned hosts); a patched ' +
+        'release EXISTS (8.0.0, one of the 22-advisory node-tar hardening batch ' +
+        'published 2026-12-01/02, none withdrawn as of 2026-12-11) but is UNREACHABLE: ' +
+        'the advisory range <8.0.0 covers every 7.x release, tar 7.5.24 is the TOP of ' +
+        'the 7.x line ever published (registry version lists verified 2026-12-11 — no ' +
+        'backport was issued for any id in the batch), and the patched line is the 8.x ' +
+        'major; the first parent release that could consume it is node-gyp 13.2.0 (tar ' +
+        '^8.0.2) while ttf2woff2 — itself the newest release — pins node-gyp ^11.2.0, ' +
+        'so no upstream path reaches 8.x at any depth; cacache 21.0.2 drops the tar ' +
+        'dependency outright but only behind make-fetch-happen 16 (also cross-major). A ' +
+        'cross-major override to tar ^8 under the ^7.4.3 declarations was REJECTED: ' +
+        'S430 discipline ("overrides only when a parent range blocks resolution, never ' +
+        'majors", deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
+        'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
+        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
+        'id in this family and ALL 22 tar entries — their justifications and their ' +
+        'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
+        'no partial removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-qv2w-fc3h-pm27',
+    },
+  ],
+  [
+    'GHSA-rgjp-p5j7-w36x',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (PAX extended-header newline-splitting ' +
+        'instead of length-delimiting, dropping records and injecting forged fields) ' +
+        'only fires when node-tar EXTRACTS an attacker-crafted archive while every ' +
+        'extraction in this repo consumes official nodejs.org/npm-registry tarballs ' +
+        'over HTTPS with pinned hosts); a patched release EXISTS (8.0.0, one of the ' +
+        '22-advisory node-tar hardening batch published 2026-12-01/02, none withdrawn ' +
+        'as of 2026-12-11) but is UNREACHABLE: the advisory range >=7.5.0 <8.0.0 covers ' +
+        'every 7.x release, tar 7.5.24 is the TOP of the 7.x line ever published ' +
+        '(registry version lists verified 2026-12-11 — no backport was issued for any ' +
+        'id in the batch), and the patched line is the 8.x major; the first parent ' +
+        'release that could consume it is node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 ' +
+        '— itself the newest release — pins node-gyp ^11.2.0, so no upstream path ' +
+        'reaches 8.x at any depth; cacache 21.0.2 drops the tar dependency outright but ' +
+        'only behind make-fetch-happen 16 (also cross-major). A cross-major override to ' +
+        'tar ^8 under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides ' +
+        'only when a parent range blocks resolution, never majors", ' +
+        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
+        'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
+        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
+        'id in this family and ALL 22 tar entries — their justifications and their ' +
+        'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
+        'no partial removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-rgjp-p5j7-w36x',
+    },
+  ],
+  [
+    'GHSA-wpwg-r92p-fjjh',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (incomplete NUL-byte truncation in ' +
+        'ustar/GNU/PAX names causing name differentials and async crashes) only fires ' +
+        'when node-tar EXTRACTS an attacker-crafted archive while every extraction in ' +
+        'this repo consumes official nodejs.org/npm-registry tarballs over HTTPS with ' +
+        'pinned hosts); a patched release EXISTS (8.0.0, one of the 22-advisory ' +
+        'node-tar hardening batch published 2026-12-01/02, none withdrawn as of ' +
+        '2026-12-11) but is UNREACHABLE: the advisory range <8.0.0 covers every 7.x ' +
+        'release, tar 7.5.24 is the TOP of the 7.x line ever published (registry ' +
+        'version lists verified 2026-12-11 — no backport was issued for any id in the ' +
+        'batch), and the patched line is the 8.x major; the first parent release that ' +
+        'could consume it is node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 — itself the ' +
+        'newest release — pins node-gyp ^11.2.0, so no upstream path reaches 8.x at any ' +
+        'depth; cacache 21.0.2 drops the tar dependency outright but only behind ' +
+        'make-fetch-happen 16 (also cross-major). A cross-major override to tar ^8 ' +
+        'under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides only ' +
+        'when a parent range blocks resolution, never majors", ' +
+        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
+        'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
+        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
+        'id in this family and ALL 22 tar entries — their justifications and their ' +
+        'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
+        'no partial removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-wpwg-r92p-fjjh',
+    },
+  ],
+  [
+    'GHSA-xm6h-2993-3ch9',
+    {
+      package: 'tar',
+      justification:
+        'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
+        '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
+        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        'native build — site builds output static files, nothing in this chain is ' +
+        'served to users, and this flaw class (quadratic PathReservations.getDirs() ' +
+        'memory amplification via unbounded symlink linkpath depth (uncatchable OOM ' +
+        'kill)) only fires when node-tar EXTRACTS an attacker-crafted archive while ' +
+        'every extraction in this repo consumes official nodejs.org/npm-registry ' +
+        'tarballs over HTTPS with pinned hosts); a patched release EXISTS (8.0.0, one ' +
+        'of the 22-advisory node-tar hardening batch published 2026-12-01/02, none ' +
+        'withdrawn as of 2026-12-11) but is UNREACHABLE: the advisory range <8.0.0 ' +
+        'covers every 7.x release, tar 7.5.24 is the TOP of the 7.x line ever published ' +
+        '(registry version lists verified 2026-12-11 — no backport was issued for any ' +
+        'id in the batch), and the patched line is the 8.x major; the first parent ' +
+        'release that could consume it is node-gyp 13.2.0 (tar ^8.0.2) while ttf2woff2 ' +
+        '— itself the newest release — pins node-gyp ^11.2.0, so no upstream path ' +
+        'reaches 8.x at any depth; cacache 21.0.2 drops the tar dependency outright but ' +
+        'only behind make-fetch-happen 16 (also cross-major). A cross-major override to ' +
+        'tar ^8 under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides ' +
+        'only when a parent range blocks resolution, never majors", ' +
+        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
+        'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
+        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
+        'id in this family and ALL 22 tar entries — their justifications and their ' +
+        'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
+        'no partial removal. Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-xm6h-2993-3ch9',
+    },
+  ],
+  // The css-what 8.1 batch — 3 ids, no consumer can accept the fix yet.
+  [
+    'GHSA-2xp8-p559-r942',
+    {
+      package: 'css-what',
+      justification:
+        'dev-chain-only (pa11y-ci 5.0.0 -> cheerio 1.2.0 -> cheerio-select 2.1.0 -> ' +
+        'css-select 5.2.2 -> css-what 6.2.2; the accessibility harness parses selectors ' +
+        'drawn from this repo\'s OWN authored brand-kit stylesheets while scanning local ' +
+        'dist — no untrusted selector string reaches the parser and nothing ships to ' +
+        'users; the flaw here (a parser call-stack overflow on deeply nested selector ' +
+        'input) needs hostile selector text the harness never sees); a patched release ' +
+        'EXISTS (8.1.0, css-what advisories published 2026-12-10, not withdrawn as of ' +
+        '2026-12-11) but is UNREACHABLE: the advisory range >=2.0.0 <8.1.0 flags every ' +
+        'css-what below 8.1.0 including the current 7.x/8.0.x tops, css-what 6.2.2 is ' +
+        'the TOP of the 6.x line ever published (registry version lists verified ' +
+        '2026-12-11 — no backport), css-select 7.0.0 is the first release declaring ' +
+        'css-what ^8.0.0 (resolving past 8.1.0) but cheerio-select 2.1.0 — itself the ' +
+        'newest — pins css-select ^5.1.0 and cheerio 1.2.0 — the newest — pins ' +
+        'cheerio-select ^2.1.0, so NO current upstream release can consume a patched ' +
+        'css-what at any depth. A cross-major override was REJECTED: css-what 7/8 ' +
+        'changed parser/serializer AST contracts unaudited for css-select 5, and S430 ' +
+        'discipline ("overrides only when a parent range blocks resolution, never ' +
+        'majors", deps-audit-floors.test.mjs header) bars forcing that boundary for a ' +
+        'DoS/injection class reachable only through hostile stylesheets this repo does ' +
+        'not parse. UPSTREAM WATCH (the removal plan): once cheerio/cheerio-select ' +
+        'adopt css-select ^7 (or any parent declares css-what >=8.1.0), `npm update` ' +
+        'clears the family and all three css-what entries plus their ' +
+        'test/audit-gate.test.mjs fixtures come out together in one reviewed prune. ' +
+        'Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-2xp8-p559-r942',
+    },
+  ],
+  [
+    'GHSA-4x64-245j-54h4',
+    {
+      package: 'css-what',
+      justification:
+        'dev-chain-only (pa11y-ci 5.0.0 -> cheerio 1.2.0 -> cheerio-select 2.1.0 -> ' +
+        'css-select 5.2.2 -> css-what 6.2.2; the accessibility harness parses selectors ' +
+        'drawn from this repo\'s OWN authored brand-kit stylesheets while scanning local ' +
+        'dist — no untrusted selector string reaches the parser and nothing ships to ' +
+        'users; the flaw here (acceptance and re-emission of raw CSS structural ' +
+        'delimiters enabling scope-escape/CSS injection in downstream consumers) needs ' +
+        'hostile selector text the harness never sees); a patched release EXISTS ' +
+        '(8.1.0, css-what advisories published 2026-12-10, not withdrawn as of ' +
+        '2026-12-11) but is UNREACHABLE: the advisory range >=3.0.0 <8.1.0 flags every ' +
+        'css-what below 8.1.0 including the current 7.x/8.0.x tops, css-what 6.2.2 is ' +
+        'the TOP of the 6.x line ever published (registry version lists verified ' +
+        '2026-12-11 — no backport), css-select 7.0.0 is the first release declaring ' +
+        'css-what ^8.0.0 (resolving past 8.1.0) but cheerio-select 2.1.0 — itself the ' +
+        'newest — pins css-select ^5.1.0 and cheerio 1.2.0 — the newest — pins ' +
+        'cheerio-select ^2.1.0, so NO current upstream release can consume a patched ' +
+        'css-what at any depth. A cross-major override was REJECTED: css-what 7/8 ' +
+        'changed parser/serializer AST contracts unaudited for css-select 5, and S430 ' +
+        'discipline ("overrides only when a parent range blocks resolution, never ' +
+        'majors", deps-audit-floors.test.mjs header) bars forcing that boundary for a ' +
+        'DoS/injection class reachable only through hostile stylesheets this repo does ' +
+        'not parse. UPSTREAM WATCH (the removal plan): once cheerio/cheerio-select ' +
+        'adopt css-select ^7 (or any parent declares css-what >=8.1.0), `npm update` ' +
+        'clears the family and all three css-what entries plus their ' +
+        'test/audit-gate.test.mjs fixtures come out together in one reviewed prune. ' +
+        'Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-4x64-245j-54h4',
+    },
+  ],
+  [
+    'GHSA-9j36-46c5-8qff',
+    {
+      package: 'css-what',
+      justification:
+        'dev-chain-only (pa11y-ci 5.0.0 -> cheerio 1.2.0 -> cheerio-select 2.1.0 -> ' +
+        'css-select 5.2.2 -> css-what 6.2.2; the accessibility harness parses selectors ' +
+        'drawn from this repo\'s OWN authored brand-kit stylesheets while scanning local ' +
+        'dist — no untrusted selector string reaches the parser and nothing ships to ' +
+        'users; the flaw here (a serializer call-stack exhaustion on deeply nested ' +
+        'selector ASTs) needs hostile selector text the harness never sees); a patched ' +
+        'release EXISTS (8.1.0, css-what advisories published 2026-12-10, not withdrawn ' +
+        'as of 2026-12-11) but is UNREACHABLE: the advisory range >=3.0.0 <8.1.0 flags ' +
+        'every css-what below 8.1.0 including the current 7.x/8.0.x tops, css-what ' +
+        '6.2.2 is the TOP of the 6.x line ever published (registry version lists ' +
+        'verified 2026-12-11 — no backport), css-select 7.0.0 is the first release ' +
+        'declaring css-what ^8.0.0 (resolving past 8.1.0) but cheerio-select 2.1.0 — ' +
+        'itself the newest — pins css-select ^5.1.0 and cheerio 1.2.0 — the newest — ' +
+        'pins cheerio-select ^2.1.0, so NO current upstream release can consume a ' +
+        'patched css-what at any depth. A cross-major override was REJECTED: css-what ' +
+        '7/8 changed parser/serializer AST contracts unaudited for css-select 5, and ' +
+        'S430 discipline ("overrides only when a parent range blocks resolution, never ' +
+        'majors", deps-audit-floors.test.mjs header) bars forcing that boundary for a ' +
+        'DoS/injection class reachable only through hostile stylesheets this repo does ' +
+        'not parse. UPSTREAM WATCH (the removal plan): once cheerio/cheerio-select ' +
+        'adopt css-select ^7 (or any parent declares css-what >=8.1.0), `npm update` ' +
+        'clears the family and all three css-what entries plus their ' +
+        'test/audit-gate.test.mjs fixtures come out together in one reviewed prune. ' +
+        'Re-verify advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-9j36-46c5-8qff',
+    },
+  ],
+  // glob, flagged only inside the deliberate globby@7 carve-out.
+  [
+    'GHSA-c6wh-w8c3-cv3g',
+    {
+      package: 'glob',
+      justification:
+        'the ONLY flagged node is the glob@7.2.3 NESTED under globby@7.1.1 (pa11y-ci ' +
+        '5.0.0 -> globby 7.1.1 -> glob ^7.1.2) — held there by this repo\'s DELIBERATE ' +
+        'overrides carve-out ("globby": {"glob": "^7.2.3"}): the root "glob": "^14.0.6" ' +
+        'override pushes every OTHER glob in the tree (the ^10/^11/^13/^14 consumers ' +
+        'under cacache, htmlhint, linkinator and @sentry/bundler-plugins) onto the ' +
+        'deduped patched 14.0.7, while globby@7 predates glob\'s promise-API rewrite and ' +
+        'calls callback signatures removed in v8+; dev-chain-only — globby enumerates ' +
+        'LOCAL dist files under this repo\'s own patterns inside the pa11y-ci harness, ' +
+        'and the advisory (absolute ignore patterns silently bypassed when root/cwd ' +
+        'contains brace characters, published 2026-12-04, not withdrawn as of ' +
+        '2026-12-11) matters only for security-relevant ignore lists, which nothing in ' +
+        'this tree maintains (the pa11y config carries no ignore globs); a patched ' +
+        'release EXISTS (14.0.6) but is UNREACHABLE for globby@7: glob 7.2.3 is the ' +
+        'LAST 7.x release ever published (registry version lists verified 2026-12-11 — ' +
+        'no backport line), and overriding globby@7 onto 14.x is exactly the ' +
+        'cross-major API break the carve-out exists to dodge — forced overrides across ' +
+        'majors are rejected per S430 discipline ("overrides only when a parent range ' +
+        'blocks resolution, never majors", deps-audit-floors.test.mjs header). UPSTREAM ' +
+        'WATCH (the removal plan): when pa11y-ci ships with a globby that runs on glob ' +
+        '^10/^11/^14 natively, delete the "globby" carve-out override entirely and ' +
+        'REMOVE this entry with its fixtures in the same reviewed prune. Re-verify ' +
+        'advisory status by 2027-03-11: ' +
+        'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g',
     },
   ],
 ]);

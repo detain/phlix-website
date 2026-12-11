@@ -100,7 +100,15 @@ jobs:
         # lockfile-only and allow-listed deepmerge GHSA-gcqx + zod GHSA-mrhx;
         # 2026-10-30 (run 41160570118) allow-listed glob GHSA-3g3m + minimatch
         # GHSA-g3hv — no in-range fix either time (proofs per entry), lockfile
-        # and package.json untouched.
+        # and package.json untouched. A fourth drift batch (runs 48659975347 +
+        # 48659975355 at tip fe36f7f98, 2026-12-10) allow-listed 26 more ids —
+        # 22 node-tar advisories fixed only at the 8.x major (installed 7.5.24
+        # is top-of-7.x ever), 3 css-what advisories fixed only at 8.1.0 (no
+        # current cheerio stack can consume it) and glob GHSA-c6wh (flagged
+        # solely at the glob@7.2.3 under the deliberate globby carve-out):
+        # `npm audit fix --dry-run` proposes zero actions, and again lockfile
+        # and package.json stay untouched — per-entry proofs and removal
+        # rituals live with the entries in scripts/audit-gate.mjs.
         # Exit codes: 0 clean-or-allowed-only, 1 any other
         # advisory id, 2 broken/unreadable audit (an unread verdict is never
         # a green one). Raw exit is preserved: no continue-on-error, no
