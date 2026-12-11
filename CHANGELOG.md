@@ -21,6 +21,12 @@ Keep a Changelog; versions follow SemVer.
   per-site `BUILD_LOG.md` / `FINAL-REVIEW.md` archives. `plan_site_regen.md`
   §0.5's stale-tooling bullet is annotated RESOLVED with the per-file
   dispositions (finding phlix-website-031, S-website-26).
+- Retirement forward-fix (2026-12-11, residual of S-website-26): the
+  `docs/history/` archive index still described `tools/render.mjs` as an
+  archived tool that "still loads" the registry — it is deleted, not archived,
+  so the index now states present truth (era readers named in the past tense;
+  nothing live loads the registry). The archived artefacts themselves keep
+  their era prose. Author-facing `render.mjs` pointers: zero.
 - The contrast cure is now regression-guarded: `test/contrast-token-pairs.test.mjs`
   recomputes the finding's named colour-pair classes over the current kit
   lineup (41 muted-on-background pairs including the afrofuturism neutral pair
