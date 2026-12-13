@@ -43,9 +43,22 @@
 // `--all` audits the shipped surface against RENDER_ALL_DEFECT_BUDGET: an
 // only-downward ratchet pinned from the measured baseline (same doctrine as
 // tools/a11y.mjs's failing-page budget — a born-red gate gets muted).
+// The MEASUREMENT is determinism-pinned (PLATE2-WEBTRIAGE): CSS animation
+// phases frozen at fixed samples, overlap dedup on physical identity, and the
+// page set taken from the build manifest — so the count is a function of the
+// code, never of runner timing or dist/ clutter.
 // `--site` stays an author's deep probe: exit 1 on any FAIL.
 
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -96,7 +109,7 @@ function canonicalSort(files) {
 // measured baseline is a budget, never a clean bill of health. Mirror of tools/
 // a11y.mjs's failing-page ratchet: a gate born red is a gate muted; a gate with
 // a pinned, only-downward count is a gate that can actually fail a regression.
-export const RENDER_ALL_DEFECT_BUDGET = 761; // measured 2026-12-04: 761 defects across 81 shipped pages; identical defect set across two full runs (~9m40s each)
+export const RENDER_ALL_DEFECT_BUDGET = 759; // measured 2026-12-12: 759 defects across the 81 manifest-pinned pages; identical ordered fail/warn/page arrays across THREE concurrent full runs (PLATE2-WEBTRIAGE determinism cure). 761→759: the drop is the cure itself — one animated overlap caught mid-motion by both coverage samples used to count twice under two rounded sizes; physical-identity dedup measures it once.
 
 // reported PASS and a human reviewer found it by hand. Any kit whose component
 // breakpoints disagree with its nav breakpoint has a band like this.
@@ -332,6 +345,35 @@ const ZOOM_REPORT = () => {
 };
 
 /**
+ * Determinism pin (PLATE2-WEBTRIAGE, 2026-12-12): freeze every RUNNING CSS
+ * animation/transition at an exact timeline phase before a geometry sample.
+ *
+ * The ratchet's counts moved across runs of the SAME commit because the
+ * samples were taken at wall-clock moments: between the at-load sample and
+ * the settled re-sample (a real 4s sleep) an animated floater's rect moved,
+ * so the same physical overlap was deduped by a key that EMBEDS the rounded
+ * overlap size — and got counted twice, once per size, whenever the phase at
+ * sample time differed. Runner load shifts the phase under every `evaluate`,
+ * which is why CI measured 761 and 767 defects at the same build. Pausing
+ * running animations at a fixed `currentTime` makes each sample a function of
+ * the document, not of when the harness happened to run. Already-paused or
+ * finished animations are left alone: they sit at states the site itself made
+ * deterministic. --site deep mode shares the pin on purpose — the two modes
+ * must not measure by different rules.
+ */
+const PIN_PHASE = (phaseMs) => {
+  for (const a of document.getAnimations()) {
+    if (a.playState !== 'running') continue;
+    try {
+      a.pause();
+      a.currentTime = phaseMs;
+    } catch {
+      // animation detached mid-sample; nothing left to freeze
+    }
+  }
+};
+
+/**
  * Which interactive controls are covered by something painted on top.
  * Extracted so it can be run twice: once at load, and again after a delay,
  * because a mascot's tip bubble / idle animation appears on a timer and is not
@@ -392,9 +434,17 @@ async function coveredControls(page) {
         const hit = document.elementFromPoint(px, py);
         if (!hit) continue;
         if (hit !== fl && !fl.contains(hit)) continue; // floater is behind
+        const ctaLabel = label(el);
+        const flDesc = describe(fl);
+        const flPos = getComputedStyle(fl).position;
         found.push({
-          cta: label(el),
-          over: `${describe(fl)} (${getComputedStyle(fl).position}, ${Math.round(iw)}x${Math.round(ih)}px overlap)`,
+          cta: ctaLabel,
+          over: `${flDesc} (${flPos}, ${Math.round(iw)}x${Math.round(ih)}px overlap)`,
+          // Physical identity: WHICH floater over WHICH control. The overlap
+          // size stays in the printed message but NOT in the dedup key — a
+          // key carrying a measured size double-counts one defect whenever
+          // the two samples catch the floater at different positions.
+          id: `float:${flDesc}|${flPos}|${ctaLabel}`,
         });
       }
     }
@@ -408,7 +458,8 @@ async function coveredControls(page) {
       const hit = document.elementFromPoint(cx, cy);
       if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
       if (floaters.includes(hit)) continue; // already reported above
-      found.push({ cta: label(el), over: describe(hit) });
+      const ctaLabel = label(el);
+      found.push({ cta: ctaLabel, over: describe(hit), id: `stack:${describe(hit)}|${ctaLabel}` });
     }
     return found;
   });
@@ -438,6 +489,9 @@ async function probePage({ browser, renderDir, pageFile, vp, fails, warns, settl
     waitUntil: 'networkidle0',
     timeout: 30000,
   });
+  // Freeze the moving parts at phase 0 so PAGE_REPORT, the at-load coverage
+  // sample below, and every later run see the same geometry (PIN_PHASE).
+  await page.evaluate(PIN_PHASE, 0);
 
   const report = await page.evaluate(PAGE_REPORT);
 
@@ -455,10 +509,14 @@ async function probePage({ browser, renderDir, pageFile, vp, fails, warns, settl
   // the timers fire, so a mascot tip bubble / idle pose that appears seconds
   // after load is tested too. Union of both, de-duplicated.
   const atLoad = await coveredControls(page).catch(() => []);
+  // Let JS timers fire for the full 4s (that is the settled semantics the
+  // mascot-bubble-on-a-timer law needs), then pin every CSS animation that
+  // those timers started or advanced to phase 4000 before BOTH settled
+  // samples, so the re-probe measures a state every run reproduces.
   const delayed = settle
-    ? await new Promise((r) => setTimeout(r, 4000)).then(() =>
-        coveredControls(page).catch(() => []),
-      )
+    ? await new Promise((r) => setTimeout(r, 4000))
+        .then(() => page.evaluate(PIN_PHASE, 4000))
+        .then(() => coveredControls(page).catch(() => []))
     : [];
   // Re-test horizontal overflow at the same settled moment. The load-time
   // sample above runs inside the first `evaluate`, so anything that widens
@@ -488,7 +546,7 @@ async function probePage({ browser, renderDir, pageFile, vp, fails, warns, settl
 
   const seenOverlap = new Set();
   for (const o of [...atLoad, ...delayed]) {
-    const key = `${o.over}|${o.cta}`;
+    const key = o.id ?? `${o.over}|${o.cta}`;
     if (seenOverlap.has(key)) continue;
     seenOverlap.add(key);
     if (seenOverlap.size > 6) break;
@@ -549,6 +607,7 @@ async function zoomProbe({ browser, renderDir, pageFile, fails }) {
   await zoomPage.goto(pathToFileURL(join(renderDir, pageFile)).href, {
     waitUntil: 'networkidle0',
   });
+  await zoomPage.evaluate(PIN_PHASE, 0);
   const z = await zoomPage.evaluate(ZOOM_REPORT);
   if (z.scrollWidth > z.innerWidth + 1) {
     fails.push(
@@ -568,9 +627,13 @@ const siteFlag = argv.indexOf('--site');
 const slug = siteFlag === -1 ? null : argv[siteFlag + 1];
 const all = argv.includes('--all');
 const wantShots = argv.includes('--shots');
+const reportFlag = argv.indexOf('--report');
+const reportPath = reportFlag === -1 ? null : resolve(argv[reportFlag + 1]);
 
 if (!slug && !all) {
-  console.error('usage: node tools/render-check.mjs --site <slug> [--shots] | --all');
+  console.error(
+    'usage: node tools/render-check.mjs --site <slug> [--shots] | --all [--report <path>]',
+  );
   process.exit(1);
 }
 if (slug && all) {
@@ -596,13 +659,53 @@ if (all) {
     );
     process.exit(1);
   }
-  // Shipped landing surface: the generated root pages, then each kit's home.
-  const rootHtml = canonicalSort(readdirSync(DIST).filter((f) => f.endsWith('.html')));
-  const kitIndex = readdirSync(DIST, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && existsSync(join(DIST, d.name, 'index.html')))
-    .map((d) => `${d.name}/index.html`)
-    .sort();
-  const pages = [...rootHtml, ...kitIndex];
+  // Shipped landing surface, pinned to the build's own manifest instead of a
+  // raw readdir: dist/assets/js/kit-manifest.js is written by tools/build.mjs
+  // from the kitSummaries that actually emitted pages, so the audited set is
+  // "what the build shipped" — a stray html dropped into dist/ (leftover
+  // experiment, hand-copy) can never join the denominator and move the ratchet
+  // between boxes. Anything on disk that the manifest does not claim is
+  // reported as an advisory but NOT probed.
+  const manifestSrc = readFileSync(join(DIST, 'assets', 'js', 'kit-manifest.js'), 'utf8');
+  const manifestMatch = manifestSrc.match(/^window\.__PHLIX_KITS__\s*=\s*(.+?);\s*$/s);
+  if (!manifestMatch) {
+    await browser.close();
+    console.error(
+      '[render-check] --all: dist/assets/js/kit-manifest.js missing or unparseable — rebuild dist/ (`npm run build`) before gating',
+    );
+    process.exit(1);
+  }
+  const shippedKits = JSON.parse(manifestMatch[1])
+    .filter((k) => k && k.built === true)
+    .map((k) => k.slug);
+  // Root pages build.mjs generates: exactly these two, in canonical order.
+  const ROOT_PAGES = ['index.html', '404.html'];
+  const pages = [
+    ...ROOT_PAGES,
+    ...shippedKits.map((s) => `${s}/index.html`).sort((a, b) => a.localeCompare(b)),
+  ];
+  const absent = pages.filter((p) => !existsSync(join(DIST, p)));
+  if (absent.length) {
+    await browser.close();
+    console.error(
+      `[render-check] --all: manifest-pinned page(s) missing from dist/: ${absent.join(', ')} — rebuild dist/ before gating`,
+    );
+    process.exit(1);
+  }
+  const diskHtml = new Set([
+    ...readdirSync(DIST).filter((f) => f.endsWith('.html')),
+    ...readdirSync(DIST, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && d.name !== 'assets')
+      .flatMap((d) =>
+        existsSync(join(DIST, d.name, 'index.html')) ? [`${d.name}/index.html`] : [],
+      ),
+  ]);
+  const unlisted = [...diskHtml].filter((p) => !pages.includes(p));
+  if (unlisted.length) {
+    console.log(
+      `[render-check] --all: NOTE — ${unlisted.length} dist html not claimed by the build manifest (advisory, NOT probed): ${unlisted.join(', ')}`,
+    );
+  }
   const fails = [];
   const warns = [];
   try {
@@ -626,9 +729,24 @@ if (all) {
   console.log(
     `\n[render-check] --all: ${pages.length} shipped page(s) x ${VIEWPORTS_ALL.length} viewport(s) (settle probe at 320x640)`,
   );
-  for (const m of fails.slice(0, 40)) console.log(`   ✗ ${m}`);
+  if (reportPath) {
+    writeFileSync(
+      reportPath,
+      JSON.stringify({ budget: RENDER_ALL_DEFECT_BUDGET, pages, fails, warns }, null, 1) + '\n',
+      'utf8',
+    );
+    console.log(
+      `[render-check] --all: full machine-readable report (${fails.length} fails / ${warns.length} warns) → ${reportPath}`,
+    );
+  }
+  // A ratchet FAIL enumerates EVERY defect. A red gate that hides its tail
+  // behind a print cap cannot be triaged — that blindness is exactly what the
+  // cure register banked as recommendation (a). PASS output stays capped so
+  // routine logs stay readable.
+  const overBudget = fails.length > RENDER_ALL_DEFECT_BUDGET;
+  for (const m of overBudget ? fails : fails.slice(0, 40)) console.log(`   ✗ ${m}`);
   for (const m of warns.slice(0, 20)) console.log(`   ⚠ ${m}`);
-  if (fails.length > RENDER_ALL_DEFECT_BUDGET) {
+  if (overBudget) {
     console.log(
       `[render-check] RENDER RATCHET — FAIL: ${fails.length} defect(s) > budget ${RENDER_ALL_DEFECT_BUDGET} (+${fails.length - RENDER_ALL_DEFECT_BUDGET}). Counts may only FALL: cure the page(s) above, or re-pin the budget with a written justification for each accepted defect.`,
     );

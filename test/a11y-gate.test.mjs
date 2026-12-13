@@ -386,7 +386,53 @@ test('render-check --all carries the same only-downward ratchet doctrine', () =>
   );
   assert.ok(
     Number(m[1]) > 0,
-    `budget parsed ${m[1]}; the shipped corpus measured 761 defects, so a zero floor is fictional`,
+    `budget parsed ${m[1]}; the shipped corpus measured hundreds of defects, so a zero floor is fictional`,
+  );
+});
+
+// The ratchet is only trustworthy if the MEASUREMENT is deterministic. CI
+// measured 761 and 767 defects at the SAME commit because the harness sampled
+// running CSS animations at wall-clock moments — an animated floater moved
+// between the two coverage samples, its rounded overlap size entered the
+// dedup key, and one physical defect was counted twice (once per size).
+// PLATE2-WEBTRIAGE pinned the phases and the identity key; these assertions
+// keep the cure from silently eroding back into a timing-dependent probe.
+test('render-check --all measures at pinned phases, not wall-clock moments', () => {
+  const src = readFileSync(resolve(root, 'tools/render-check.mjs'), 'utf8');
+  assert.match(
+    src,
+    /const PIN_PHASE = \(phaseMs\) => \{/,
+    'every geometry sample must freeze running animations at an exact phase',
+  );
+  assert.match(
+    src,
+    /playState !== 'running'/,
+    'only RUNNING animations may be overridden — CSS-paused ones are already deterministic',
+  );
+  const pins = (src.match(/[Pp]age\.evaluate\(PIN_PHASE/g) || []).length;
+  assert.ok(
+    pins >= 3,
+    `PIN_PHASE must run at load, at the settled sample, and in the zoom pass (found ${pins})`,
+  );
+  assert.match(
+    src,
+    /id: `float:/,
+    'floater-overlap findings must carry a physical identity key (floater+control), not a measured size',
+  );
+  assert.match(
+    src,
+    /const key = o\.id \?\? /,
+    'the settle-union dedup must consume the identity key',
+  );
+  assert.match(
+    src,
+    /kit-manifest\.js/,
+    'the --all page set is pinned to the build manifest so a stray dist file cannot join the denominator',
+  );
+  assert.match(
+    src,
+    /overBudget \? fails : fails\.slice\(0, 40\)/,
+    'a ratchet FAIL must enumerate every defect (cure-register recommendation (a)); only PASS output stays capped',
   );
 });
 
@@ -414,14 +460,29 @@ function vocabFixture(name) {
 
 test('measureKitCoverage: literals are measurable, chains/absence are offenders', () => {
   const { dir, site } = vocabFixture('core');
-  site('clean-kit', ':root {\n--color-bg: #0d0d0d;\n--color-text: #ffffff;\n--color-primary: #f72585;\n}');
-  site('chain-kit', ':root {\n--color-bg: var(--xx-bg);\n--color-text: #fff;\n--color-primary: #00b4d8;\n}');
+  site(
+    'clean-kit',
+    ':root {\n--color-bg: #0d0d0d;\n--color-text: #ffffff;\n--color-primary: #f72585;\n}',
+  );
+  site(
+    'chain-kit',
+    ':root {\n--color-bg: var(--xx-bg);\n--color-text: #fff;\n--color-primary: #00b4d8;\n}',
+  );
   site('absent-kit', ':root {\n--color-bg: #0a0a0a;\n--color-primary: #00b4d8;\n}');
   const cov = measureKitCoverage(
     [
-      { slug: 'clean-kit', kit: { colors: { background: '#0D0D0D', text: '#FFFFFF', primary: '#F72585' } } },
-      { slug: 'chain-kit', kit: { colors: { background: '#0A0A0A', text: '#E0E1DD', primary: '#00B4D8' } } },
-      { slug: 'absent-kit', kit: { colors: { background: '#0A0A0A', text: '#E0E1DD', primary: '#00B4D8' } } },
+      {
+        slug: 'clean-kit',
+        kit: { colors: { background: '#0D0D0D', text: '#FFFFFF', primary: '#F72585' } },
+      },
+      {
+        slug: 'chain-kit',
+        kit: { colors: { background: '#0A0A0A', text: '#E0E1DD', primary: '#00B4D8' } },
+      },
+      {
+        slug: 'absent-kit',
+        kit: { colors: { background: '#0A0A0A', text: '#E0E1DD', primary: '#00B4D8' } },
+      },
     ],
     join(dir, 'sites'),
   );
@@ -445,19 +506,36 @@ test('measureKitCoverage: non-colour-fact roles and sanctioned exemptions do not
   site('stellar-command', ':root {\n--color-bg: #0b132b;\n--color-text: #fff;\n}');
   const cov = measureKitCoverage(
     [
-      { slug: 'object-role', kit: { colors: { background: '#0A0A0A', text: { primary: '#E0E1DD' }, primary: '#00B4D8' } } },
-      { slug: 'stellar-command', kit: { colors: { background: '#0B132B', text: '#FFFFFF', primary: '#5BC0BE' } } },
+      {
+        slug: 'object-role',
+        kit: {
+          colors: { background: '#0A0A0A', text: { primary: '#E0E1DD' }, primary: '#00B4D8' },
+        },
+      },
+      {
+        slug: 'stellar-command',
+        kit: { colors: { background: '#0B132B', text: '#FFFFFF', primary: '#5BC0BE' } },
+      },
     ],
     join(dir, 'sites'),
   );
-  assert.equal(cov.measurable, 2, 'a skipped role and an exempted role are both measurable, not silently broken');
+  assert.equal(
+    cov.measurable,
+    2,
+    'a skipped role and an exempted role are both measurable, not silently broken',
+  );
   assert.deepEqual(cov.offenders, []);
 });
 
 test('measureKitCoverage: a site with no css tree is named, not counted', () => {
   const { dir } = vocabFixture('nocss');
   const cov = measureKitCoverage(
-    [{ slug: 'ghost-site', kit: { colors: { background: '#000000', text: '#FFFFFF', primary: '#FFFFFF' } } }],
+    [
+      {
+        slug: 'ghost-site',
+        kit: { colors: { background: '#000000', text: '#FFFFFF', primary: '#FFFFFF' } },
+      },
+    ],
     join(dir, 'sites'),
   );
   assert.equal(cov.measurable, 0);
@@ -468,7 +546,10 @@ test('measureKitCoverage: a site with no css tree is named, not counted', () => 
 
 test('the a11y tool wires the denominator as a gate, after the corpus check', () => {
   const src = stripComments(readFileSync(resolve(root, 'tools/a11y.mjs'), 'utf8'));
-  assert.ok(src.includes('export function measureKitCoverage'), 'the denominator must be an exported policy');
+  assert.ok(
+    src.includes('export function measureKitCoverage'),
+    'the denominator must be an exported policy',
+  );
   assert.ok(src.includes('measurable kits:'), 'the run must STATE the denominator');
   assert.ok(src.includes('vocabulary denominator'), 'and name what it measures');
   // Order law: the empty-corpus refusal (behaviourally pinned above by the
@@ -476,6 +557,13 @@ test('the a11y tool wires the denominator as a gate, after the corpus check', ()
   // spawns nothing; the kit gate must exit nonzero on a shortfall.
   const corpus = src.indexOf('empty corpus');
   const gate = src.indexOf('measurable kits:');
-  assert.ok(corpus !== -1 && gate !== -1 && corpus < gate, 'corpus check must precede the denominator');
-  assert.match(src, /coverage\.measurable\s*<\s*coverage\.shipped[\s\S]{0,400}?process\.exit\(1\)/, 'a shortfall must hard-fail the run');
+  assert.ok(
+    corpus !== -1 && gate !== -1 && corpus < gate,
+    'corpus check must precede the denominator',
+  );
+  assert.match(
+    src,
+    /coverage\.measurable\s*<\s*coverage\.shipped[\s\S]{0,400}?process\.exit\(1\)/,
+    'a shortfall must hard-fail the run',
+  );
 });
