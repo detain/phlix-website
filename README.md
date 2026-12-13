@@ -191,7 +191,10 @@ through `pages.yml`'s `gates` job, which mirrors `lint.yml`'s `lint` + `unit`
 jobs step-for-step. The gates, in `pages.yml` order:
 `npm ci`, the "Runner Chrome for puppeteer" resolution probe (phlix-website-049 —
 installs skip puppeteer's unpinned browser download; the gates use the runner
-image's Chrome),
+image's Chrome), the "Pinned Chrome for render parity" probe (PLATE2-WEBTRIAGE —
+installs puppeteer's pinned chrome@152.0.7977.42 with its binary sha256-verified,
+and points only the render-parity leg at it, so the ratchet measures against the
+browser build its floor was pinned on; every other leg keeps the runner's Chrome),
 `npm run format:check`, `npm run lint:html`, `npm run lint:css`,
 `npm run lint:js`, `npm run lint:es-floor`, `node scripts/audit-gate.mjs`,
 `npm run meta`, `npm run build`, `npm run test:unit`, `npm run a11y`,
