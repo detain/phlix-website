@@ -80,6 +80,31 @@ jobs:
         run: |
           CHROME_BIN="$(command -v google-chrome-stable || command -v google-chrome)"
           echo "PUPPETEER_EXECUTABLE_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+      # PLATE2-WEBTRIAGE (2026-12-13): the render-parity ratchet is a
+      # MEASUREMENT and a measurement needs a pinned instrument. The runner
+      # image's google-chrome-stable above floats monthly — the same sha and
+      # the same build measured 761, 767 and 773 defects across runs/eras at
+      # the pre-cure tip, and a newer engine reflows quantum-stream's 320x640
+      # hero reveal into 6 extra zero-width findings the pinned build does
+      # not emit. This step installs the EXACT Chrome-for-Testing build the
+      # ratchet floor was measured against and verifies its sha256 against
+      # the recorded digest before exporting its path; the render-parity step
+      # below runs against it (step env overrides the runner chrome above,
+      # which the a11y leg keeps — axe is DOM-based and predates this law).
+      # The bytes ARE pinned, so deploy-gate law 9 (no npm-ci postinstall
+      # CDN fetch) stays satisfied: SKIP_DOWNLOAD remains on every install.
+      # Mirrored byte-identically from lint.yml's `lint` job
+      # (deploy-gate.test.mjs pins the command sets against each other).
+      - name: Pinned Chrome for render parity
+        run: |
+          set -e
+          CHROME_VERSION=152.0.7977.42
+          CHROME_SHA256=9a1fec86405041cdf16c9977d022130c4caf96da6d1a9a20b1767b4ae370e8f6
+          npx --no-install @puppeteer/browsers install "chrome@${CHROME_VERSION}" --path "$RUNNER_TEMP/pinned-chrome" >/dev/null
+          PINNED_CHROME="$RUNNER_TEMP/pinned-chrome/chrome/linux-${CHROME_VERSION}/chrome-linux64/chrome"
+          test -x "$PINNED_CHROME"
+          echo "${CHROME_SHA256}  ${PINNED_CHROME}" | sha256sum -c - >/dev/null
+          echo "PINNED_CHROME=${PINNED_CHROME}" >> "$GITHUB_ENV"
       - name: Format check
         run: npm run format:check
       - name: Lint HTML (htmlhint)
@@ -135,6 +160,8 @@ jobs:
         run: npm run selfcheck
       - name: Render parity (render-check --all, shipped dist)
         if: ${{ !cancelled() }}
+        env:
+          PUPPETEER_EXECUTABLE_PATH: ${{ env.PINNED_CHROME }}
         run: npm run render-check:all
       - name: Link check — internal-only (relative paths + fragments)
         if: ${{ !cancelled() }}
