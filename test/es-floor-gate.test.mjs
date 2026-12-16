@@ -248,7 +248,7 @@ describe('CI + deploy wiring', () => {
   const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
 
   it('es-check is an EXACT-pinned devDependency (report shape is parsed by path)', () => {
-    assert.equal(pkg.devDependencies['es-check'], '9.9.1');
+    assert.equal(pkg.devDependencies['es-check'], '9.9.2');
   });
 
   it('lint:es-floor runs the gate script', () => {
