@@ -57,6 +57,12 @@
 //      CDN, and convict nothing. That hole is what review phlix-website-049
 //      was filed for; S-website-27 r1 mutation M1 (env removed from
 //      lighthouse.yml's install) convicted 0 tests before this law existed.
+//   10. The lock/manifest overrides mirror (review website-012): the lockfile
+//      root carries the manifest's overrides map — same keys, same order,
+//      size pinned — so a deploy can never `npm ci` a tree resolved against a
+//      different override set than package.json declares. npm ignores
+//      lock-vs-manifest override drift at install time; this law is the teeth
+//      it lacks.
 //
 // WHEN THIS FAILS
 // ---------------
@@ -66,7 +72,10 @@
 // gates — that re-opens the exact hole this file exists to keep shut. For
 // failure 9: restore the stripped env pin; re-counting
 // EXPECTED_NPM_CI_STEPS is legitimate only when the install roster genuinely
-// changed, and the commit must say which step moved and why.
+// changed, and the commit must say which step moved and why. For failure 10:
+// mirror the manifest's overrides into the lockfile root (or regenerate the
+// lock from the manifest); re-counting EXPECTED_OVERRIDE_KEYS is legitimate
+// only when the override set genuinely changed, on BOTH sides at once.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -397,4 +406,97 @@ test('every npm ci in all four workflows pins PUPPETEER_SKIP_DOWNLOAD, roster ex
       `\`${where}\` runs \`npm ci\` without \`PUPPETEER_SKIP_DOWNLOAD: '1'\` — puppeteer's postinstall would fetch a lockfile-unpinned Chrome from the Google CDN (review phlix-website-049). Restore the env block.`,
     );
   }
+});
+
+// ─── Lock/manifest overrides mirror (review website-012) ───────────────────────
+//
+// WHAT THIS LOCKS
+// ---------------
+// package.json declares the security-pin `overrides` map; npm resolves the
+// install tree against it. The lockfile root is the record of what was
+// actually resolved against — if it carries no (or a different) overrides
+// map, `npm ci` on the deploy path installs a tree whose provenance the
+// lockfile does not state, and npm itself never warns about the drift.
+// website-012 measured exactly that: 15 keys in the manifest, zero in the
+// lock, because the lock had been maintained by surgical hand-edits instead
+// of by the resolver.
+//
+// THE LAWS
+// --------
+//   a. Both sides parse and the manifest side is non-vacuous: the overrides
+//      map exists and carries EXPECTED_OVERRIDE_KEYS keys, so this test can
+//      never pass against a deleted map on either side.
+//   b. Byte-equal mirror: the lock root's overrides must serialize (JSON,
+//      key order included) exactly as the manifest's. Key order is part of
+//      the assertion because the acceptance names byte-equality, and a
+//      reordered copy is a copy nobody diffed against the manifest.
+//   c. Divergence is convicted: a planted lock/manifest mismatch — the test
+//      proves its own teeth by running the same comparison against a mutated
+//      copy and requiring it to fail.
+//
+// WHEN THIS FAILS: mirror the manifest's overrides into the lock root (or
+// regenerate the lock from the manifest with them present). Do not delete
+// law (b) or narrow it to a key-count check — a count-equal, content-
+// different map is the exact drift this catches.
+
+const MANIFEST_PATH = resolve(ROOT, 'package.json');
+const LOCK_PATH = resolve(ROOT, 'package-lock.json');
+
+// Measured at website-012: cookie, tmp, semver, lodash, external-editor,
+// chrome-launcher, rimraf, glob, globby, js-yaml, @opentelemetry/core,
+// @lhci/cli, qs, puppeteer, puppeteer-core.
+const EXPECTED_OVERRIDE_KEYS = 15;
+
+const overridesOf = (doc, label) => {
+  const ov = doc.overrides;
+  assert.ok(
+    ov && typeof ov === 'object' && !Array.isArray(ov),
+    `${label} has no overrides map — the mirror law would pass on nothing (a deleted map is a decision, not a drift; restore it or replace this law deliberately)`,
+  );
+  return ov;
+};
+
+test('the lockfile root mirrors package.json overrides byte-equal (website-012 law)', () => {
+  const manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
+  const lock = JSON.parse(readFileSync(LOCK_PATH, 'utf8'));
+
+  // (a) Non-vacuity + size pin on the manifest side.
+  const manifestOverrides = overridesOf(manifest, 'package.json');
+  assert.equal(
+    Object.keys(manifestOverrides).length,
+    EXPECTED_OVERRIDE_KEYS,
+    `package.json overrides changed size: found ${Object.keys(manifestOverrides).length}, expected ${EXPECTED_OVERRIDE_KEYS}. Re-count deliberately in the same commit that changes the map, and mirror the new map into package-lock.json's root.`,
+  );
+
+  // (b) The mirror: lock root carries the same map, same keys, same order,
+  // same values. JSON.stringify is order-sensitive, so this is byte-equality
+  // of the two maps as written.
+  assert.ok(
+    lock.packages && typeof lock.packages[''] === 'object',
+    'package-lock.json has no root ("" ) packages entry to mirror against',
+  );
+  const lockOverrides = overridesOf(lock.packages[''], 'package-lock.json root');
+  assert.deepEqual(
+    Object.keys(lockOverrides),
+    Object.keys(manifestOverrides),
+    'the lockfile root overrides have different keys or a different order than package.json — mirror the manifest map exactly (website-012)',
+  );
+  assert.equal(
+    JSON.stringify(lockOverrides),
+    JSON.stringify(manifestOverrides),
+    'the lockfile root overrides are not byte-equal to package.json:72 — npm ignores lock-vs-manifest override drift at install time, so this is the only teeth the pins have (website-012)',
+  );
+
+  // (c) Teeth: the comparison above must convict a planted divergence. Mutate
+  // a copy of the lock map (drop a key, change a pin) and require the
+  // byte-equality check to fail — a law that passes on a mutated copy is
+  // theater.
+  const planted = structuredClone(lockOverrides);
+  delete planted.puppeteer;
+  planted.semver = '^6.0.0';
+  assert.notEqual(
+    JSON.stringify(planted),
+    JSON.stringify(manifestOverrides),
+    'the byte-equality comparison cannot see a planted lock/manifest overrides divergence — this test itself is broken',
+  );
 });
