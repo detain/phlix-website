@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "font-sources-1.schema.json",
+  "title": "Phlix font-sources registry v1",
+  "description": "Shape of shared/data/font-sources.json: the resolved, licence-checked upstream source for every font family named by a brand kit or the root gallery. Written by tools/vendor-fonts.mjs --sources. The $schema reference in the registry is a relative ref that resolves to this file in-repo; no hosted copy of this schema exists or is claimed.",
+  "type": "object",
+  "required": ["$schema", "description", "generatedBy", "pool", "webPrefix", "families"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "pattern": "^\\./font-sources-1\\.schema\\.json$",
+      "description": "Relative ref to this schema file, resolved against the registry's own directory. Pinned exactly: a hosted URL is a ref that cannot be fetched."
+    },
+    "description": { "type": "string" },
+    "generatedBy": { "type": "string" },
+    "pool": { "type": "string", "description": "Repo-relative vendored-font pool directory." },
+    "webPrefix": { "type": "string", "description": "URL prefix the pool is published at." },
+    "families": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/family" }
+    }
+  },
+  "$defs": {
+    "family": {
+      "type": "object",
+      "required": [
+        "source",
+        "sourceFamily",
+        "category",
+        "licence",
+        "substitution",
+        "weights",
+        "faces",
+        "usedBy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "const": "google-fonts" },
+        "sourceFamily": { "type": "string", "minLength": 1 },
+        "category": { "type": ["string", "null"] },
+        "licence": {
+          "type": "object",
+          "required": ["spdx", "name", "url"],
+          "additionalProperties": false,
+          "properties": {
+            "spdx": { "type": "string", "minLength": 1 },
+            "name": { "type": "string", "minLength": 1 },
+            "url": { "type": "string", "pattern": "^https://" }
+          }
+        },
+        "substitution": {
+          "description": "null when the requested family resolved unchanged; otherwise the recorded substitution and its reason.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["requested", "resolved", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "requested": { "type": "string", "minLength": 1 },
+                "resolved": { "type": "string", "minLength": 1 },
+                "reason": { "type": "string", "minLength": 1 }
+              }
+            }
+          ]
+        },
+        "weights": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[0-9]{2,3}(-italic)?$" }
+        },
+        "faces": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[0-9]{2,3}(-italic)?$" },
+          "additionalProperties": { "$ref": "#/$defs/face" }
+        },
+        "usedBy": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+:[A-Za-z0-9._-]+$",
+            "description": "site-or-gallery:role, e.g. \"wilderness-trail:display\"; the \":css\" suffix marks hand-recorded faces used by kit-less gallery sites."
+          }
+        }
+      }
+    },
+    "face": {
+      "type": "object",
+      "required": ["file", "url", "sha256", "sourceWeight", "clamped"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "pattern": "^[a-z0-9-]+\\.woff2$" },
+        "url": { "type": "string", "pattern": "^https://" },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 digest of the vendored pool file; --download verifies pool bytes against it and --check re-verifies the whole pool."
+        },
+        "sourceWeight": { "type": "number" },
+        "clamped": { "type": "boolean" }
+      }
+    }
+  }
+}

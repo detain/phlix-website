@@ -467,7 +467,7 @@ async function buildSources(kits) {
   }
 
   const payload = {
-    $schema: 'https://phlix.dev/schema/font-sources-1.json',
+    $schema: './font-sources-1.schema.json',
     description:
       'Resolved, licence-checked upstream source for every font family named by a ' +
       'brand kit (brand-kits/*.js → fonts{}.family) or by the root gallery ' +
