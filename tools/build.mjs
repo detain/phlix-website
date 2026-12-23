@@ -7,15 +7,17 @@
 
 // Static build: for every brand kit in brand-kits/*.js, copy its hand-authored
 // site (sites/<slug>/) into dist/<slug>/. Authoring artifacts are dropped; the
-// pages themselves receive exactly eight transformations — kit token <link>
+// pages themselves receive exactly nine transformations — kit token <link>
 // injection (S-website-06), CSP <meta>
 // injection, CSS minification, JSON-LD Organization normalization,
 // ?v=<sha8> fingerprinting of same-tree CSS/JS references, per-kit
 // <title>/description/keywords derivation (tools/meta-derive.mjs; findings
 // phlix-website-009 + phlix-website-024, step S-website-10), build-time
 // `{{YEAR}}` substitution in emitted HTML (finding phlix-website-011, step
-// S-website-11), and the root landing's canonical/og/twitter ceremony stamp
-// (finding phlix-website-010, step S-website-11) — and nothing else.
+// S-website-11), the root landing's canonical/og/twitter ceremony stamp
+// (finding phlix-website-010, step S-website-11), and the corpus-wide
+// og:locale/og:site_name/twitter:site top-off (finding phlix-website-029,
+// step S-web-028) — and nothing else.
 // The build also generates the root dist/index.html gallery,
 // 404.html, robots.txt, sitemap.xml and assets/js/kit-manifest.js; the gallery
 // marks which kits have an authored site and which are still awaiting one.
@@ -240,6 +242,37 @@ const BASE_PATH = new URL(SITE_URL).pathname.replace(/\/+$/, '');
 const LANDING_CONTENT = JSON.parse(
   readFileSync(new URL('../shared/content.json', import.meta.url), 'utf8'),
 );
+
+/**
+ * The social-ceremony facts every emitted page speaks (finding
+ * phlix-website-029, S-web-028). The audit measured the 2026-12-16 dist
+ * build: og:locale on 0 pages, og:site_name on only 624/723, twitter:site
+ * on 2 — the tags were never in any stamping scope (S-website-11's ceremony
+ * covers the root landing; the hand-authored kit corpus carries
+ * og:site_name="Phlix" on most pages and nothing fills the rest).
+ *
+ * Values are SSOT facts, never re-typed per page:
+ *   og:locale     = site.default_locale (content.json; every shipped page
+ *                   is <html lang="en"> — the two can never drift because
+ *                   both read the one key)
+ *   og:site_name  = site.name (content.json's "Phlix"; the same value the
+ *                   root ceremony and the dominant 589-page kit spelling
+ *                   already speak — the top-off below never overwrites an
+ *                   authored value, so the kit-name variants like
+ *                   "Phlix Thunder Strike" stay the author's)
+ *   twitter:site  = site.social.twitter (content.json's "@detain" — the
+ *                   bare @handle the 564-page twitter:creator corpus and
+ *                   the two existing twitter:site pages already speak; it
+ *                   names the maintainer-author, never a Phlix-run X/Twitter
+ *                   channel, and no twitter.com URL ships — the phantom-
+ *                   account registry in test/variant-copy-truth.test.mjs
+ *                   stays green because it convicts twitter.com LINKS).
+ */
+const SOCIAL_FACTS = {
+  locale: String(LANDING_CONTENT.site.default_locale),
+  siteName: String(LANDING_CONTENT.site.name),
+  twitterSite: String(LANDING_CONTENT.site.social.twitter),
+};
 
 /**
  * Canonical Organization identity emitted on every shipped landing
@@ -499,6 +532,16 @@ const cspPages = injectCspMeta(DIST);
 // residue fails the build. Plain text, so it rides after the CSP stamp and
 // before the scans that judge final bytes.
 const yearStamp = expandYearTokens(DIST);
+
+// Ninth transformation (S-web-028, finding phlix-website-029): top off the
+// social-ceremony tags the corpus never carried — og:locale, og:site_name and
+// twitter:site — on EVERY emitted page (kit pages, the root landing, the root
+// 404 shim). Top-off, never rewrite: an authored og:site_name (the kit-name
+// variants the corpus carries) survives; a missing tag is inserted before
+// </head>. Runs after the year expansion so it judges final copy bytes, and
+// before the fingerprint pass, which only rewrites css/js refs, so the
+// stamped tags ride untouched to the shipped artifact.
+const socialStamp = stampSocialMeta(DIST);
 
 // Eighth transformation (S-website-06, finding phlix-website-053): reference
 // each emitted site's generated css/tokens.css from every page under it.
@@ -851,6 +894,8 @@ console.log(
     `+ meta derivation: ${metaDerive.changedPages}/${metaDerive.pages} kit page(s) re-voiced ` +
     `(titles ${metaDerive.titles}, descriptions ${metaDerive.descriptions}, keywords ${metaDerive.keywords}) ` +
     `+ root meta ceremony: canonical/og/twitter stamped on dist/index.html ` +
+    `+ social-meta stamp: og:locale/og:site_name/twitter:site on ${socialStamp.files} page(s) ` +
+    `(${socialStamp.inserted} tag(s) inserted on ${socialStamp.pages} page(s)) (S-web-028) ` +
     `+ year token: ${yearStamp.tokens} token(s) → ${yearStamp.year} across ${yearStamp.pages} page(s) ` +
     `(S-website-11) ` +
     `+ kit↔CSS agreement: ${agreementStats.kits} kit(s), ${agreementStats.compared} token(s) compared, ` +
@@ -1604,6 +1649,95 @@ function expandYearTokens(dir) {
     );
   }
   return { pages, tokens, year };
+}
+
+/**
+ * Top-off the social-ceremony tags (finding phlix-website-029, S-web-028):
+ * og:locale, og:site_name and twitter:site on EVERY emitted page. The audit
+ * measured the 2026-12-16 dist build at 0 / 624-of-723 / 2 — the tags were
+ * never in any stamping scope, so crawlers saw a locale-less, site-name-less
+ * (and on 721 pages account-less) corpus wherever a kit page skipped them.
+ *
+ * Top-off law, mirroring fix-meta.mjs's value-aware idiom: a tag the page
+ * already authors is left BYTE-for-byte untouched — the corpus's kit-name
+ * og:site_name variants ("Phlix Thunder Strike") are authored identity, and
+ * silently flattening 34 pages onto the product name would launder drift the
+ * way the -051 fold refuses to. Only a MISSING tag is inserted, immediately
+ * before `</head>`, with the facts from SOCIAL_FACTS (content.json SSOT —
+ * never re-typed per page).
+ *
+ * Fail-loud law (house discipline, as in injectCspMeta): zero HTML found, a
+ * page without `</head>`, or a page that ends up NOT speaking each tag
+ * exactly once all throw naming the offender — a pass that quietly shipped
+ * 79/80 pages and exited 0 is the accounting lie this build was rewritten to
+ * refuse.
+ *
+ * Returns { files, pages, inserted } so the build summary states the
+ * denominator: files is every page scanned, pages the ones written, inserted
+ * the tag count added (a rebuild of an already-stamped tree reports
+ * inserted 0 — the idempotence proof).
+ */
+function stampSocialMeta(dir) {
+  const TAGS = [
+    ['property', 'og:locale', SOCIAL_FACTS.locale],
+    ['property', 'og:site_name', SOCIAL_FACTS.siteName],
+    ['name', 'twitter:site', SOCIAL_FACTS.twitterSite],
+  ];
+  const presentRe = (attr, name) =>
+    new RegExp(`<meta\\b[^>]*\\b${attr}=(["'])${name}\\1`, 'gi');
+  const files = [];
+  const walk = (d) => {
+    for (const entry of readdirSync(d, { withFileTypes: true })) {
+      const fullPath = join(d, entry.name);
+      if (entry.isDirectory()) walk(fullPath);
+      else if (entry.isFile() && entry.name.endsWith('.html')) files.push(fullPath);
+    }
+  };
+  walk(dir);
+  if (files.length === 0) {
+    throw new Error(`build: social-meta stamp found no HTML under ${dir} — the site did not ship`);
+  }
+  let pages = 0;
+  let inserted = 0;
+  for (const file of files) {
+    let html = readFileSync(file, 'utf8');
+    let addedHere = 0;
+    for (const [attr, name, value] of TAGS) {
+      if (presentRe(attr, name).test(html)) continue; // authored value survives
+      const head = /([ \t]*)<\/head>/i.exec(html);
+      if (!head) {
+        throw new Error(
+          `build: ${file.slice(dir.length + 1)} has no </head> to carry the social-meta ` +
+            `ceremony (S-web-028)`,
+        );
+      }
+      const element = `<meta ${attr}="${name}" content="${value}" />`;
+      html = html.slice(0, head.index) + `    ${element}\n${head[1]}` + html.slice(head.index);
+      addedHere += 1;
+    }
+    if (addedHere) {
+      writeFileSync(file, html, 'utf8');
+      pages += 1;
+      inserted += addedHere;
+    }
+  }
+  // Post-verify over the final bytes: each tag exactly once on every page.
+  const offenders = [];
+  for (const file of files) {
+    const html = readFileSync(file, 'utf8');
+    for (const [attr, name] of TAGS) {
+      const count = (html.match(presentRe(attr, name)) ?? []).length;
+      if (count !== 1) offenders.push(`${file.slice(dir.length + 1)}: ${name} ×${count}`);
+    }
+  }
+  if (offenders.length) {
+    throw new Error(
+      `build: social-meta stamp law (S-web-028) failed — every emitted page must speak ` +
+        `og:locale, og:site_name and twitter:site exactly once:\n` +
+        offenders.map((o) => `  ✗ ${o}`).join('\n'),
+    );
+  }
+  return { files: files.length, pages, inserted };
 }
 
 /**
