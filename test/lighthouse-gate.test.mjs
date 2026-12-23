@@ -30,13 +30,24 @@
 //      S-website-30 (phlix-website-039) the entry set is pinned to the ten
 //      landing pages derived in the mobile config header, equal across both
 //      form factors — silent shrinkback to a two-URL sample convicts here.
+//      Since S-web-014 (website-015) the sample is the ten entries PLUS a
+//      five-kit rotation cohort dealt from the heaviest-pool ranking in
+//      tools/lh-sample.cjs, and this file pins the deal law: the pool is
+//      partitioned across the cohorts, the three heaviest kits sit in three
+//      DIFFERENT cohorts, and every collected URL is matched by exactly one
+//      assertMatrix row — a page collected-but-unasserted convicts here.
 //   6. The desktop leg carries `!cancelled()` (S268 law: an earlier failure
 //      must not hide whether the later gate ran at all).
 //   7. .gitignore covers .lighthouseci/ so runs cannot dirty the tree.
 //   8. The per-page transfer budgets enforce the documented 500 KB spec
-//      budget (new_site.md:522) as RATCHET CONSTANTS: they may fall in
+//      budget (new_site.md:527) as RATCHET CONSTANTS: they may fall in
 //      lockstep with this file's map, never rise behind a silent edit
 //      (R-WEBSITE-04, 2026-10-30 re-measurement — see both config headers).
+//   9. The INP law (S-web-014): the gate makes no INP assertion (Lighthouse
+//      navigation runs never emit a lab INP number) and new_site.md makes no
+//      INP promise either — doc and gate must stay in agreement, in either
+//      direction: adding a real lab-INP mechanism lets the promise back,
+//      deleting the doc line without a mechanism keeps this green.
 //
 // WHEN THIS FAILS
 // ---------------
@@ -172,38 +183,74 @@ test('the entry set is the ten landing pages on both form factors (S-website-30)
   assert.deepEqual(desktop, mobile, 'mobile and desktop must grade the same pages, in order');
 });
 
-test('both configs assert error-level budgets with teeth', () => {
+// S-web-014: budgets live in an assertMatrix of URL-scoped rows (entry
+// pages and rotation kits measure under differently-derived CLS). Flatten
+// helper: every collected URL must be matched by EXACTLY ONE row — a page
+// collected-but-unasserted is the theater this repo's history is about, and
+// a double-asserted page hides which budget convicted it.
+function matrixRows(name, config) {
+  const matrix = config.ci?.assert?.assertMatrix;
+  assert.ok(Array.isArray(matrix) && matrix.length > 0, `${name} has no assert.assertMatrix`);
+  for (const row of matrix) {
+    assert.ok(
+      typeof row.matchingUrlPattern === 'string' && row.matchingUrlPattern.length > 0,
+      `${name} matrix row without a matchingUrlPattern — an unscoped row double-asserts every URL`,
+    );
+  }
+  const urls = config.ci.collect.url;
+  for (const url of urls) {
+    const hits = matrix.filter((row) => new RegExp(row.matchingUrlPattern).test(url));
+    assert.equal(
+      hits.length,
+      1,
+      `${name} collects ${url} matched by ${hits.length} matrix rows (must be exactly 1)`,
+    );
+  }
+  for (const [i, row] of matrix.entries()) {
+    const re = new RegExp(row.matchingUrlPattern);
+    assert.ok(
+      urls.some((u) => re.test(u)),
+      `${name} matrix row ${i} matches no collected URL — dead budget, delete it or collect its pages`,
+    );
+  }
+  return matrix;
+}
+
+test('both configs assert error-level budgets with teeth on every matrix row', () => {
   for (const [name, config] of [
     ['lighthouserc.cjs (mobile)', mobileConfig],
     ['lighthouserc.desktop.cjs (desktop)', desktopConfig],
   ]) {
-    const assertions = config.ci?.assert?.assertions;
-    assert.ok(assertions, `${name} has no assert.assertions — budgets match nothing`);
-    for (const category of CATEGORIES) {
-      const rule = assertions[`categories:${category}`];
-      assert.ok(Array.isArray(rule), `${name} lost its error-level assertion for ${category}`);
-      assert.equal(rule[0], 'error', `${name} ${category} assertion is not error level (warning = theater)`);
+    const matrix = matrixRows(name, config);
+    for (const [i, row] of matrix.entries()) {
+      const assertions = row.assertions;
+      assert.ok(assertions, `${name} matrix row ${i} has no assertions`);
+      for (const category of CATEGORIES) {
+        const rule = assertions[`categories:${category}`];
+        assert.ok(Array.isArray(rule), `${name} row ${i} lost its error-level assertion for ${category}`);
+        assert.equal(rule[0], 'error', `${name} ${category} assertion is not error level (warning = theater)`);
+        assert.ok(
+          rule[1].minScore >= 0.8,
+          `${name} ${category} floor ${rule[1].minScore} is below 0.8: that is a ` +
+            're-neuter by threshold inflation — lower floors must carry the same ' +
+            'documented, measured justification the 0.85s carry',
+        );
+      }
+      for (const metric of [
+        'largest-contentful-paint',
+        'cumulative-layout-shift',
+        'total-blocking-time',
+      ]) {
+        const rule = assertions[metric];
+        assert.ok(Array.isArray(rule), `${name} row ${i} lost its ${metric} numeric budget`);
+        assert.equal(rule[0], 'error', `${name} ${metric} assertion is not error level`);
+        assert.ok(rule[1].maxNumericValue > 0, `${name} ${metric} bound must be positive`);
+      }
       assert.ok(
-        rule[1].minScore >= 0.8,
-        `${name} ${category} floor ${rule[1].minScore} is below 0.8: that is a ` +
-          're-neuter by threshold inflation — lower floors must carry the same ' +
-          'documented, measured justification the 0.85s carry',
+        assertions['resource-summary:total:size'],
+        `${name} row ${i} lost its transfer-size budget`,
       );
     }
-    for (const metric of [
-      'largest-contentful-paint',
-      'cumulative-layout-shift',
-      'total-blocking-time',
-    ]) {
-      const rule = assertions[metric];
-      assert.ok(Array.isArray(rule), `${name} lost its ${metric} numeric budget`);
-      assert.equal(rule[0], 'error', `${name} ${metric} assertion is not error level`);
-      assert.ok(rule[1].maxNumericValue > 0, `${name} ${metric} bound must be positive`);
-    }
-    assert.ok(
-      assertions['resource-summary:total:size'],
-      `${name} lost its transfer-size budget`,
-    );
   }
   // Form-factor divergence stays pinned where it is real (the preset flags
   // below). The OLD assertion that the two SIZE ceilings must differ is
@@ -250,7 +297,7 @@ test('package.json scripts and .gitignore match the delivered gate', () => {
 });
 
 // R-WEBSITE-04 (2026-10-30). The transfer ceilings below are the documented
-// page budget — new_site.md:522, "total transferred per page <= ~500 KB" —
+// page budget — new_site.md:527, "total transferred per page <= ~500 KB" —
 // enforced on every graded URL since the measured reality became compliant:
 // at tip 8eececfe, mobile AND desktop transfer 113,668 B (/) and 330,426 B
 // (/abstract-canvas/), each with >= 170 KB of headroom. The ceilings may
@@ -268,18 +315,100 @@ test('transfer budgets enforce the spec budget and cannot ratchet up', () => {
     ['lighthouserc.cjs (mobile)', mobileConfig],
     ['lighthouserc.desktop.cjs (desktop)', desktopConfig],
   ]) {
-    const rule = config.ci.assert.assertions['resource-summary:total:size'];
+    for (const row of matrixRows(name, config)) {
+      const rule = row.assertions['resource-summary:total:size'];
+      assert.ok(
+        Array.isArray(rule) && rule[0] === 'error',
+        `${name} lost its error-level transfer-size assertion`,
+      );
+      assert.equal(
+        rule[1].maxNumericValue,
+        TRANSFER_CEILING_RATCHET[name],
+        `${name} transfer ceiling moved off ${TRANSFER_CEILING_RATCHET[name]} B without the ` +
+          're-measurement this ratchet exists to force: lower it in this file too when the ' +
+          'pages genuinely shrink, and never above the 500 KB page budget without amending ' +
+          'new_site.md §13 first',
+      );
+    }
+  }
+});
+
+const lhSample = require(resolve(ROOT, 'tools/lh-sample.cjs'));
+
+test('the rotation sample deals the heaviest-pool kits across cohorts (S-web-014)', () => {
+  // website-015's coverage half: budgets saw 10 of 723 pages and none of
+  // them the heaviest. The sample is now entries + a cohort of 5 dealt
+  // round-robin by static weight rank across 3 cohorts from the 15 heaviest
+  // non-entry kits. Pins, against the module's pure deal function (not the
+  // env-picked current cohort — the law must hold for EVERY cohort):
+  const { cohortSlugs, POOL_SIZE, COHORTS, FALLBACK_POOL, ENTRY_PATHS } = lhSample;
+  const ranked = FALLBACK_POOL; // the committed snapshot IS the deal input
+  assert.equal(ranked.length, POOL_SIZE, 'pool must carry POOL_SIZE kits');
+  assert.ok(
+    ranked.every((slug) => !ENTRY_PATHS.includes(`/${slug}/`)),
+    'a rotation kit must not also be a fixed entry (double-assertion)',
+  );
+  const cohorts = [...Array(COHORTS).keys()].map((c) => cohortSlugs(c, ranked));
+  for (const [i, c] of cohorts.entries()) {
+    assert.equal(c.length, Math.ceil(POOL_SIZE / COHORTS), `cohort ${i} must carry 5 kits`);
+  }
+  // Disjoint and complete: the cohorts partition the pool.
+  const union = new Set(cohorts.flat());
+  assert.equal(union.size, POOL_SIZE, 'cohorts overlap or drop pool kits — deal law broken');
+  // The acceptance law: the three heaviest kits sit in three DIFFERENT
+  // cohorts, so across three consecutive runs every one of them is graded.
+  const topThreeCohorts = [...Array(COHORTS).keys()].map((i) => cohorts[i][0]);
+  assert.deepEqual(
+    new Set(topThreeCohorts),
+    new Set(ranked.slice(0, COHORTS)),
+    `top-${COHORTS} heaviest kits must open different cohorts, got ${JSON.stringify(topThreeCohorts)}`,
+  );
+  // Every pool kit enters the sample within COHORTS consecutive cohorts.
+  for (const slug of ranked) {
     assert.ok(
-      Array.isArray(rule) && rule[0] === 'error',
-      `${name} lost its error-level transfer-size assertion`,
-    );
-    assert.equal(
-      rule[1].maxNumericValue,
-      TRANSFER_CEILING_RATCHET[name],
-      `${name} transfer ceiling moved off ${TRANSFER_CEILING_RATCHET[name]} B without the ` +
-        're-measurement this ratchet exists to force: lower it in this file too when the ' +
-        'pages genuinely shrink, and never above the 500 KB page budget without amending ' +
-        'new_site.md §13 first',
+      cohorts.some((c) => c.includes(slug)),
+      `pool kit ${slug} never enters the rotation`,
     );
   }
+});
+
+test('the current sample is entries-first and matches the collected URLs', () => {
+  const S = lhSample.sample();
+  const pathOf = (u) => u.replace(/^http:\/\/127\.0\.0\.1:\d+/, '');
+  const expected = [...lhSample.ENTRY_PATHS, ...S.rotation.map((slug) => `/${slug}/`)];
+  for (const config of [mobileConfig, desktopConfig]) {
+    assert.deepEqual(
+      config.ci.collect.url.map(pathOf),
+      expected,
+      'collected URLs must be the ten entry pages, in order, then this cohort',
+    );
+  }
+});
+
+test('the INP law: no lab-INP theater in the gate, no INP promise in the doc (S-web-014)', () => {
+  // website-015's docs half. Lighthouse navigation runs (what lhci collects)
+  // never emit a lab INP number — measured on the pinned lighthouse 13.8:
+  // the audit is absent from a full navigation-mode LHR. An INP assertion
+  // here would silently match nothing: the exact fabricated-tick disease
+  // this workflow's header documents. So the cure chose the doc side:
+  // new_site.md §13 makes no INP promise and names TBT as the gated proxy.
+  // This test keeps doc and gate in agreement in EITHER direction: if a real
+  // lab-INP mechanism ever lands (user-flow collection), the gate side flips
+  // first and the doc may promise again.
+  const doc = readFileSync(resolve(ROOT, 'new_site.md'), 'utf8');
+  const docPromisesInp = /INP\s*[<≤]|INP.*?\d+\s*ms/i.test(
+    doc.split(/^## 13\. Performance budgets$/m)[1]?.split(/^---$/m)[0] ?? '',
+  );
+  const gateAssertsInp = [mobileConfig, desktopConfig].some((config) =>
+    config.ci.assert.assertMatrix.some((row) =>
+      Object.keys(row.assertions).some((key) => key.includes('interaction-to-next-paint')),
+    ),
+  );
+  assert.ok(
+    !docPromisesInp || gateAssertsInp,
+    'new_site.md §13 promises INP but no gate asserts it — the website-015 lie. ' +
+      'Either retire the promise (as S-web-014 did) or land a real lab-INP mechanism first.',
+  );
+  // Non-vacuity: the doc section is parsed, not missing.
+  assert.match(doc, /^## 13\. Performance budgets$/m, 'new_site.md lost its §13 heading');
 });

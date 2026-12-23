@@ -14,9 +14,12 @@ name: Lighthouse CI
 #
 # What it is now: build dist/, serve it locally (tools/serve-dist.mjs), run
 # @lhci/cli with the committed lighthouserc.cjs / lighthouserc.desktop.cjs
-# budgets (mobile + desktop passes over the ten entry-path pages — the set
-# and its derivation are documented in lighthouserc.cjs "THE ENTRY SET",
-# S-website-30), raw exit codes. Chrome comes from the runner image (ubuntu
+# budgets (mobile + desktop passes over the ten entry-path pages plus a
+# rotating cohort of five heaviest-pool kits — the sets and their
+# derivations are documented in lighthouserc.cjs "THE ENTRY SET"
+# (S-website-30) and "S-web-014 — THE ROTATION COHORT", and the sampling
+# law lives in tools/lh-sample.cjs), raw exit codes. Chrome comes from the
+# runner image (ubuntu
 # runners ship google-chrome-stable, and this job's pa11y sibling in lint.yml
 # has proven headless Chrome works there); if no Chrome is found, lhci's
 # healthcheck fails the job LOUDLY instead of pretending.
@@ -39,13 +42,16 @@ permissions:
 jobs:
   lhci:
     runs-on: ubuntu-26.04
-    # Timeout bound (review website__devops m2), re-derived at S-website-30:
-    # the entry set grew 2 URLs -> 10, so a full run is 60 passes — locally
-    # measured 6.5 min (mobile) + 8.5 min (desktop) ≈ 15 min of wall clock on
-    # the baseline box. The CI venue paints slower (gallery mobile SI 3876-
-    # 4094ms CI vs 2867-2919ms host, the ratio documented in lighthouserc.cjs:
-    # ~1.4x), so ~21 min expected + install/build ≈ 24 — 30 caps a stuck
-    # runner with honest headroom. (The old "~3-5 min" was the 12-run era.)
+    # Timeout bound (review website__devops m2), re-derived at S-web-014:
+    # the sample grew 10 URLs -> 15 (ten entries + a five-kit rotation
+    # cohort), so a full run is 90 passes — locally measured 6.0 min
+    # (mobile) + 6.6 min (desktop) ≈ 13 min of wall clock on the baseline
+    # box during the 2026-12-23 pool re-measurement (the rotation kits
+    # paint FASTER than the gallery's old 6.5+8.5 min figures). The CI
+    # venue paints slower (gallery mobile SI 3876-4094ms CI vs 2867-2919ms
+    # host, the ratio documented in lighthouserc.cjs: ~1.4x), so ~18 min
+    # expected + install/build ≈ 21 — 30 still caps a stuck runner with
+    # honest headroom. (The old "~3-5 min" was the 12-run era.)
     # Action SHAs pinned with resolve proof 2026-10-30 via git ls-remote
     # (same idiom as pages.yml — see the note there; lightweight tags, the
     # ref value IS the commit).

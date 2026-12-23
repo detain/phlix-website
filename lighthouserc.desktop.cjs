@@ -24,7 +24,7 @@
 // Re-measured at tip 8eececfe with a freshly built dist, BOTH pages transfer
 // identically on mobile and desktop (gallery 113,668 B; canvas 330,426 B),
 // so the desktop-only 3.1 MB regression ceiling collapses onto the same
-// documented spec budget as mobile: 500,000 B (new_site.md:522). The ratchet
+// documented spec budget as mobile: 500,000 B (new_site.md:527). The ratchet
 // constants live in test/lighthouse-gate.test.mjs.
 //
 // THE ENTRY SET + DESKTOP RE-DERIVATION (S-website-30, 2026-12-03)
@@ -50,25 +50,56 @@
 // prevent. Re-derived by the file's recipe (measured max +10% rounded
 // outward): 0.078 +10% = 0.0858 -> 0.09, restoring a ~13% margin. Every
 // other desktop bound keeps its value with same-or-better measured reality.
+//
+// ROTATION POOL RE-MEASUREMENT (S-web-014, 2026-12-23, this machine,
+// desktop preset, 3 runs per URL, dist at 007a6c93; worst-of-3 across all
+// fifteen pool kits — same pass recorded in lighthouserc.cjs):
+//
+//   perf floor  0.88 (celtic-twilight)    vs asserted floor 0.85  -> holds
+//   a11y        0.88 (renaissance-atelier, deterministic x3)      -> holds
+//   bp          0.96 / seo 1.00                                   -> holds
+//   LCP         642ms (bollywood-dreams)   vs ceiling 1000        -> holds
+//   TBT            1ms (psychedelic-groove) vs ceiling 80         -> holds
+//   SI          519ms (mid-century-modern) vs ceiling 2800        -> holds
+//   transfer  420,612 B (stardust-observatory) vs ratchet 500,000 -> holds
+//   CLS        0.240 (celtic-twilight, deterministic x3)          -> MOVED
+//
+// Desktop CLS is again the only bound the rotation moves: celtic-twilight
+// measures a rock-steady 0.240 on the desktop preset (its hero animation
+// lands later on the unthrottled profile). Recipe: 0.240 +10% = 0.264 ->
+// 0.27, applied to the ROTATION matrix row only — the entry pages keep the
+// proven 0.09. The same kit drives both form factors' new ceilings: fixing
+// its hero layout is the diet that pulls both numbers back down.
+
+const { sample } = require('./tools/lh-sample.cjs');
+
+// Same sample as the mobile file — loaded in the same require cache, so the
+// two configs grade the identical cohort this run (pinned equal, in order,
+// by test/lighthouse-gate.test.mjs).
+const S = sample();
+
+// Budgets every graded desktop page owes; see lighthouserc.cjs for the
+// per-bound derivations and the transfer ratchet law. CLS lives per matrix
+// row (entry 0.09, rotation 0.27 — see the re-derivation above).
+const SHARED_ASSERTIONS = {
+  'categories:performance': ['error', { minScore: 0.85 }],
+  'categories:accessibility': ['error', { minScore: 0.85 }],
+  'categories:best-practices': ['error', { minScore: 0.9 }],
+  'categories:seo': ['error', { minScore: 0.85 }],
+  'largest-contentful-paint': ['error', { maxNumericValue: 1000 }],
+  'total-blocking-time': ['error', { maxNumericValue: 80 }],
+  'speed-index': ['error', { maxNumericValue: 2800 }],
+  'resource-summary:total:size': ['error', { maxNumericValue: 500000 }],
+};
 
 module.exports = {
   ci: {
     collect: {
       startServerCommand: 'node tools/serve-dist.mjs --port 8080',
       startServerReadyPattern: 'lhci-server ready',
-      // The ten entry-path pages; see lighthouserc.cjs "THE ENTRY SET".
-      url: [
-        'http://127.0.0.1:8080/',
-        'http://127.0.0.1:8080/abstract-canvas/',
-        'http://127.0.0.1:8080/stellar-command/',
-        'http://127.0.0.1:8080/storm-chaser/',
-        'http://127.0.0.1:8080/swiss-modernist/',
-        'http://127.0.0.1:8080/terraform/',
-        'http://127.0.0.1:8080/velocity-x/',
-        'http://127.0.0.1:8080/void-walker/',
-        'http://127.0.0.1:8080/chrome-velocity/',
-        'http://127.0.0.1:8080/neon-noir/',
-      ],
+      // Entry paths + this cohort's rotation kits; see lighthouserc.cjs
+      // "THE ENTRY SET" and "S-web-014 — THE ROTATION COHORT".
+      url: S.urls,
       numberOfRuns: 3,
       settings: {
         preset: 'desktop',
@@ -76,17 +107,24 @@ module.exports = {
       },
     },
     assert: {
-      assertions: {
-        'categories:performance': ['error', { minScore: 0.85 }],
-        'categories:accessibility': ['error', { minScore: 0.85 }],
-        'categories:best-practices': ['error', { minScore: 0.9 }],
-        'categories:seo': ['error', { minScore: 0.85 }],
-        'largest-contentful-paint': ['error', { maxNumericValue: 1000 }],
-        'cumulative-layout-shift': ['error', { maxNumericValue: 0.09 }],
-        'total-blocking-time': ['error', { maxNumericValue: 80 }],
-        'speed-index': ['error', { maxNumericValue: 2800 }],
-        'resource-summary:total:size': ['error', { maxNumericValue: 500000 }],
-      },
+      // One row per page class, anchored to exact URLs; the gate test pins
+      // every collected URL is matched by exactly one row.
+      assertMatrix: [
+        {
+          matchingUrlPattern: S.entryPattern,
+          assertions: {
+            ...SHARED_ASSERTIONS,
+            'cumulative-layout-shift': ['error', { maxNumericValue: 0.09 }],
+          },
+        },
+        {
+          matchingUrlPattern: S.rotationPattern,
+          assertions: {
+            ...SHARED_ASSERTIONS,
+            'cumulative-layout-shift': ['error', { maxNumericValue: 0.27 }],
+          },
+        },
+      ],
     },
     upload: { target: 'filesystem', outputDir: '.lighthouseci/reports' },
   },

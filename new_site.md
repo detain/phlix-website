@@ -519,7 +519,11 @@ known past bug — always absolute).
 
 ## 13. Performance budgets
 
-- Lighthouse perf ≥ **90** mobile & desktop. LCP < 2.5s, CLS < 0.1, INP < 200ms.
+- Lighthouse perf ≥ **90** mobile & desktop. LCP < 2.5s, CLS < 0.1. Interaction
+  latency is gated through its lab proxy TBT (asserted in `lighthouserc.cjs` /
+  `lighthouserc.desktop.cjs`); this doc deliberately makes **no INP promise** —
+  Lighthouse CI grades navigation runs, which never emit a lab INP number, so an
+  INP assertion there would be theater (website-015, S-web-014).
 - Hero image ≤ ~120 KB; total transferred per page ≤ ~500 KB.
 - Fonts self-hosted WOFF2 with `font-display: swap`; subset to used scripts.
 - No render-blocking JS (`defer`); reasonable critical CSS.

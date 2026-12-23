@@ -99,7 +99,7 @@ phlix-website/
     │                         plus a parallel non-blocking lighthouse leg
     ├── lint.yml              html/css/js + a11y + node:test unit job
     ├── linkcheck.yml         npm run build, then broken-link sweep of dist/
-    └── lighthouse.yml        Lighthouse CI budgets, ten landing pages
+    └── lighthouse.yml        Lighthouse CI budgets, ten landing pages + rotating heavy-kit cohort
 ```
 
 ## Brand source of truth

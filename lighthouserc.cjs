@@ -52,7 +52,7 @@
 // --------------------------------------------------------------------------
 // The 1,000,000 B ceiling below was honest as a REGRESSION floor while the
 // gallery itself measured 903,283 B — 4.5x over the documented page budget
-// (new_site.md:522: "Hero image <= ~120 KB; total transferred per page
+// (new_site.md:527: "Hero image <= ~120 KB; total transferred per page
 // <= ~500 KB."). That era's heavy card/photo assets are gone from the shipped
 // site. Re-measured 2026-10-30 at tip 8eececfe, this machine, 3 runs per URL,
 // freshly built dist (aggregate md5 090a557f2f982ef381c5659354abaad2; the
@@ -95,14 +95,65 @@
 //                      here, so a perf break on it gates the contributor
 //                      funnel, not just a page
 //
-// ROTATION LAW: this is a fixed set, not a rotating sample. The rotation idea
-// in the finding (a different subset per run) is incompatible with the
-// measured-derivation discipline above — with only a rotating subset graded,
-// a regression may sit green for several runs before a conviction, and every
-// budget re-derivation would need a rotation ledger of per-URL baselines. A
-// fixed entry set reds on the first push that breaks one of them, and the
-// numbers below re-derive honestly. Growing the set (more kits) is always
-// lawful; replacing an entry needs a note here saying why.
+// ENTRY LAW: the ten pages above are a fixed set — a regression on an entry
+// path reds on the first push that breaks one, and every entry budget
+// re-derives honestly below. Growing this set is always lawful; replacing an
+// entry needs a note here saying why. (The old paragraph here argued against
+// rotation entirely; S-web-014 below supersedes it: rotation was adopted,
+// but only as an ADDITIVE cohort over the heaviest non-entry kits — the
+// entry set never rotates, so the discipline above survives.)
+//
+// S-web-014 (website-015) — THE ROTATION COHORT
+// ----------------------------------------------
+// The entry set alone still grades 10 of 723 pages, and none of them is the
+// heaviest: a transfer/time blow-up on street-mural (static weight ~971 KB)
+// or celtic-twilight rode green because no budget ever looked. The sample is
+// now ENTRY PATHS + a rotating cohort of 5 kits dealt from the 15 heaviest
+// non-entry kits (ranked by the static landing-page weight proxy in
+// tools/lh-sample.cjs, recomputed from dist/ on every collect, so a heavy
+// newcomer enters the pool the same push that made it heavy). Round-robin by
+// weight rank across 3 cohorts puts the #1, #2, #3 heaviest kits in
+// DIFFERENT cohorts: every cohort carries one of the three heaviest, and
+// across three consecutive runs every pool kit is graded. The cohort index
+// comes from GITHUB_RUN_NUMBER (UTC day-of-year off CI) — see the module.
+//
+// The old prose feared rotation would need "a rotation ledger of per-URL
+// baselines". The ledger is cheap because the pool kits are same-shape
+// pages: ONE measured pass over all fifteen (below) derives ONE rotation
+// budget set, and the assertMatrix applies entry budgets to entry URLs and
+// rotation budgets to rotation URLs. test/lighthouse-gate.test.mjs pins
+// every collected URL is matched by exactly one matrix row — collected-
+// but-unasserted convicts there.
+//
+// POOL RE-MEASUREMENT (2026-12-23, this machine, Chrome 152 via puppeteer
+// cache, 3 runs per URL, mobile preset, dist built at 007a6c93; worst-of-3
+// across all fifteen pool kits):
+//
+//   perf floor  0.94 (celtic-twilight)    vs asserted floor 0.85   -> holds
+//   a11y        0.88 (renaissance-atelier, deterministic x3)       -> holds
+//   bp          0.96 / seo 1.00                                     -> holds
+//   LCP        2327ms (solarpunk-eden)    vs ceiling 3300          -> holds
+//   CLS        0.152 (celtic-twilight, deterministic x3)           -> MOVED
+//   TBT          91ms (street-mural)      vs ceiling 250           -> holds
+//   SI         2327ms (solarpunk-eden)    vs ceiling 4600          -> holds
+//   transfer  420,612 B (stardust-observatory) vs ratchet 500,000  -> holds
+//
+// CLS is the only mobile bound the rotation moves: celtic-twilight measures
+// a rock-steady 0.152 (stardust-observatory spikes 0.113 in one run of three
+// — LHCI's optimistic aggregation takes the best run, and 0.17 covers the
+// worst anyway). Re-derived by this file's recipe (measured max +10%,
+// rounded outward): 0.152 -> 0.17, applied to the rotation row ONLY — the
+// entry pages keep the proven 0.11, and a diet pass on celtic-twilight's
+// hero should pull the rotation number back down (ratchet law: it may
+// fall, never rise without a re-measurement note like this one).
+//
+// INP (the other half of website-015): this gate makes NO INP assertion, on
+// purpose. Lighthouse 13.8 navigation runs never emit a lab INP number
+// (measured: the audit is absent from a full navigation-mode LHR — it exists
+// only in user-flow runs), so an assertion would be theater of the exact
+// kind this file's history is about. The doc promise was retired instead:
+// new_site.md §13 now names TBT as the gated lab proxy and says plainly
+// there is no INP promise. Doc and gate agree.
 //
 // RE-MEASUREMENT AT EXPANSION (2026-12-03, this machine, Chrome 148 via
 // puppeteer cache, 3 runs per URL, mobile preset, dist built at 7df949e7;
@@ -122,6 +173,28 @@
 // recorded in the desktop file), still inside the 500,000 ratchet. The
 // desktop file carries the one budget the expansion moves.
 
+const { sample } = require('./tools/lh-sample.cjs');
+
+// This run's sample: ten fixed entry pages + five rotation kits (derivation
+// and rotation law in tools/lh-sample.cjs; the cohort evidence above).
+const S = sample();
+
+// Budgets every graded page on this form factor owes. The transfer ceiling
+// is the documented spec budget (new_site.md §13) and a ratchet constant —
+// see test/lighthouse-gate.test.mjs. CLS is NOT here: it is the one bound
+// the entry pages and the rotation pool measure under differently (0.11 vs
+// 0.17, both re-derived above), so each matrix row carries its own.
+const SHARED_ASSERTIONS = {
+  'categories:performance': ['error', { minScore: 0.85 }],
+  'categories:accessibility': ['error', { minScore: 0.85 }],
+  'categories:best-practices': ['error', { minScore: 0.9 }],
+  'categories:seo': ['error', { minScore: 0.85 }],
+  'largest-contentful-paint': ['error', { maxNumericValue: 3300 }],
+  'total-blocking-time': ['error', { maxNumericValue: 250 }],
+  'speed-index': ['error', { maxNumericValue: 4600 }],
+  'resource-summary:total:size': ['error', { maxNumericValue: 500000 }],
+};
+
 module.exports = {
   ci: {
     collect: {
@@ -130,20 +203,10 @@ module.exports = {
       // LHCI_GITHUB_APP_TOKEN, and that whole class is gone by design here.
       startServerCommand: 'node tools/serve-dist.mjs --port 8080',
       startServerReadyPattern: 'lhci-server ready',
-      // The ten entry-path pages (see THE ENTRY SET above). The mobile and
-      // desktop lists are held equal by test/lighthouse-gate.test.mjs.
-      url: [
-        'http://127.0.0.1:8080/',
-        'http://127.0.0.1:8080/abstract-canvas/',
-        'http://127.0.0.1:8080/stellar-command/',
-        'http://127.0.0.1:8080/storm-chaser/',
-        'http://127.0.0.1:8080/swiss-modernist/',
-        'http://127.0.0.1:8080/terraform/',
-        'http://127.0.0.1:8080/velocity-x/',
-        'http://127.0.0.1:8080/void-walker/',
-        'http://127.0.0.1:8080/chrome-velocity/',
-        'http://127.0.0.1:8080/neon-noir/',
-      ],
+      // The entry paths + this cohort's rotation kits (see THE ENTRY SET and
+      // S-web-014 above). The mobile and desktop lists are held equal, in
+      // order, by test/lighthouse-gate.test.mjs.
+      url: S.urls,
       numberOfRuns: 3,
       settings: {
         // --no-sandbox: containers and CI images have no user namespaces for
@@ -154,17 +217,27 @@ module.exports = {
       },
     },
     assert: {
-      assertions: {
-        'categories:performance': ['error', { minScore: 0.85 }],
-        'categories:accessibility': ['error', { minScore: 0.85 }],
-        'categories:best-practices': ['error', { minScore: 0.9 }],
-        'categories:seo': ['error', { minScore: 0.85 }],
-        'largest-contentful-paint': ['error', { maxNumericValue: 3300 }],
-        'cumulative-layout-shift': ['error', { maxNumericValue: 0.11 }],
-        'total-blocking-time': ['error', { maxNumericValue: 250 }],
-        'speed-index': ['error', { maxNumericValue: 4600 }],
-        'resource-summary:total:size': ['error', { maxNumericValue: 500000 }],
-      },
+      // One row per page class, each anchored to its exact URLs (LHCI
+      // matches `matchingUrlPattern` against the LHR final URL). The gate
+      // test pins that every collected URL is matched by exactly one row —
+      // a page collected-but-unasserted, or double-asserted with different
+      // budgets, convicts there.
+      assertMatrix: [
+        {
+          matchingUrlPattern: S.entryPattern,
+          assertions: {
+            ...SHARED_ASSERTIONS,
+            'cumulative-layout-shift': ['error', { maxNumericValue: 0.11 }],
+          },
+        },
+        {
+          matchingUrlPattern: S.rotationPattern,
+          assertions: {
+            ...SHARED_ASSERTIONS,
+            'cumulative-layout-shift': ['error', { maxNumericValue: 0.17 }],
+          },
+        },
+      ],
     },
     upload: {
       // filesystem keeps the whole pipeline local and deterministic: the
