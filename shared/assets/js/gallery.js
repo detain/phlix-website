@@ -308,6 +308,20 @@ function initStaticPreviewObserver() {
   );
 }
 
+// Reduced motion (S-web-017): the entrance stagger below is motion, so a
+// visitor who asked for reduced motion gets the cards with no staged
+// delay. The index.html `prefers-reduced-motion` block clamps the CSS
+// side too (its !important beats the inline animationDelay even if this
+// probe is skipped); this guard keeps the staggered appearance off the
+// cards at the source. matchMedia is feature-checked, not assumed —
+// the same capability discipline tools/feature-detect.mjs enforces.
+function prefersReducedMotion() {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 // Render one brand-kit card. Built kits are clickable anchors with a
 // live iframe preview; unbuilt kits are dimmed, non-interactive tiles.
 function renderKitCard(kit, index) {
@@ -327,8 +341,11 @@ function renderKitCard(kit, index) {
     card.tabIndex = -1;
   }
   card.title = built ? kit.name : `${kit.name} (site not built yet)`;
-  // Cap the entrance stagger so later cards don't stay hidden for long.
-  card.style.animationDelay = `${Math.min(index, 24) * 0.03}s`;
+  // Cap the entrance stagger so later cards don't stay hidden for long,
+  // and give no stagger at all under prefers-reduced-motion (S-web-017).
+  if (!prefersReducedMotion()) {
+    card.style.animationDelay = `${Math.min(index, 24) * 0.03}s`;
+  }
 
   const accent = kit.accent || '#e8ff47';
   card.style.setProperty('--set-color', accent);

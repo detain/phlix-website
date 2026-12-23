@@ -118,6 +118,34 @@
         background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
       }
 
+      /* ── Skip link (S-web-017) ──
+         The same shape the kit sites follow: parked off-screen, revealed on
+         focus, the first control in the tab order so a keyboard visitor never
+         has to walk the header nav to reach the gallery. z-index clears the
+         body::before noise overlay (9999), which covers the whole viewport. */
+      .skip-link {
+        position: absolute;
+        top: -100%;
+        left: 1rem;
+        z-index: 10000;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        background: var(--accent);
+        color: var(--bg-deep);
+        font-family: 'Space Mono', monospace;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+      }
+
+      .skip-link:focus {
+        top: 1rem;
+      }
+
       /* ── Site header: thin identity + escape hatches, never the content ── */
       .site-head {
         display: flex;
@@ -803,6 +831,27 @@
         }
       }
 
+      /* Reduced motion (S-web-017) — the kit-site law, applied to the root
+         page: every animation path on this page (smooth scroll, the
+         fadeInUp entrance, the card stagger, the hover-hint fade, the
+         button transitions above) sits behind this one query. The !important
+         clamps also beat the inline animationDelay gallery.js sets per
+         card, which the CSS cascade alone could not reach. */
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-delay: 0s !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
       /* Scrollbar styling */
       ::-webkit-scrollbar {
         width: 8px;
@@ -873,9 +922,10 @@
     </style>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-head">
       <a class="wordmark" href="./">Phlix</a>
-      <nav>
+      <nav aria-label="Primary navigation">
         <a href="#why">Why Phlix</a>
         <a href="#themes">Website skins</a>
         <a href="https://detain.github.io/phlix-docs">Docs</a>
@@ -883,7 +933,7 @@
       </nav>
     </header>
 
-    <main>
+    <main id="main-content" tabindex="-1">
       <section class="hero">
         <p class="hero-eyebrow">Self-hosted media server</p>
         <h1>Your media. Your library. Your Phlix.</h1>
@@ -1028,7 +1078,7 @@
       </section>
     </main>
 
-    <div class="hover-hint">Hover to enlarge &middot; Click to open</div>
+    <div class="hover-hint" aria-hidden="true">Hover to enlarge &middot; Click to open</div>
 
     <footer>
       Open-source media, on your terms — free to use, no subscription. You pay only for your own
