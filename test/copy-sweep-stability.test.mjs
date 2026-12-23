@@ -168,6 +168,9 @@ const MUTATING_COUNTERS = [
   // P20 (website-010, S-web-009): the verify-above-run move arm — non-zero
   // means a live run would still relocate a checksum paragraph.
   'installVerifyMoved',
+  // P21 (website-035, S-web-034): the rolling-release digest stamp — non-zero
+  // means a live run would still insert a digest paragraph.
+  'releaseDigestsInserted',
 ];
 
 function runTool(cwd, extraArgs) {
@@ -988,6 +991,140 @@ test('law 10: the P19 clipboard sweep has teeth, the corpus speaks one voice, an
     assert.ok(cured.includes("console.warn('Copy failed:', err)"), 'the diagnostic must survive');
     const again = runTool(dir, ['--dry-run']);
     assert.equal(again.clipboardCured, 0, 'the clipboard cure is not idempotent');
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+});
+
+// ── LAW 11 ────────────────────────────────────────────────────────────────────
+// S-web-034 r1 (major): P21 always appended a real sums <a>, and spliced the
+// digest INSIDE the anchor when the card IS the link — an <a> descendant of
+// an <a>, which the transparent `a` content model forbids (interactive
+// content). The parser's adoption-agency repair closes the card at the nested
+// anchor and re-parents the paragraph to the card-list container, so the
+// digest left the card it belongs to and became a stray grid item in a
+// display:grid parent, with the card's own </a> a stray end tag. Three shipped
+// stamps were in that shape (space-station roku + windows, demolition-crew
+// windows); the fourth card-hosted digest (space-station tizen) survived only
+// because tizen carries no release_sums_url. Cure: a card-hosted digest prints
+// the sums URL as <code> text and keeps the link on a non-anchor host.
+const digestAnchorDepth = (t, pos) => {
+  let depth = 0;
+  for (const m of t.slice(0, pos).matchAll(/<a\b[^>]*>|<\/a\s*>/gi)) {
+    depth = m[0][1] === '/' ? Math.max(0, depth - 1) : depth + 1;
+  }
+  return depth;
+};
+
+test('law 11: a release digest inside a whole-card <a> never carries a nested anchor (S-web-034 r1)', () => {
+  // Corpus pin — REGRESSION. Every shipped digest that sits inside an open <a>
+  // must be link-free; the invalid nesting is what hoisted the paragraph out
+  // of its card.
+  const pages = globSync('sites/*/download.html', { cwd: ROOT });
+  let hosted = 0;
+  for (const rel of pages) {
+    const t = readFileSync(join(ROOT, rel), 'utf8');
+    for (const m of t.matchAll(/<p class="release-digest">[\s\S]*?<\/p>/g)) {
+      if (digestAnchorDepth(t, m.index) === 0) continue;
+      hosted++;
+      assert.ok(
+        !/<a\b/i.test(m[0]),
+        `${rel}: a release digest inside a whole-card <a> carries a nested <a> — invalid HTML, and the parser hoists the paragraph out of the card into the grid (S-web-034 r1)`,
+      );
+    }
+  }
+  assert.ok(
+    hosted >= 3,
+    `only ${hosted} digests sit inside a whole-card <a> — the card-anchor population collapsed and the pin above is vacuous (measured 4 at the fix tip: space-station roku/tizen/windows + demolition-crew windows)`,
+  );
+
+  // Teeth — CONTROL for the other arm and REGRESSION for this one: plant both
+  // host shapes for one sums-bearing client. The card tile must get the
+  // link-free digest, the button row must keep the link, and both must be a
+  // fixed point.
+  const dir = scratchTree();
+  try {
+    writeFileSync(
+      join(dir, 'shared', 'content.json'),
+      JSON.stringify({
+        clients: [
+          {
+            id: 'synth',
+            name: 'Synth',
+            status: 'stable',
+            releases_url: 'https://example.invalid/phlix-synth-client/releases/tag/latest',
+            release_assets: [{ name: 'synth.bin', sha256: 'a'.repeat(64) }],
+            release_sums_url:
+              'https://example.invalid/phlix-synth-client/releases/download/latest/SUMS.txt',
+          },
+        ],
+      }) + '\n',
+    );
+    // P21 is gated on the `*/download.html` carriers (the tool's own file
+    // loop), so the plants live one directory deeper.
+    mkdirSync(join(dir, 'sites', 'synth', 'card'), { recursive: true });
+    mkdirSync(join(dir, 'sites', 'synth', 'button'), { recursive: true });
+    writeFileSync(
+      join(dir, 'sites', 'synth', 'card', 'download.html'),
+      '<!doctype html><html><body><div class="download-cards">' +
+        '<a class="download-card" href="https://example.invalid/phlix-synth-client/releases/tag/latest">' +
+        '<h3>Synth</h3><p>Native build</p>Download for Synth</a></div></body></html>\n',
+    );
+    writeFileSync(
+      join(dir, 'sites', 'synth', 'button', 'download.html'),
+      '<!doctype html><html><body><article class="client"><h3>Synth</h3>' +
+        '<div class="actions"><a class="btn" href="https://example.invalid/phlix-synth-client/releases/tag/latest">Download</a></div>' +
+        '</article></body></html>\n',
+    );
+    const live = runTool(dir);
+    assert.deepEqual(live.releaseDigestMisses, [], 'both planted shapes must resolve');
+    assert.equal(live.releaseDigestsInserted, 2, 'one digest per planted latest anchor');
+
+    const card = readFileSync(join(dir, 'sites', 'synth', 'card', 'download.html'), 'utf8');
+    const [digest] = [...card.matchAll(/<p class="release-digest">[\s\S]*?<\/p>/g)];
+    assert.ok(digest, 'the card tile got no digest');
+    assert.ok(
+      digestAnchorDepth(card, digest.index) > 0,
+      'the planted card digest did not land inside the whole-card <a> — the walk moved',
+    );
+    assert.ok(
+      !/<a\b/i.test(digest[0]),
+      'the card-hosted digest carries a nested <a> — the S-web-034 r1 invalid nesting regrew',
+    );
+    assert.ok(
+      digest[0].includes(
+        '<code>https://example.invalid/phlix-synth-client/releases/download/latest/SUMS.txt</code>',
+      ),
+      'the card-hosted digest must still name the sums file, as <code> text',
+    );
+    const cardCloser = card.lastIndexOf('</a>');
+    assert.ok(
+      cardCloser > digest.index + digest[0].length,
+      'the digest must sit inside the card anchor, not after its closer',
+    );
+    assert.equal(
+      digestAnchorDepth(card, cardCloser),
+      1,
+      'the card anchor must still be open at its own closer — a stray </a> means the parser already closed it early',
+    );
+
+    const button = readFileSync(join(dir, 'sites', 'synth', 'button', 'download.html'), 'utf8');
+    const [bDigest] = [...button.matchAll(/<p class="release-digest">[\s\S]*?<\/p>/g)];
+    assert.ok(bDigest, 'the button row got no digest');
+    assert.equal(
+      digestAnchorDepth(button, bDigest.index),
+      0,
+      'the button-hosted digest landed inside an <a> — the walk must stop at the card',
+    );
+    assert.ok(
+      bDigest[0].includes(
+        '<a href="https://example.invalid/phlix-synth-client/releases/download/latest/SUMS.txt" rel="noopener noreferrer">official sums file</a>',
+      ),
+      'a non-anchor host must keep the clickable official sums file — text-only there would be a needless downgrade',
+    );
+
+    const again = runTool(dir, ['--dry-run']);
+    assert.equal(again.releaseDigestsInserted, 0, 'the digest cure is not idempotent');
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
   }

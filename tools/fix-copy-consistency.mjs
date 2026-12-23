@@ -197,7 +197,9 @@
  *     mirrors move together. Placement walks to the end of the card that
  *     hosts the button — or, where the card IS the link (a whole-card
  *     <a class="download-card"> tile), inside it, the kit's own nesting
- *     shape: the walk skips whitespace, comments and sibling
+ *     shape — link-free there, since a nested <a> in the card anchor is
+ *     invalid HTML and the parser hoists the whole paragraph out of the
+ *     card (S-web-034 r1): the sums reference rides as <code> text: the walk skips whitespace, comments and sibling
  *     anchors (the paired Source button), climbs inline/paragraph carriers
  *     and wrapper-classed action <div>s, and stops at the first card-shaped
  *     block container. Shapes it cannot resolve are reported
@@ -1413,14 +1415,22 @@ function digestTargets() {
 }
 const RELEASE_DIGEST_TARGETS = digestTargets();
 const digestEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-function releaseDigestP(c) {
+function releaseDigestP(c, inCardAnchor = false) {
   const many = c.release_assets.length > 1;
   const clauses = c.release_assets.map(
     (a) => `<code>sha256sum ${a.name}</code> must print <code>${a.sha256}</code>`,
   );
-  const sums = c.release_sums_url
-    ? ` — the release ships an <a href="${c.release_sums_url}" rel="noopener noreferrer">official sums file</a>`
-    : '';
+  // S-web-034 r1 (major): <a> is transparent content and may not carry
+  // interactive content, so a sums <a> inside a whole-card <a> is invalid
+  // HTML — the parser's adoption-agency repair closes the card at the nested
+  // anchor and hoists the digest paragraph out of the card into the grid.
+  // Card-hosted digests print the sums URL as <code> text; every other host
+  // keeps the link.
+  const sums = !c.release_sums_url
+    ? ''
+    : inCardAnchor
+      ? ` — the release ships an official sums file at <code>${c.release_sums_url}</code>`
+      : ` — the release ships an <a href="${c.release_sums_url}" rel="noopener noreferrer">official sums file</a>`;
   return (
     `<p class="release-digest">Check ${many ? 'these downloads' : 'this download'} before you run ${many ? 'them' : 'it'}: ` +
     `${clauses.join(' and ')}${sums}.</p>`
@@ -1509,12 +1519,13 @@ function sweepReleaseDigests(t) {
     for (const m of anchors) {
       const openTag = /^<a\b[^>]*>/i.exec(m[0])[0];
       if (wholeCardAnchor(openTag)) {
-        // the anchor IS the card: the digest lands as the card's last child
+        // the anchor IS the card: the digest lands as the card's last child,
+        // link-free (see releaseDigestP's sums branch)
         const closer = /<\/a\s*>$/i.exec(m[0]);
         jobs.push({
           pos: m.index + m[0].length - closer[0].length,
           order,
-          text: releaseDigestP(c),
+          text: releaseDigestP(c, true),
         });
         continue;
       }
@@ -1523,7 +1534,7 @@ function sweepReleaseDigests(t) {
         miss = true; // report, never invent
         continue;
       }
-      jobs.push({ pos, order, text: releaseDigestP(c) });
+      jobs.push({ pos, order, text: releaseDigestP(c, false) });
     }
   }
   // Document order at a shared stop (a card holding several latest buttons):
