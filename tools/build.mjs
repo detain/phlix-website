@@ -37,6 +37,7 @@ import { pathToFileURL } from 'node:url';
 import { SITE_URL, buildSitemap, robotsTxt, sitemapUrls } from './gen-sitemap.mjs';
 import { CSP_META_TAG } from './csp.mjs';
 import { kitAccent, kitColors, kitDisplayName } from './kit-schema.mjs';
+import { chipTextColor } from './legibility.mjs';
 import { checkCorpusAgreement } from './kit-css-agreement.mjs';
 import { emitKitTokensCss, injectKitTokensLinks, checkTokensLinks } from './kit-tokens.mjs';
 import {
@@ -1231,6 +1232,11 @@ function galleryCardStatic(kit) {
   const slug = escAttr(kit.slug);
   const name = escAttr(kit.name || kit.slug);
   const accent = escAttr(kit.accent || '#e8ff47');
+  // S-web-018 (finding phlix-website-019): the .set-tag foreground is picked
+  // by the shared legibility helper — the error-shim's contrast model — not
+  // hard-painted --bg-deep. gallery.js carries the mirror for the dynamic
+  // renderer; test/set-tag-legibility.test.mjs pins both.
+  const setTagFg = escAttr(chipTextColor(kit.accent || '#e8ff47'));
   const tagline = escAttr(kit.tagline || kit.archetype || '');
   const personality = Array.isArray(kit.personality) ? kit.personality.slice(0, 3) : [];
   const colors = (kit.colors || []).slice(0, 6);
@@ -1275,9 +1281,9 @@ function galleryCardStatic(kit) {
         </div>`;
 
   const card = built
-    ? `<a class="variant-card" href="./${slug}/" title="${name}" style="--set-color: ${accent}">${previewHtml}${infoHtml}
+    ? `<a class="variant-card" href="./${slug}/" title="${name}" style="--set-color: ${accent}; --set-tag-fg: ${setTagFg}">${previewHtml}${infoHtml}
       </a>`
-    : `<div class="variant-card unbuilt" tabindex="-1" title="${name} (site not built yet)" style="--set-color: ${accent}">${previewHtml}${infoHtml}
+    : `<div class="variant-card unbuilt" tabindex="-1" title="${name} (site not built yet)" style="--set-color: ${accent}; --set-tag-fg: ${setTagFg}">${previewHtml}${infoHtml}
       </div>`;
 
   return `      <li class="variant-item" data-slug="${slug}" data-built="${built ? '1' : '0'}">

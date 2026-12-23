@@ -697,7 +697,10 @@
         font-family: 'Space Mono', monospace;
         font-weight: 700;
         font-size: 0.76rem;
-        color: var(--bg-deep);
+        /* Foreground picked per card by the legibility helper (S-web-018):
+           the build stamps --set-tag-fg, gallery.js mirrors it, and this
+           fallback keeps the old paint if neither ran. */
+        color: var(--set-tag-fg, var(--bg-deep));
         background: var(--set-color, var(--accent));
         padding: 0.14rem 0.5rem;
         border-radius: 3px;
