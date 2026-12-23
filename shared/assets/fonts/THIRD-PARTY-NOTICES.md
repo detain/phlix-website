@@ -73,7 +73,7 @@ Regenerate with `node tools/gen-font-notices.mjs`.
 | Oswald | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/OFL.txt) | Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont) |
 | Pacifico | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/OFL.txt) | Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico) |
 | Patrick Hand | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/patrickhand/OFL.txt) | Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at) |
-| Permanent Marker | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/permanentmarker/OFL.txt) | **notice not retrieved — see the licence URL** |
+| Permanent Marker | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/permanentmarker/OFL.txt) | Copyright (c) 2010 by Font Diner, Inc. All rights reserved. |
 | Playfair Display | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt) | Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display" |
 | Poiret One | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/poiretone/OFL.txt) | Copyright 2011 The Poiret One Project Authors (https://github.com/alexeiva/poiretone) |
 | Press Start 2P | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/pressstart2p/OFL.txt) | Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P". |
@@ -91,7 +91,7 @@ Regenerate with `node tools/gen-font-notices.mjs`.
 | Source Serif 4 | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/OFL.txt) | Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif) |
 | Space Grotesk | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/OFL.txt) | Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk) |
 | Space Mono | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/OFL.txt) | Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono) |
-| Special Elite | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/specialelite/OFL.txt) | **notice not retrieved — see the licence URL** |
+| Special Elite | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/specialelite/OFL.txt) | Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. Available under the Apache 2.0 licence. http://www.apache.org/licenses/LICENSE-2.0.html |
 | Syne | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/syne/OFL.txt) | Copyright 2017 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface) |
 | Teko | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/teko/OFL.txt) | Copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko) |
 | Uncial Antiqua | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/uncialantiqua/OFL.txt) | Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Uncial Antiqua" |

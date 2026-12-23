@@ -26,8 +26,10 @@
 //     woff2 belongs to a registered family, every registered face file exists
 //     on disk, everything is OFL-1.1 from google/fonts' ofl/ tree.
 //   - THIRD-PARTY-NOTICES.md exists at BOTH the repository root and beside the
-//     font pool, byte-identical, and its table lists exactly the registered
-//     families. The builder ships the pool copy byte-identically into
+//     font pool, byte-identical, its table lists exactly the registered
+//     families, and NO row carries the generator's "notice not retrieved"
+//     placeholder (phlix-website-025: a placeholder row is a redistribution
+//     condition unmet that leg 2's name-bijection cannot see). The builder ships the pool copy byte-identically into
 //     dist/assets/fonts/ (verified by exec'ing the REAL tools/build.mjs
 //     against a fixture root — same law as test/font-url-gate.test.mjs: a
 //     reimplementation in the test would drift the day the builder changes).
@@ -169,6 +171,28 @@ function noticesFindings(noticesText, registry, label) {
   }
   for (const n of Object.keys(registry.families)) {
     if (!seen.has(n)) findings.push(`${label}: registry family ${n} missing from notices table`);
+  }
+  return findings;
+}
+
+// The exact string tools/gen-font-notices.mjs emits when a family ends up with
+// neither a fetched notice nor a documented UPSTREAM_NOTICE_PINS entry
+// (phlix-website-025). Two families shipped it for years because the family-
+// name bijection above never looks at the Copyright column — the placeholder
+// passed CI while the OFL/Apache notice it stands for went unshipped.
+const NOTICE_PLACEHOLDER = '**notice not retrieved — see the licence URL**';
+
+function placeholderFindings(noticesText, label) {
+  const findings = [];
+  const lines = noticesText.split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    if (lines[i].includes(NOTICE_PLACEHOLDER)) {
+      const fam = lines[i].startsWith('|') ? lines[i].split('|')[1].trim() : '(non-table line)';
+      findings.push(
+        `${label}: row ${fam}: Copyright column is the "${NOTICE_PLACEHOLDER}" placeholder — ` +
+          'retrieve the real notice (or add a documented UPSTREAM_NOTICE_PINS entry in tools/gen-font-notices.mjs)',
+      );
+    }
   }
   return findings;
 }
@@ -350,6 +374,29 @@ describe('THIRD-PARTY-NOTICES.md — one document, both homes (phlix-website-036
     assert.match(text, /THIRD-PARTY-NOTICES\.md/);
     assert.match(text, /\/assets\/fonts\//, 'pointer must tell deploy visitors where the notices ship');
     assert.match(text, /repository root/, 'pointer must still name the authoring location');
+  });
+
+  it('no row carries the "notice not retrieved" placeholder, both copies (phlix-website-025)', () => {
+    const findings = [
+      ...placeholderFindings(readFileSync(NOTICES_ROOT, 'utf8'), 'root'),
+      ...placeholderFindings(readFileSync(NOTICES_POOL, 'utf8'), 'pool'),
+    ];
+    assert.equal(findings.length, 0, `placeholder notices shipped:\n${findings.join('\n')}`);
+  });
+
+  it('teeth: a planted placeholder convicts the notices leg (acceptance mutation)', () => {
+    const text = readFileSync(NOTICES_ROOT, 'utf8');
+    const line = text.split('\n').find((l) => l.startsWith('| Abril Fatface |'));
+    assert.ok(line, 'fixture assumes Abril Fatface row exists');
+    const noticeCell = line.split('|')[3];
+    assert.ok(noticeCell.includes('Copyright'), 'fixture assumes the row carries a real notice');
+    const planted = text.replace(line, line.replace(noticeCell, ` ${NOTICE_PLACEHOLDER} `));
+    assert.ok(planted.includes(NOTICE_PLACEHOLDER), 'fixture must be able to break the row');
+    const findings = placeholderFindings(planted, 'doctored');
+    assert.ok(
+      findings.some((f) => f.includes('Abril Fatface')),
+      `a planted placeholder must convict, got:\n${findings.join('\n')}`,
+    );
   });
 
   it('teeth: a notices row deleted convicts the table leg', () => {

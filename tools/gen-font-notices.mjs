@@ -94,6 +94,37 @@ const UPSTREAM_NOTICE_REPAIRS = {
   Boogaloo: [{ from: 'Beltr\uFFFDn\uFFFD', to: 'Beltrán' }],
 };
 
+/**
+ * Documented real notices for families google/fonts publishes NO OFL.txt for
+ * (finding phlix-website-025).
+ *
+ * Permanent Marker and Special Elite sit in google/fonts' **apache/** tree:
+ * each family's METADATA.pb records `license: "APACHE2"`, and the
+ * ofl/permanentmarker/OFL.txt / ofl/specialelite/OFL.txt URLs
+ * font-sources.json still carries 404 — which is exactly why both rows shipped
+ * as "notice not retrieved" placeholders: the fetch could never succeed.
+ * Apache-2.0 §4 makes the copyright notice a redistribution condition too, so
+ * the rows must carry the real text. Each string below is that family's
+ * `copyright` field from
+ *   https://raw.githubusercontent.com/google/fonts/main/apache/<dir>/METADATA.pb
+ * cross-checked against the name-table copyright record of the vendored woff2
+ * in shared/assets/fonts/ (byte-identical once the name table's line wrapping
+ * is collapsed, the same collapse the loop below applies to fetched notices).
+ *
+ * A pin is consulted ONLY when the fetch/cache produced no notice, so it never
+ * overrides a healthy upstream row, and offline re-runs stay byte-identical
+ * without depending on the untracked .cache. That the registry still calls
+ * these two families OFL-1.1 is stale licence-column truth owned by the
+ * leg-1 registry bijection (test/license-gate.test.mjs), not by the notice.
+ */
+const UPSTREAM_NOTICE_PINS = {
+  'Permanent Marker': 'Copyright (c) 2010 by Font Diner, Inc. All rights reserved.',
+  'Special Elite':
+    'Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights ' +
+    'reserved. Available under the Apache 2.0 licence. ' +
+    'http://www.apache.org/licenses/LICENSE-2.0.html',
+};
+
 const REPLACEMENT_CHAR = '\uFFFD';
 
 /** Strict UTF-8: invalid bytes THROW instead of silently becoming scars. */
@@ -162,12 +193,15 @@ for (const [name, meta] of Object.entries(families)) {
   // Collapse the notice to one line; upstream wraps it and some add a blank line
   // before the Reserved Font Name clause.
   const notice = parsed?.copyright ? parsed.copyright.replace(/\s*\n\s*/g, ' ').trim() : null;
-  if (!notice) missing.push(name);
+  // A documented pin fills the row too; only families that still end up with
+  // no notice at all belong in the missing warning.
+  const finalNotice = notice ?? UPSTREAM_NOTICE_PINS[name] ?? null;
+  if (!finalNotice) missing.push(name);
   rows.push({
     name,
     spdx: lic.spdx ?? '(unrecorded)',
     url: lic.url ?? null,
-    notice,
+    notice: finalNotice,
     files: Object.values(meta.faces ?? {}).map((f) => f.file),
   });
 }
