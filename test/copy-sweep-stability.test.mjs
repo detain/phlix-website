@@ -165,6 +165,9 @@ const MUTATING_COUNTERS = [
   'installRefPinned',
   'unattendedRevoiced',
   'installChecksumInserted',
+  // P20 (website-010, S-web-009): the verify-above-run move arm — non-zero
+  // means a live run would still relocate a checksum paragraph.
+  'installVerifyMoved',
 ];
 
 function runTool(cwd, extraArgs) {
@@ -738,6 +741,18 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
         '<p>Prompts for install path; runs fully unattended when piped or\n      given <code>-y</code>.</p>' +
         '<p>The r1 false clause: runs unattended only when you pass <code>-y</code>.</p></body></html>\n',
     );
+    // P20 (website-010): a page already pinned and already carrying the
+    // checksum paragraph — but BELOW the run command, the shipped defect.
+    // The move arm must relocate it above the command block.
+    writeFileSync(
+      join(dir, 'sites', 'synth', 'move.html'),
+      '<!doctype html><html><head><title>Move</title></head><body><main>' +
+        '<section id="install"><pre class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh | sudo bash</code></pre>' +
+        '<p>Pinned to server tag <code>v1.2.3</code> — check the download before you run it: ' +
+        '<code>curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh | sha256sum</code> ' +
+        'must print <code>0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c</code>.</p>' +
+        '</section></body></html>\n',
+    );
     writeFileSync(
       join(dir, 'shared', 'content.json'),
       JSON.stringify({
@@ -762,6 +777,11 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
       1,
       'the checksum paragraph must land on the planted page',
     );
+    assert.equal(
+      dry.installVerifyMoved,
+      1,
+      'the below-the-run planted page must be counted for the P20 move',
+    );
     const live = runTool(dir);
     assert.equal(live.installRefPinned, 2, 'live install-ref count drifted from dry count');
     assert.equal(live.unattendedRevoiced, 4, 'live install-voice count drifted from dry count');
@@ -770,6 +790,7 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
       1,
       'live checksum-insert count drifted from dry count',
     );
+    assert.equal(live.installVerifyMoved, 1, 'live move count drifted from dry count');
     const html = readFileSync(join(dir, rel), 'utf8');
     assert.ok(
       html.includes('phlix-server/v1.2.3/scripts/install.sh') &&
@@ -779,6 +800,24 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
     assert.ok(
       html.includes('0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c'),
       'the planted page did not receive the checksum paragraph',
+    );
+    // P20 (website-010): the order IS the fix — the verify step must precede
+    // the run command, both when inserted and when relocated.
+    assert.ok(
+      html.indexOf('0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c') <
+        html.indexOf('| sudo bash'),
+      'the inserted checksum paragraph must sit above the run command',
+    );
+    const moved = readFileSync(join(dir, 'sites', 'synth', 'move.html'), 'utf8');
+    assert.ok(
+      moved.indexOf('0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c') <
+        moved.indexOf('| sudo bash'),
+      'the below-the-run paragraph was not relocated above the command',
+    );
+    assert.equal(
+      moved.split('0fa7962f3cb87b1c0179e8ff85f84c7e174b8e334423b9bdd1944cd90056348c').length - 1,
+      1,
+      'the move must relocate the paragraph, not duplicate it',
     );
     assert.ok(
       html.includes(
@@ -792,6 +831,7 @@ test('law 9: the P18 install pin/voice/checksum passes keep their teeth and the 
     assert.equal(again.installRefPinned, 0, 'the install-ref pin is not idempotent');
     assert.equal(again.unattendedRevoiced, 0, 'the install-voice cure is not idempotent');
     assert.equal(again.installChecksumInserted, 0, 'the checksum paragraph is not idempotent');
+    assert.equal(again.installVerifyMoved, 0, 'the P20 verify-above-run move is not idempotent');
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
   }

@@ -163,6 +163,26 @@
  *     CSS class names and console diagnostics cannot match. CLIPBOARD_ALLOW
  *     is the bless-the-divergence valve (empty at this tip).
  *
+ *  P20 verify-above-run (website-010, S-web-009): the pinned SHA-256 paragraph
+ *     shipped BELOW the `curl | sudo bash` one-liner, so a top-down reader ran
+ *     the command and only then met the check that was meant to gate it — the
+ *     digest was honest and positioned to be skipped. Both install arms now
+ *     anchor on the command block's OPENING tag: a page carrying no paragraph
+ *     gets it inserted above the command (the relocated P18 insert), and a page
+ *     carrying it below the command has the paragraph moved up
+ *     (installVerifyMoved). The anchor is a one-way ratchet — a paragraph that
+ *     already precedes its command stays exactly where the author put it — so
+ *     the hand-authored landing can sit above its label while the swept corpus
+ *     sits above its command, and both are fixed points. The finder walks back
+ *     from the pinned URL, in text position only (a copy button's
+ *     data-copy="…" attribute is markup, not the command the reader sees): it
+ *     absorbs the command's own head text (`curl -fsSL`, bare or in phrasing
+ *     spans) without ever splicing into the visible command, consumes the
+ *     contiguous run of opening wrapper tags, then climbs out of any still-open
+ *     <code>/<pre>/<p> carrier so the paragraph never lands inside the command's
+ *     own markup. A page whose command markup it cannot resolve is reported
+ *     (installChecksumMisses), never guessed at.
+ *
  * House doctrine (carved by tools/fix-license-facts.mjs PASS 2): matching is
  * whitespace-tolerant because Prettier owns wrapping and mid-sentence breaks
  * silently defeat single-line literals; every pass is idempotent; --dry-run
@@ -639,30 +659,174 @@ function sweepUnattendedVoice(t) {
   });
   return [out, n];
 }
-// Insertion mirrors P7: anchor on the primary block's `sudo bash` closing out
-// its markup (with_https's `sudo bash -s` never matches because a closer must
-// sit immediately behind it), consume only the closers stacked directly behind
-// so the <p> lands inside the same card. premiere-night/index.html ships the
-// command as a hero CTA anchor, so `</a>` is a legal anchor closer too.
+// P20 (website-010, S-web-009) — verify above the run. The P18 paragraph
+// shipped BELOW the `curl | sudo bash` one-liner: a top-down reader copies the
+// runnable command before meeting the check that gates it. The paragraph now
+// anchors on the primary command block's OPENING: a page carrying no paragraph
+// gets it inserted above (installChecksumInserted, the P18 duty re-homed), and
+// a page carrying it below the command has the paragraph moved up
+// (installVerifyMoved). The command finder walks the pinned URL in TEXT
+// position — a copy button's data-copy="…" is markup, not the command a reader
+// sees — whose tag-stripped tail begins `| sudo bash` with no `-s` tail, so the
+// with_https variant and the `| sha256sum` verify twin never match. From the
+// URL it walks back over a contiguous run of opening phrasing/code tags, then
+// climbs out of any still-open one so the <p> never lands inside the command's
+// own markup nor in an illegal container. Pages whose block shape the walk
+// cannot resolve are reported (installChecksumMisses), never guessed at.
+// Idempotence is positional and one-way: once the paragraph precedes its
+// command the test can never re-fire, so hand-authored copy that already sits
+// above its command (the root landing's variants, kit specials) is a fixed
+// point, while every below-the-run carrier converges to the verified-first
+// order.
+const INSTALL_URL = `https://raw.githubusercontent.com/detain/${INSTALL_REF_NEW}`;
+const INSTALL_CMD_HEAD = 'curl -fsSL';
+// Tags whose content cannot legally (or sanely) host a <p> sibling: the
+// walk-back consumes their opening tags, the climb-out escapes them.
+const VERIFY_ABOVE_CLIMB = [
+  'pre',
+  'code',
+  'p',
+  'span',
+  'a',
+  'button',
+  'em',
+  'strong',
+  'i',
+  'b',
+  'label',
+  'small',
+  'tt',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+];
+function lastUnclosedOpener(t, pos, name) {
+  const opens = [...t.slice(0, pos).matchAll(new RegExp('<' + name + '(?=[\\s>/])', 'g'))];
+  const closes = [...t.slice(0, pos).matchAll(new RegExp('</' + name + '\\s*>', 'g'))].length;
+  return opens.length > closes ? opens[opens.length - 1].index : -1;
+}
+// The primary command block's opening, from a pinned-URL text occurrence.
+// Three stages, each protecting the command's contiguity (the paragraph may
+// never splice INTO the visible command — an autumn-harvest-shape block keeps
+// `curl -fsSL` in the same text run as its URL, and a naive tag-walk-back
+// swallows it): (1) absorb the command's own head text — bare runs and
+// balanced phrasing pairs (<span>curl -fsSL</span>) whose flattened interior
+// continues the head; stop at any other text or opening tag; (2) consume a
+// contiguous run of OPENING tags (the block's own wrappers); stop at a closing
+// tag — a sibling's; (3) climb out of any container still open at that point,
+// so the <p> never lands inside a <pre>/<code>/<p>/heading.
+function walkBackToBlockStart(t, u) {
+  const skipWs = (p) => {
+    while (p > 0 && /\s/.test(t[p - 1])) p--;
+    return p;
+  };
+  let pos = u;
+  let acc = ''; // head text absorbed so far, reading order
+  for (;;) {
+    const p = skipWs(pos);
+    if (p === 0) {
+      pos = 0;
+      break;
+    }
+    if (t[p - 1] !== '>') {
+      // a text token ending at p
+      const start = t.lastIndexOf('>', p - 1) + 1;
+      const flat = t.slice(start, p).replace(/\s+/g, ' ').trim();
+      if (!flat) {
+        pos = start;
+        continue;
+      }
+      const next = flat + (acc ? ' ' + acc : '');
+      if (!INSTALL_CMD_HEAD.startsWith(next)) break;
+      acc = next;
+      pos = start;
+      continue;
+    }
+    const open = t.lastIndexOf('<', p - 1);
+    if (open < 0) break;
+    const tag = t.slice(open, p);
+    const close = /^<\/([a-z0-9]+)\s*>$/i.exec(tag);
+    if (!close) break; // opening tag: the head text is not behind it
+    // a balanced phrasing pair whose interior continues the head
+    const q = skipWs(open);
+    const opOpen = t.lastIndexOf('<', q - 1);
+    if (opOpen < 0) break;
+    const opener = t.slice(opOpen, q);
+    if (!new RegExp('^<' + close[1] + '(?=[\\s>/])[^>]*>$', 'i').test(opener)) break;
+    const interior = t
+      .slice(opOpen + opener.length, open)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!interior) {
+      pos = opOpen;
+      continue;
+    }
+    const next = interior + (acc ? ' ' + acc : '');
+    if (!INSTALL_CMD_HEAD.startsWith(next)) break;
+    acc = next;
+    pos = opOpen;
+  }
+  for (;;) {
+    const p = skipWs(pos);
+    if (p === 0) {
+      pos = 0;
+      break;
+    }
+    if (t[p - 1] !== '>') break;
+    const open = t.lastIndexOf('<', p - 1);
+    if (open < 0) break;
+    if (/^<\//.test(t.slice(open, p))) break; // a sibling's closer: the block starts here
+    pos = open;
+  }
+  for (let g = 0; g < 8; g++) {
+    let nxt = -1;
+    for (const name of VERIFY_ABOVE_CLIMB) {
+      const c = lastUnclosedOpener(t, pos, name);
+      if (c >= 0 && c < pos && c > nxt) nxt = c;
+    }
+    if (nxt < 0) break;
+    pos = nxt;
+  }
+  return pos;
+}
+// Every primary-install-command block start, in document order.
+function commandBlockStarts(t) {
+  const starts = [];
+  for (let u = t.indexOf(INSTALL_URL); u >= 0; u = t.indexOf(INSTALL_URL, u + INSTALL_URL.length)) {
+    if (t.lastIndexOf('>', u) < t.lastIndexOf('<', u)) continue; // inside a tag: an attribute, not a command
+    const flat = t
+      .slice(u + INSTALL_URL.length, u + INSTALL_URL.length + 320)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ');
+    if (!/^\s*\|\s*sudo bash(?! -s)/.test(flat)) continue; // verify twin, with_https, prose mentions
+    starts.push(walkBackToBlockStart(t, u));
+  }
+  return starts;
+}
 function sweepInstallChecksum(t) {
-  if (t.includes(INSTALL_SHA256)) return [t, 0];
-  const m = t.match(
-    /sudo\s+bash\s*(?:<\/span\s*>)?\s*(?:<\/code\s*>|<\/pre\s*>|<\/p\s*>|<\/div\s*>|<\/li\s*>|<\/a\s*>)/,
-  );
-  if (!m) return [t, -1];
-  const after = m.index + m[0].length;
-  const closers = t
-    .slice(after)
-    .match(
-      /^(\s*<\/code\s*>)?(\s*<\/pre\s*>)?(\s*<\/p\s*>)?(\s*<\/li\s*>)?(\s*<\/a\s*>)?(\s*<\/div\s*>)?(\s*<\/div\s*>)?(\s*<button[\s\S]{0,120}?<\/button>)?/,
-    )[0];
-  return [
-    t.slice(0, after + closers.length) +
-      '\n' +
-      INSTALL_CHECKSUM_P +
-      t.slice(after + closers.length),
-    1,
-  ];
+  if (!t.includes(INSTALL_SHA256)) {
+    const starts = commandBlockStarts(t);
+    if (!starts.length) return [t, -1];
+    const pos = starts[starts.length - 1];
+    return [t.slice(0, pos) + INSTALL_CHECKSUM_P + '\n' + t.slice(pos), 1];
+  }
+  const sha = t.indexOf(INSTALL_SHA256);
+  const pOpens = [...t.slice(0, sha).matchAll(/<p(?=[\s>])/g)];
+  const pEndTok = t.indexOf('</p>', sha);
+  if (!pOpens.length || pEndTok < 0) return [t, -1];
+  const pStart = pOpens[pOpens.length - 1].index;
+  const before = commandBlockStarts(t).filter((s) => s < pStart);
+  if (!before.length) return [t, 0]; // already above its command — the ratchet
+  const pos = before[before.length - 1];
+  const pEnd = pEndTok + 4;
+  const lead = /[ \t]*\r?\n[ \t]*$/.exec(t.slice(0, pStart))?.[0] ?? '';
+  const trail = /^[ \t]*\r?\n/.exec(t.slice(pEnd))?.[0] ?? '';
+  const cut = t.slice(0, pStart - lead.length) + t.slice(pEnd + trail.length);
+  return [cut.slice(0, pos) + INSTALL_CHECKSUM_P + '\n' + cut.slice(pos), 2];
 }
 
 // P7: the primary install-command block ends at `sudo bash` closed through any
@@ -1244,6 +1408,7 @@ const counts = {
   installRefPinned: 0,
   unattendedRevoiced: 0,
   installChecksumInserted: 0,
+  installVerifyMoved: 0,
   installChecksumMiss: [],
 };
 for (const f of files) {
@@ -1354,6 +1519,7 @@ for (const f of files) {
   if (f.endsWith('.html') && t.includes(INSTALL_REF_NEW)) {
     [t, o] = sweepInstallChecksum(t);
     if (o === 1) counts.installChecksumInserted++;
+    else if (o === 2) counts.installVerifyMoved++;
     else if (o === -1) counts.installChecksumMiss.push(f);
   }
   // P19 — clipboard feedback voice on the kit copy sources only (the
@@ -1427,6 +1593,7 @@ console.log(
       installRefPinned: counts.installRefPinned,
       unattendedRevoiced: counts.unattendedRevoiced,
       installChecksumInserted: counts.installChecksumInserted,
+      installVerifyMoved: counts.installVerifyMoved,
       installChecksumMisses: counts.installChecksumMiss,
       httpsResiduals: counts.httpsResidual,
     },
