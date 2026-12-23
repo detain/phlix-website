@@ -25,6 +25,12 @@
 //      token {{YEAR}} (tools/build.mjs expandYearTokens) never matches the
 //      digit pattern, so token-bearing footers pass and only rotting literals
 //      fail: the gate that stops 2024 footers shipping again in 2027.
+//  11. description length (finding phlix-website-016): no effective
+//      description may exceed the 160-char SERP window (MAX_DESCRIPTION_LEN,
+//      the same constant tools/meta-derive.mjs caps against — one SSOT, so
+//      gate and artifact cannot drift). The derived clone families are capped
+//      by the predicate itself; this rule convicts anything that still ships
+//      over the line.
 //
 // "Effective" means post-derivation: rules 7-9 pass every value through the
 // SAME predicates tools/build.mjs applies when it copies sites/ into dist/
@@ -54,6 +60,7 @@ import {
   deriveTitle,
   extractPageMeta,
   loadSiteNames,
+  MAX_DESCRIPTION_LEN,
   normalizeMeta,
 } from './meta-derive.mjs';
 
@@ -248,6 +255,17 @@ for (const rel of files) {
       );
     }
   }
+
+  // (11) description length (finding phlix-website-016): the EFFECTIVE value —
+  // what actually ships after derivation — must fit the 160-char SERP window.
+  // The cap constant is the one tools/meta-derive.mjs caps against, so a page
+  // only fails here if the predicate itself could not bring it under.
+  if (effDescription != null && effDescription.length > MAX_DESCRIPTION_LEN) {
+    fail(
+      `description is ${effDescription.length} chars, over the ${MAX_DESCRIPTION_LEN}-char ` +
+        `SERP cap (phlix-website-016 rule 11): "${effDescription}"`,
+    );
+  }
 }
 
 if (errors.length) {
@@ -262,5 +280,6 @@ console.log(
     `+ corpus uniqueness (${titleOwners.size} distinct titles, ` +
     `${descriptionOwners.size} distinct kit descriptions, ` +
     `${keywordOwners.size} distinct kit keyword sets + shared SSOT allowlist) ` +
-    `+ footer-year currency vs ${CURRENT_YEAR} (S-website-11 rule 10)`,
+    `+ footer-year currency vs ${CURRENT_YEAR} (S-website-11 rule 10) ` +
+    `+ description length cap ${MAX_DESCRIPTION_LEN} (phlix-website-016 rule 11)`,
 );

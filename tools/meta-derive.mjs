@@ -29,7 +29,9 @@
 //                as '<SiteName> — <tagline>. <SSOT meta.description>' (404 pages
 //                gain a 'Page not found.' lead) — collapsing the ~550-page
 //                clone family and regenerating the pre-'(beta)' 49 onto the
-//                content.json SSOT verbatim.
+//                content.json SSOT verbatim. Every effective value is then
+//                capped to the first-sentence prefix <=160 chars, ellipsis-free
+//                (finding phlix-website-016).
 //   keywords     a keyword string shared across kit dirs (measured: only the
 //                SSOT six-key join and no others after normalization) is
 //                prefixed with the kit name; the SSOT join itself is a DECLARED
@@ -44,6 +46,12 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { kitDisplayName } from './kit-schema.mjs';
+
+/** SERP window for a meta description (finding phlix-website-016). Google
+ *  truncates mid-sentence past ~160 chars, so both the derivation predicate
+ *  and tools/check-meta.mjs (which share this module by design) fence on the
+ *  same number — one SSOT for the cap, gate and artifact can never drift. */
+export const MAX_DESCRIPTION_LEN = 160;
 
 /** Decode the handful of entities these pages actually use, then casefold +
  *  collapse whitespace, so '&amp;', '&', '& amp;' spellings compare equal. */
@@ -94,16 +102,50 @@ export function deriveTitle({ title, file, name, tagline = '' }) {
   return t;
 }
 
+/** Ellipsis-free cap to the SERP window (finding phlix-website-016): select
+ *  the longest prefix of WHOLE sentences that fits 160 chars and still speaks
+ *  the site name; when no sentence prefix qualifies, trim to the last word
+ *  boundary inside the window (again only if the name survives the cut).
+ *  The name requirement is what keeps deriveDescription idempotent — a capped
+ *  value that lost its site name would, on the next derivation, fall onto the
+ *  rebuild branch and ship a different string. Returns null when neither move
+ *  can keep the name, telling the caller to rebuild instead. */
+function capDescription(text, name) {
+  if (text.length <= MAX_DESCRIPTION_LEN) return text;
+  const nameSpoken = (s) => normalizeMeta(s).includes(normalizeMeta(name));
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  let best = null;
+  for (let i = 1; i <= sentences.length; i += 1) {
+    const prefix = sentences.slice(0, i).join(' ');
+    if (prefix.length > MAX_DESCRIPTION_LEN) break; // prefixes only grow
+    if (nameSpoken(prefix)) best = prefix;
+  }
+  if (best != null) return best;
+  // No whole-sentence prefix fits — trim to the last word boundary inside the
+  // window. Ellipsis-free by law: a mid-word cut is honest truncation, a '…'
+  // would claim a sentence that never follows.
+  const window = text.slice(0, MAX_DESCRIPTION_LEN);
+  const trimmed = window.slice(0, Math.max(window.lastIndexOf(' '), 0)).trimEnd();
+  return trimmed.length <= MAX_DESCRIPTION_LEN && nameSpoken(trimmed) ? trimmed : null;
+}
+
 /** @returns {string|null} the effective description for this page. */
 export function deriveDescription({ description, file, name, tagline = '', ssot }) {
   if (description == null || !name) return description;
   const d = String(description);
-  // Kit-specific copy survives; the un-named clone families (pre-'(beta)',
-  // '(beta)' SSOT repeats, shared custom strings) are rebuilt onto the SSOT.
-  if (normalizeMeta(d).includes(normalizeMeta(name))) return d;
   const tl = String(tagline || '').trim().replace(/\.$/, '');
   const body = tl ? `${name} — ${tl}. ${ssot}` : `${name} brand kit. ${ssot}`;
-  return file === '404.html' ? `Page not found. ${body}` : body;
+  const rebuilt = file === '404.html' ? `Page not found. ${body}` : body;
+  // Kit-specific copy survives; the un-named clone families (pre-'(beta)',
+  // '(beta)' SSOT repeats, shared custom strings) are rebuilt onto the SSOT.
+  const out = normalizeMeta(d).includes(normalizeMeta(name)) ? d : rebuilt;
+  // Cap onto the 160-char SERP window (finding phlix-website-016). The rebuild
+  // branch speaks the name in its first sentence, so its cap always lands; a
+  // hand-authored value whose name sits past the window cannot be trimmed in
+  // place without losing kit identity, so it is rebuilt instead — the only
+  // form that is both ≤160 and stable under re-derivation.
+  const capped = capDescription(out, name);
+  return capped != null ? capped : capDescription(rebuilt, name) ?? rebuilt;
 }
 
 /** @returns {string|null} the effective keywords meta for this page. */
