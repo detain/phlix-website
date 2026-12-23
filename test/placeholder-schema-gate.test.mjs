@@ -30,11 +30,13 @@
 //      only `shared/assets`), so the ref is in-repo-true, not deploy-true —
 //      which is exactly what a registry `$schema` is for: editor/tooling
 //      validation against the shape the repo owns.
-//   3. The plugin card cites the manifest schema where it genuinely lives:
-//      schemas/manifest.schema.json in the detain/phlix-shared package, the
-//      same host the plugins pages already link. The real `plugin.json`
-//      contract carries NO `$schema` key at all, so the card keeps $schema as
-//      an illustrative annotation and its URL is now fetchable.
+//   3. The plugin card cites the manifest schema as a machine-fetchable
+//      document: raw.githubusercontent.com/detain/phlix-shared/master/schemas/
+//      manifest.schema.json (returns the JSON itself; the blob/ HTML view is a
+//      page, not a $schema target, and the r1 landing's blob/main URL 404'd —
+//      no detain repo has a `main` branch). The real `plugin.json` contract
+//      carries NO `$schema` key at all, so the card now also says in prose
+//      that the line is illustrative.
 //
 // WHAT THIS FILE ASSERTS
 // --------------------
@@ -47,12 +49,32 @@
 //      regenerate the phantom URL back into the committed file.
 //   C. the schema is real and true: the shipped schema document parses, and the
 //      REAL registry validates against it under a subset validator implemented
-//      here (so schema and data cannot drift silently); the conviction legs
-//      break the registry four ways and each break must be caught.
+//      here; the conviction legs break the registry four ways and each break
+//      must be caught. Drift is loud at the source too: tools/vendor-fonts.mjs
+//      --sources records a problem (non-zero exit) for every face it cannot
+//      give the required sha256, so a regenerated registry is either valid or
+//      flagged — never silently invalid.
 //   D. no phantom host: no shipped source under sites/, shared/ or tools/ (and
-//      no root page) mentions phlix.dev. Internal review notes under
-//      sites/*/reviews/ are excluded on purpose — build.mjs never copies them
-//      into dist, and REVIEW.md QUOTES the fabricated-domain finding it flagged.
+//      no root page) mentions phlix.dev. Internal review notes are invisible to
+//      this arm because the corpus is extension-scoped (*.html, *.json, *.mjs)
+//      — every note under sites/*/reviews/ is .md, and build.mjs skips the
+//      whole `reviews` directory at publish time (tools/build.mjs:1133), so
+//      REVIEW.md's quotation of the fabricated-domain finding cannot convict.
+//   E. fetchable-branch law (armed on resolvability class, not on a host
+//      string): every github.com/detain/.../blob|tree/<ref> in a shipped page
+//      or shared JSON must name `master` — no detain repo has a `main` branch,
+//      so blob/main is exactly the phantom-document defect website-034 is
+//      about, wearing a GitHub costume — and every raw.githubusercontent.com/
+//      detain/... ref must be `master` or a v-pinned tag. Swapping one
+//      unfetchable host for another can no longer pass silently.
+//
+//   RESERVED-SLOT DECISION (r1 minor): `hub.example.com` (sites/*/hub.html) and
+//   `http://localhost:7777` (sites/storm-chaser/docs.html) are a separate,
+//   legitimate convention, not drift: example.com is RFC 2606 reserved (so
+//   hub.example.com resolves nowhere real, by design) and localhost is the
+//   loopback name a reader actually types. `your-server` and `your-host` are
+//   neither — they are unreserved invented hosts — so the sweep netted them
+//   alongside yourdomain.com and arm A keeps them out.
 
 import { deepStrictEqual, match, ok, strictEqual } from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -72,7 +94,10 @@ const PLACEHOLDER_HOST = 'phlix.example.com';
 const PLACEHOLDER_EMAIL = 'you@example.com';
 
 // Tokens this step standardized away. A reintroduction is the regression.
-const DEVIANT_HOSTS = ['yourdomain.com', 'your-domain.com', 'admin@yourdomain.com', 'phlix.yourdomain.com'];
+// r1 minor added `your-server`/`your-host`: invented hosts that are neither
+// RFC 2606 reserved (like phlix.example.com) nor the real loopback name (like
+// localhost), so they belong to the same deviant family as yourdomain.com.
+const DEVIANT_HOSTS = ['yourdomain.com', 'your-domain.com', 'admin@yourdomain.com', 'phlix.yourdomain.com', 'your-server', 'your-host'];
 
 /** Read a corpus file (relative to ROOT). */
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -130,6 +155,16 @@ describe('placeholder host convention (website-034 / S-web-033)', () => {
     }
     const honest = '<code>--domain phlix.example.com --admin-email you@example.com</code>';
     strictEqual([...honest.matchAll(DOMAIN_VALUE)].filter((m) => m[1] !== PLACEHOLDER_HOST).length, 0);
+    // r1 minor: the netted-token arms must also have teeth for the hosts the
+    // first round left unnetted — these pre-r1 strings must each contain a
+    // token the net now carries.
+    const netted = [
+      'starts the service at <code>http://your-server:8096</code>',
+      'your server is at <code>http://your-host:8096</code>',
+    ];
+    for (const sample of netted) {
+      ok(DEVIANT_HOSTS.some((t) => sample.includes(t)), `the token net must convict this pre-r1 host: ${sample}`);
+    }
   });
 });
 
@@ -271,5 +306,65 @@ describe('no shipped source points at the phantom phlix.dev host', () => {
     ];
     const hits = corpus.filter((rel) => read(rel).includes('phlix.dev'));
     deepStrictEqual(hits, [], 'phlix.dev is not a hosted property — no shipped file may direct a reader there');
+  });
+});
+
+/* ── E. fetchable-branch law: arm on resolvability, not on a host string ─── */
+
+// The r1 major: the plugin card's $schema was swapped from the never-hosted
+// phlix.dev URL to github.com/detain/phlix-shared/blob/main/... — and no
+// detain repo has a `main` branch (git ls-remote shows refs/heads/master
+// alone), so the "cure" 404'd just like the phantom. A literal `phlix.dev`
+// string test cannot see that class: it fires on the host name, not on
+// whether what a reader is directed to fetch actually resolves. This arm
+// closes the hole for the whole GitHub-ref family.
+const BLOB_REF = /github\.com\/detain\/[A-Za-z0-9._-]+\/(?:blob|tree)\/([A-Za-z0-9._-]+)/g;
+const RAW_DETAIN_REF = /raw\.githubusercontent\.com\/detain\/[A-Za-z0-9._-]+\/([A-Za-z0-9._-]+)/g;
+
+function detainRefHits(re) {
+  const hits = [];
+  for (const rel of CORPUS) {
+    for (const m of read(rel).matchAll(re)) {
+      hits.push([rel, m[1]]);
+    }
+  }
+  return hits;
+}
+
+describe('every github.com/detain ref in a shipped page names a branch that exists', () => {
+  it('no blob/tree ref uses the main branch — no detain repo has one', () => {
+    const offenders = detainRefHits(BLOB_REF).filter(([, ref]) => ref !== 'master');
+    deepStrictEqual(
+      offenders,
+      [],
+      `github.com/detain/* has no "main" branch (only master); a blob/main URL is an unfetchable schema, the same defect website-034 is about: ${JSON.stringify(offenders)}`,
+    );
+    ok(detainRefHits(BLOB_REF).length >= 100, 'the arm must be scanning a populated corpus, not a vacuous one');
+  });
+
+  it('every raw.githubusercontent.com/detain ref is master or a v-pinned tag', () => {
+    const offenders = detainRefHits(RAW_DETAIN_REF).filter(([, ref]) => ref !== 'master' && !/^v[0-9]/.test(ref));
+    deepStrictEqual(offenders, [], `raw refs must be master or a v-pinned tag: ${JSON.stringify(offenders)}`);
+  });
+
+  it('has teeth: the r1 landing blob/main URL and the original phlix.dev URL both convict', () => {
+    // The exact string that landed in f93ee895 must convict this arm — that is
+    // the regression it was written for.
+    const r1Landing = 'https://github.com/detain/phlix-shared/blob/main/schemas/manifest.schema.json';
+    strictEqual([...r1Landing.matchAll(BLOB_REF)].filter((m) => m[1] !== 'master').length, 1);
+    // The cure string must pass.
+    const cure = 'https://raw.githubusercontent.com/detain/phlix-shared/master/schemas/manifest.schema.json';
+    strictEqual([...cure.matchAll(RAW_DETAIN_REF)].filter((m) => m[1] !== 'master' && !/^v[0-9]/.test(m[1])).length, 0);
+    // A tag-pinned installer URL (the install-command family) must pass too.
+    const tagPinned = 'https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh';
+    strictEqual([...tagPinned.matchAll(RAW_DETAIN_REF)].filter((m) => m[1] !== 'master' && !/^v[0-9]/.test(m[1])).length, 0);
+    // And the plugin card must now cite the machine-fetchable document, not a
+    // GitHub HTML page: a $schema value must return JSON.
+    const card = read('sites/pop-art-explosion/plugins.html');
+    ok(
+      card.includes('raw.githubusercontent.com/detain/phlix-shared/master/schemas/manifest.schema.json'),
+      'the plugin contract card must cite the raw (JSON-returning) manifest schema URL on master',
+    );
+    ok(!card.includes('blob/main'), 'the plugin contract card must not cite a blob/main URL');
   });
 });

@@ -433,12 +433,19 @@ async function buildSources(kits) {
       }
       const file = `${familySlug(upstream)}-${sw}-latin.woff2`;
       const already = join(POOL_DIR, file);
+      const pooled = existsSync(already) && statSync(already).size > 0;
+      if (!pooled) {
+        // The shipped schema REQUIRES sha256 on every face. A face generated
+        // without a pool file would regenerate a registry the schema convicts,
+        // so say so loudly instead of emitting the invalid shape silently.
+        problems.push(`${family}: weight ${sw} has no vendored pool file ${file} — its face would lack the required sha256 (run --download before --sources)`);
+      }
       faces[want] = {
         file,
         url,
         // Carry the hash of an already-vendored binary: regenerating sources on
         // a populated pool must not silently drop the integrity contract.
-        ...(existsSync(already) && statSync(already).size > 0 ? { sha256: sha256File(already) } : {}),
+        ...(pooled ? { sha256: sha256File(already) } : {}),
         sourceWeight: sw,
         clamped: sw !== +want,
       };
