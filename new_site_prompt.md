@@ -216,9 +216,15 @@ the site. Use them all; nothing in the kit is decorative.
 ### 17 · Design tokens
 - **design_tokens{color,spacing,radius,typography,shadow}** → the **canonical
   flat token names** (`--color-primary`, `--space-4`, `--radius-lg`,
-  `--font-headline`, `--shadow-md`, …). Emit these exact CSS custom properties in
-  `base.css` so the site compiles straight from the kit. Where `design_tokens`
-  and the richer blocks differ, `design_tokens` wins for the variable values.
+  `--font-headline`, `--shadow-md`, …). Emit these exact CSS custom property
+  names in `base.css`. The token VALUES are **informational**: no generator
+  compiles CSS from this block — the values ship from the richer blocks above
+  (§6 `colors{}` is the authoritative colour source, per its own heading).
+  Where `design_tokens` and the richer blocks differ, the richer block wins for
+  the variable values, and the divergence is a defect: `kitDesignTokenDivergences()`
+  in tools/kit-schema.mjs names it, and tools/selfcheck.mjs check 19 fails the
+  kit (phlix-website-001 — the old "design_tokens wins" claim was false on
+  disk: 48 of the 67 kits carrying the block contradicted their own roles).
 
 ### 18 · Responsive behavior
 - **responsive_behavior{desktop,tablet,tv,mobile}** → the per-breakpoint layout

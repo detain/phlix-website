@@ -30,6 +30,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { globSync } from 'glob';
 import { featureDetectIssues } from './feature-detect.mjs';
+import { kitDesignTokenDivergences } from './kit-schema.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITES = join(ROOT, 'sites');
@@ -433,6 +434,24 @@ function checkSite(slug) {
     }
   }
 
+  // 19. design_tokens-vs-roles agreement (phlix-website-001 Critical,
+  //     step phlix-website::S-web-001).
+  //
+  // `design_tokens` was declared authoritative ("design_tokens wins") while
+  // nothing validated it and no generator compiled CSS from it: shipped
+  // `base.css` is built from the richer `colors`/`palette` blocks, so a
+  // contradicting token copy is a false third source (48 of the 67 kits
+  // carrying the block did, e.g. apex-predator `--color-primary: "#C70039"`
+  // vs `colors.primary.hex "#EB0043"`). The precedence claim is now retired
+  // (new_site_prompt.md §17: the block is informational), and every
+  // divergence is a FAIL naming the token and both hexes — a mirror that
+  // lies is a defect even once it no longer claims to win.
+  //
+  // Findings are computed with the imported kit in the CLI section below
+  // (same shape as check 15's KIT_WEIGHTS; the regex-on-text approach of
+  // checks 8-11 cannot see through the corpus's quoting dialects).
+  for (const f of KIT_TOKENS.get(slug) ?? []) fail(f);
+
   return { slug, fails, warns, notes };
 }
 
@@ -717,11 +736,21 @@ const slugs = all
    headline), so the permitted set is the UNION across roles and getting that
    wrong would fail a weight the kit openly declares. */
 const KIT_WEIGHTS = new Map();
+// slug -> design_tokens-vs-roles findings (check 19, phlix-website-001).
+const KIT_TOKENS = new Map();
 for (const slug of slugs) {
   const kitPath = join(ROOT, 'brand-kits', `${slug}.js`);
   if (!existsSync(kitPath)) continue;
   try {
     const kit = (await import(pathToFileURL(kitPath).href)).default;
+    // The agreement check's own unknown-shape throw is a finding, not a
+    // swallowed pass — fail-loud (phlix-website-004's law).
+    try {
+      const findings = kitDesignTokenDivergences(kit, slug);
+      if (findings.length) KIT_TOKENS.set(slug, findings);
+    } catch (err) {
+      KIT_TOKENS.set(slug, [String(err?.message ?? err)]);
+    }
     const byFamily = new Map();
     for (const spec of Object.values(kit.fonts ?? {})) {
       if (!spec || typeof spec !== 'object' || !spec.family) continue;

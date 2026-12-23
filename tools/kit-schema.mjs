@@ -141,6 +141,92 @@ export function kitAccent(kit, slug = kit && kit.slug) {
   return hex(source.primary) || hex(source.secondary) || kitColors(kit, slug)[0];
 }
 
+/**
+ * design_tokens.color token → canonical colour role. Tokens OUTSIDE this map
+ * are brand extras (`--color-focus`, `--color-glow`, `--color-ember-glow`, …)
+ * with no richer-block twin to contradict; they are never compared.
+ */
+const TOKEN_ROLE = {
+  '--color-primary': 'primary',
+  '--color-secondary': 'secondary',
+  '--color-tertiary': 'tertiary',
+  '--color-accent': 'accent',
+  '--color-neutral': 'neutral',
+  '--color-bg': 'background',
+  '--color-background': 'background',
+  '--color-surface': 'surface',
+  '--color-surface-alt': 'surface_alt',
+  '--color-surface_alt': 'surface_alt',
+  '--color-text': 'text',
+  '--color-success': 'success',
+  '--color-warning': 'warning',
+  '--color-error': 'error',
+  '--color-info': 'info',
+};
+
+/** Comparable hex key: lower-cased, 3-digit expanded to 6; null if not a hex. */
+function hexKey(v) {
+  if (typeof v !== 'string' || !HEX_RE.test(v)) return null;
+  const body = v.slice(1).toLowerCase();
+  return body.length === 3 ? body.split('').map((c) => c + c).join('') : body;
+}
+
+/**
+ * design_tokens-vs-roles agreement (finding phlix-website-001 Critical,
+ * step phlix-website::S-web-001).
+ *
+ * `design_tokens.color` is a THIRD copy of the kit's colour facts: the richer
+ * `colors`/`palette` blocks are the authority the shipped CSS is built from,
+ * yet new_site_prompt.md §17 claimed the copy "wins" and no tool validated a
+ * single hex — measured on disk, 48 of the 67 kits carrying the block
+ * contradicted their own roles block (the disk-proven instance: apex-predator
+ * ships `colors.primary.hex #EB0043` while its `--color-primary` token says
+ * `#C70039`, the value its `--color-focus` token also carries). This is the
+ * check the precedence claim always lacked: every token that maps to a
+ * canonical role is compared, hex-normalised and case-insensitively, against
+ * that role's value in the colour group. Returns one finding string per
+ * divergence, naming the token and both hexes; an empty array means the
+ * copies agree wherever both exist.
+ *
+ * Posture:
+ *  * no `design_tokens` block, or one without a `color` sub-map — returns []
+ *    (the block is optional; 12 kits ship without it);
+ *  * a `color` that is present but not an object, or a kit carrying colour
+ *    tokens with no mappable colour group, THROWS — the unknown-shape
+ *    fail-loud law of this file;
+ *  * role values that are nested groups without `.hex` (night-hawk's `text`)
+ *    or non-hex strings have nothing to compare and are skipped.
+ */
+export function kitDesignTokenDivergences(kit, slug = kit && kit.slug) {
+  if (!isPlainObject(kit?.design_tokens)) return [];
+  const tokens = kit.design_tokens.color;
+  if (tokens === undefined) return [];
+  if (!isPlainObject(tokens)) {
+    throw new Error(
+      `kit-schema: \`design_tokens.color\` on \`${slug}\` is not an object — unknown token ` +
+        `shape; refusing to guess which hexes it claims.`,
+    );
+  }
+  const source = kitColorSource(kit, slug);
+  const groupLabel = kit.colors === source ? 'colors' : 'palette';
+  const findings = [];
+  for (const [token, role] of Object.entries(TOKEN_ROLE)) {
+    const tokHex = hexKey(tokens[token]);
+    if (!tokHex) continue;
+    const roleVal = source[role];
+    const roleHex = hexKey(isPlainObject(roleVal) ? roleVal.hex : roleVal);
+    if (!roleHex) continue; // nested group or non-hex — nothing to contradict
+    if (tokHex !== roleHex) {
+      findings.push(
+        `design_tokens.color["${token}"] is ${tokens[token]} but ${groupLabel}.${role} ` +
+          `is ${isPlainObject(roleVal) ? roleVal.hex : roleVal} — the token copy contradicts ` +
+          `the authoritative colour block (phlix-website-001)`,
+      );
+    }
+  }
+  return findings;
+}
+
 /** First family of a CSS font stack, de-quoted: `'Playfair Display', serif` → `Playfair Display`. */
 export function firstFamily(stack) {
   const head = String(stack).split(',')[0].trim();

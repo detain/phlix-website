@@ -32,7 +32,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { after, describe, it } from 'node:test';
 
 import { SITE_URL } from '../tools/gen-sitemap.mjs';
-import { firstFamily, kitAccent, kitColorSource, kitColors, kitDisplayName, kitFontsView } from '../tools/kit-schema.mjs';
+import { firstFamily, kitAccent, kitColorSource, kitColors, kitDesignTokenDivergences, kitDisplayName, kitFontsView } from '../tools/kit-schema.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KITS_DIR = join(ROOT, 'brand-kits');
@@ -327,3 +327,131 @@ function throws(fn) {
   }
   throw new Error('expected a throw, got none');
 }
+
+/* ── 7. design_tokens-vs-roles agreement (phlix-website-001) ───────────── */
+
+// The finding's disk-proven instance: apex-predator ships
+// colors.primary.hex "#EB0043" while its design_tokens carry
+// "--color-primary": "#C70039" — and the shipped base.css follows the roles
+// block. No tool compared the copies before S-web-001; these legs are that
+// comparison's teeth: planted divergence convicts, agreement acquits even
+// across case/length dialects, brand-extra tokens are never compared, and the
+// unknown shape throws.
+
+describe('kit-schema: design_tokens-vs-roles agreement (phlix-website-001)', () => {
+  it('a planted design_tokens-vs-roles hex divergence convicts (apex-predator values)', () => {
+    const findings = kitDesignTokenDivergences(
+      {
+        slug: 'planted',
+        colors: { primary: { hex: '#EB0043' } },
+        design_tokens: { color: { '--color-primary': '#C70039' } },
+      },
+      'planted',
+    );
+    strictEqual(findings.length, 1);
+    match(findings[0], /--color-primary/);
+    match(findings[0], /#C70039/);
+    match(findings[0], /#EB0043/);
+    match(findings[0], /colors\.primary/);
+  });
+
+  it('agreement acquits across case and 3-digit/6-digit hex dialects', () => {
+    deepStrictEqual(
+      kitDesignTokenDivergences(
+        {
+          slug: 'ok',
+          colors: { primary: { hex: '#EB0043' }, text: { hex: '#111111' } },
+          design_tokens: { color: { '--color-primary': '#eb0043', '--color-text': '#111' } },
+        },
+        'ok',
+      ),
+      [],
+    );
+  });
+
+  it('brand-extra tokens with no role twin (--color-focus, --color-glow) are never compared', () => {
+    // apex-predator's real shape: #C70039 survives as --color-focus, which is
+    // NOT colors.primary's twin — only mapped roles convict.
+    deepStrictEqual(
+      kitDesignTokenDivergences(
+        {
+          slug: 'extras',
+          colors: { primary: { hex: '#EB0043' } },
+          design_tokens: {
+            color: { '--color-primary': '#EB0043', '--color-focus': '#C70039', '--color-glow': '#FF8800' },
+          },
+        },
+        'extras',
+      ),
+      [],
+    );
+  });
+
+  it('the palette dialect names palette.<role> in the finding, and a .hex-less group is skipped', () => {
+    const findings = kitDesignTokenDivergences(
+      {
+        slug: 'pal',
+        palette: { background: { hex: '#101010' }, text: { primary: '#EEE', muted: '#999' } },
+        design_tokens: { color: { '--color-bg': '#202020', '--color-text': '#FF0000' } },
+      },
+      'pal',
+    );
+    strictEqual(findings.length, 1, 'nested text group has no .hex — nothing to contradict');
+    match(findings[0], /palette\.background/);
+  });
+
+  it('no design_tokens block acquits (the block is optional); a non-object color THROWS', () => {
+    deepStrictEqual(kitDesignTokenDivergences({ slug: 'bare', colors: { primary: '#112233' } }, 'bare'), []);
+    deepStrictEqual(
+      kitDesignTokenDivergences({ slug: 'nocolor', colors: { primary: '#112233' }, design_tokens: { spacing: {} } }, 'nocolor'),
+      [],
+    );
+    match(
+      String(throws(() => kitDesignTokenDivergences(
+        { slug: 'bad', colors: { primary: '#112233' }, design_tokens: { color: '#AABBCC' } }, 'bad',
+      ))),
+      /not an object/,
+    );
+    // tokens present but no mappable colour group — the fail-loud wall of this file
+    match(
+      String(throws(() => kitDesignTokenDivergences(
+        { slug: 'ghost', design_tokens: { color: { '--color-primary': '#112233' } } }, 'ghost',
+      ))),
+      /no colour group/,
+    );
+  });
+
+  it('THE REAL apex-predator convicts, naming both hexes of the shipped contradiction', async () => {
+    const findings = kitDesignTokenDivergences(await realKit('apex-predator'), 'apex-predator');
+    ok(findings.length >= 1, 'apex-predator ships the documented divergence');
+    ok(
+      findings.some((f) => f.includes('--color-primary') && f.includes('#C70039') && f.includes('#EB0043')),
+      `the primary contradiction must be named, got:\n${findings.join('\n')}`,
+    );
+  });
+
+  it('the schema template itself acquits — brand_kit_schema.js must not ship a lying mirror', async () => {
+    const mod = await import(pathToFileURL(join(ROOT, 'brand_kit_schema.js')).href);
+    deepStrictEqual(kitDesignTokenDivergences(mod.default ?? mod.brandKit, 'brand_kit_schema'), []);
+  });
+
+  it('selfcheck --site fails on the divergence and names it; an agreeing kit shows no such line', () => {
+    const SELFCHECK = join(ROOT, 'tools', 'selfcheck.mjs');
+    const run = (slug) => {
+      try {
+        return { code: 0, out: execFileSync(process.execPath, [SELFCHECK, '--site', slug], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) };
+      } catch (err) {
+        return { code: err.status ?? 1, out: String(err.stdout ?? '') + String(err.stderr ?? '') };
+      }
+    };
+    const bad = run('apex-predator');
+    notStrictEqual(bad.code, 0, 'selfcheck must fail a divergent kit');
+    match(bad.out, /apex-predator/);
+    match(bad.out, /design_tokens\.color\["--color-primary"\].*contradicts/);
+    const good = run('android-dreams'); // carries design_tokens, tokens agree with roles
+    ok(
+      !/contradicts the authoritative colour block/.test(good.out),
+      `an agreeing kit must show no divergence line, got:\n${good.out}`,
+    );
+  });
+});

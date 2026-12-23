@@ -1113,15 +1113,20 @@ const brandKit = {
   },
 
   /* ==========================================================================
-   * 17. DESIGN TOKENS  — semantic tokens ready to compile to CSS vars
+   * 17. DESIGN TOKENS  — informational mirror of the richer blocks
    * ========================================================================== */
 
   // ── design_tokens ──────────────────────────────────────────────────────────
   // Label : Design Tokens
   // Type  : object  (category → token map)
-  // About : Flat, semantic tokens that map directly into CSS custom properties
-  //         or a design-system pipeline. Mirrors the richer blocks above in a
-  //         build-friendly shape.
+  // About : Flat, semantic tokens in a build-friendly shape. INFORMATIONAL
+  //         mirror only — shipped CSS is generated from the richer blocks
+  //         above (§6 colors{} is the authoritative colour source), never
+  //         compiled from this copy (phlix-website-001 retired the false
+  //         "design_tokens wins" precedence claim). The mirror must still
+  //         AGREE with the colour block: kitDesignTokenDivergences() in
+  //         tools/kit-schema.mjs names every divergent hex and
+  //         tools/selfcheck.mjs check 19 fails the kit on one.
   design_tokens: {
     color: {
       "--color-primary": "#C0392B",
