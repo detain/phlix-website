@@ -183,6 +183,28 @@
  *     own markup. A page whose command markup it cannot resolve is reported
  *     (installChecksumMisses), never guessed at.
  *
+ *  P21 rolling-release digests (website-035, S-web-034): three SSOT clients
+ *     (roku/tizen/windows) hand out `releases/tag/latest` URLs — a rolling
+ *     prerelease that can never name the bytes it serves, and no semver tag
+ *     exists to link instead (test/client-version-truth.test.mjs header:
+ *     probed 2026-10-31, re-probed 2026-12-23). The finding's cure is the
+ *     install.sh practice already on these very pages: print the sha256
+ *     beside the button. Each download page's client card gains a
+ *     `<p class="release-digest">` naming the release's real artifacts and
+ *     their digests, derived ENTIRELY from shared/content.json
+ *     clients[].release_assets (name + sha256, measured against GitHub's
+ *     release-asset API on release_measured) — never hand-typed, so SSOT and
+ *     mirrors move together. Placement walks to the end of the card that
+ *     hosts the button — or, where the card IS the link (a whole-card
+ *     <a class="download-card"> tile), inside it, the kit's own nesting
+ *     shape: the walk skips whitespace, comments and sibling
+ *     anchors (the paired Source button), climbs inline/paragraph carriers
+ *     and wrapper-classed action <div>s, and stops at the first card-shaped
+ *     block container. Shapes it cannot resolve are reported
+ *     (releaseDigestMisses), never guessed at. Idempotence: a page whose
+ *     client already prints at least as many SSOT digests as it carries
+ *     anchors is a fixed point.
+ *
  * House doctrine (carved by tools/fix-license-facts.mjs PASS 2): matching is
  * whitespace-tolerant because Prettier owns wrapping and mid-sentence breaks
  * silently defeat single-line literals; every pass is idempotent; --dry-run
@@ -1372,6 +1394,145 @@ function sweepHttpsResidual(t) {
   return hits;
 }
 
+// P21 (website-035, S-web-034) — rolling `latest` download buttons print
+// their checksum story. The digest paragraphs are derived ENTIRELY from
+// shared/content.json clients[].release_assets; a tree whose SSOT carries no
+// digest data (the stability test's scratch roots hold an empty content.json)
+// is inert, so the pass never fires from a hand-typed literal.
+function digestTargets() {
+  let ssot;
+  try {
+    ssot = JSON.parse(readFileSync('shared/content.json', 'utf8'));
+  } catch {
+    return [];
+  }
+  return (ssot.clients ?? []).filter(
+    (c) =>
+      (c.releases_url || '').endsWith('/releases/tag/latest') && (c.release_assets ?? []).length,
+  );
+}
+const RELEASE_DIGEST_TARGETS = digestTargets();
+const digestEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function releaseDigestP(c) {
+  const many = c.release_assets.length > 1;
+  const clauses = c.release_assets.map(
+    (a) => `<code>sha256sum ${a.name}</code> must print <code>${a.sha256}</code>`,
+  );
+  const sums = c.release_sums_url
+    ? ` — the release ships an <a href="${c.release_sums_url}" rel="noopener noreferrer">official sums file</a>`
+    : '';
+  return (
+    `<p class="release-digest">Check ${many ? 'these downloads' : 'this download'} before you run ${many ? 'them' : 'it'}: ` +
+    `${clauses.join(' and ')}${sums}.</p>`
+  );
+}
+// Wrapper-class heuristics: an action/button row is climbed through (the
+// digest belongs to the CARD, not inside the button flex row); a card-shaped
+// class is a stop. A classless <div>/<section> is treated as a wrapper.
+const DIGEST_WRAP_CLASS =
+  /\bactions?\b|\bbtn|button|\blinks?\b|\brows?\b|\bgroup\b|\bgrid\b|\bmeta\b|\bcta\b|certifications|\bicon\b/i;
+// Containers a <p> may not live inside: the walk climbs their closers.
+const DIGEST_CLIMB_CLOSER =
+  /^(?:span|p|em|strong|small|code|a|b|i|sub|sup|tt|kbd|label|button|ul|ol|table|thead|tbody|tfoot|tr|th|td|caption|dl|dt|h[1-6]|svg|g|main|body|html)$/i;
+function openerTagOf(t, closePos, name) {
+  const re = new RegExp('^</?' + name + '\\b[^>]*>', 'i');
+  let depth = 0;
+  for (let i = closePos - 1; i >= 0; i--) {
+    if (t[i] !== '<') continue;
+    const tok = re.exec(t.slice(i));
+    if (!tok) continue;
+    if (tok[0][1] === '/') depth++;
+    else if (depth === 0) return tok[0];
+    else depth--;
+  }
+  return '';
+}
+// A whole-card link: the <a> IS the download card (space-station's
+// `class="download-card"` tiles). Its digest belongs INSIDE the card, before
+// the anchor's own closer — the kit already nests <p>/<h3> in these <a>s, so
+// a <p> there is the card's own shape. Button-classed links (btn/badge/
+// link/repo/cta/store tokens) are never cards, even when their class names
+// ride card BEM prefixes (`client-card-link`, `download-card__btn`).
+function wholeCardAnchor(openTag) {
+  const cls = /class="([^"]*)"/i.exec(openTag)?.[1] ?? '';
+  const tokens = cls.split(/\s+/).filter(Boolean);
+  return (
+    tokens.some((tk) => /(?:^|[-_])card$/i.test(tk)) &&
+    !tokens.some((tk) => /btn|badge|link|repo|cta|store/i.test(tk))
+  );
+}
+// The insertion offset for a digest whose anchor ends at `from`: the end of
+// the hosting card, or -1 when the walk leaves the document unresolved.
+function digestInsertPos(t, from) {
+  let p = from;
+  for (let g = 0; g < 40; g++) {
+    p += /^\s*(?:<!--[\s\S]*?-->\s*)*/.exec(t.slice(p))[0].length;
+    const rest = t.slice(p);
+    const sib = /^<a\b[\s\S]*?<\/a\s*>/i.exec(rest);
+    if (sib) {
+      if (wholeCardAnchor(/^<a\b[^>]*>/i.exec(sib[0])[0])) return p; // next card starts: our digest closes ours
+      p += sib[0].length;
+      continue;
+    }
+    const closer = /^<\/([a-z0-9]+)\s*>/i.exec(rest);
+    if (!closer) return p; // next content (text or block opener): the digest closes the group
+    const name = closer[1].toLowerCase();
+    if (name === 'div' || name === 'section') {
+      const opener = openerTagOf(t, p, name);
+      const cls = /class="([^"]*)"/i.exec(opener)?.[1] ?? '';
+      if (!cls || DIGEST_WRAP_CLASS.test(cls)) {
+        p += closer[0].length;
+        continue;
+      }
+      return p; // card-shaped container: the digest lands as its last child
+    }
+    if (DIGEST_CLIMB_CLOSER.test(name)) {
+      p += closer[0].length;
+      continue;
+    }
+    return p; // article/li/dd/aside/figure: a legal <p> host
+  }
+  return -1;
+}
+function sweepReleaseDigests(t) {
+  const jobs = [];
+  let miss = false;
+  for (const [order, c] of RELEASE_DIGEST_TARGETS.entries()) {
+    const re = new RegExp(
+      '<a\\b[^>]*href="' + digestEsc(c.releases_url) + '"[^>]*>[\\s\\S]*?</a\\s*>',
+      'gi',
+    );
+    const anchors = [...t.matchAll(re)];
+    if (!anchors.length) continue; // page outside the population
+    const stamped = (t.match(new RegExp(digestEsc(c.release_assets[0].sha256), 'g')) ?? []).length;
+    if (stamped >= anchors.length) continue; // fixed point (measured corpus: one anchor per card)
+    for (const m of anchors) {
+      const openTag = /^<a\b[^>]*>/i.exec(m[0])[0];
+      if (wholeCardAnchor(openTag)) {
+        // the anchor IS the card: the digest lands as the card's last child
+        const closer = /<\/a\s*>$/i.exec(m[0]);
+        jobs.push({
+          pos: m.index + m[0].length - closer[0].length,
+          order,
+          text: releaseDigestP(c),
+        });
+        continue;
+      }
+      const pos = digestInsertPos(t, m.index + m[0].length);
+      if (pos < 0) {
+        miss = true; // report, never invent
+        continue;
+      }
+      jobs.push({ pos, order, text: releaseDigestP(c) });
+    }
+  }
+  // Document order at a shared stop (a card holding several latest buttons):
+  // later jobs splice first, so the reader meets roku, tizen, windows.
+  jobs.sort((a, b) => b.pos - a.pos || b.order - a.order);
+  for (const j of jobs) t = t.slice(0, j.pos) + j.text + '\n' + t.slice(j.pos);
+  return [t, jobs.length, miss];
+}
+
 let files = [
   ...globSync('sites/**/*.html', { ignore: 'sites/*/reviews/**' }),
   ...globSync('sites/**/*.js'),
@@ -1411,6 +1572,8 @@ const counts = {
   installChecksumInserted: 0,
   installVerifyMoved: 0,
   installChecksumMiss: [],
+  releaseDigests: 0,
+  releaseDigestMiss: [],
 };
 for (const f of files) {
   let t = readFileSync(f, 'utf8');
@@ -1497,6 +1660,11 @@ for (const f of files) {
     [t, o] = sweepMobileAcquisition(t);
     if (o === 1) counts.mobileCtaInserted++;
     else if (o === -1) counts.mobileCtaMiss.push(f);
+    // P21 — rolling-release digests beside the `latest` download buttons.
+    let digestMiss;
+    [t, o, digestMiss] = sweepReleaseDigests(t);
+    counts.releaseDigests += o;
+    if (digestMiss) counts.releaseDigestMiss.push(f);
   }
   // P15 — every swept carrier; the token also sits in shared/content.json,
   // cured in the tail block below.
@@ -1596,6 +1764,8 @@ console.log(
       installChecksumInserted: counts.installChecksumInserted,
       installVerifyMoved: counts.installVerifyMoved,
       installChecksumMisses: counts.installChecksumMiss,
+      releaseDigestsInserted: counts.releaseDigests,
+      releaseDigestMisses: counts.releaseDigestMiss,
       httpsResiduals: counts.httpsResidual,
     },
     null,
