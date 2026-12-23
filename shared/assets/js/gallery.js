@@ -180,10 +180,7 @@ function initIntersectionObserver() {
   if (!('IntersectionObserver' in window)) return;
   iframeObserver = new IntersectionObserver(
     (entries) => {
-      entries.forEach((entry) => {
-        const iframe = entry.target.querySelector('iframe');
-        if (iframe && entry.isIntersecting) loadIframe(iframe);
-      });
+      for (const entry of entries) onPreviewEntry(entry);
     },
     {
       rootMargin: '100px',
@@ -196,6 +193,9 @@ function loadIframe(iframe) {
   if (loadedIframes.has(iframe)) return;
   const src = iframe.dataset.src;
   if (!src) return;
+  // website-004, backstop: the card template already carries this attribute,
+  // but a frame that reaches here by any other route must not be a tab stop.
+  iframe.setAttribute('tabindex', '-1');
   iframe.src = src;
   iframe.onload = () => {
     iframe.classList.add('loaded');
@@ -215,31 +215,94 @@ function loadIframe(iframe) {
 let previewObserver;
 const previewedCards = new WeakSet();
 
+// ---------------------------------------------------------------------------
+// Live-preview budget (S-web-004, findings phlix-website-004 + website-005).
+//
+// website-004: a preview iframe inside a link card is a tab stop into a
+// nested browsing context — the CSS pointer-events:none stops the mouse but
+// nothing stopped Tab, so walking the grid stepped through every embedded
+// document. Every frame the gallery creates or loads now carries
+// tabindex="-1".
+//
+// website-005: frames were created on intersection and never evicted, so one
+// "Show all" click left up to 79 live embedded documents for the rest of the
+// visit. Both observers feed ONE entry handler: a card entering the viewport
+// gets its preview (created or loaded) and the frame joins the live list; a
+// card leaving drops its frame, and the list is capped LRU-style at
+// MAX_LIVE_PREVIEWS — beyond the cap the oldest live frame is destroyed. A
+// dropped card stays observed, so scrolling back re-creates its preview.
+// ---------------------------------------------------------------------------
+const MAX_LIVE_PREVIEWS = 12; // matches the featured set: a screenful stays live
+const livePreviews = []; // frames holding a live embedded document, oldest first
+const previewOwners = new WeakMap(); // frame -> the card it previews
+
+function registerPreview(iframe, card) {
+  previewOwners.set(iframe, card);
+  const at = livePreviews.indexOf(iframe);
+  if (at !== -1) livePreviews.splice(at, 1); // re-entry refreshes LRU position
+  livePreviews.push(iframe);
+  while (livePreviews.length > MAX_LIVE_PREVIEWS) dropPreview(livePreviews[0]);
+}
+
+function dropPreview(iframe) {
+  const at = livePreviews.indexOf(iframe);
+  if (at === -1) return; // never went live — nothing to evict
+  livePreviews.splice(at, 1);
+  if (iframe.dataset && iframe.dataset.src) {
+    // Dynamic-fallback frame: the node belongs to the card's own markup, so
+    // park it instead of removing it — the embedded document unloads and the
+    // next intersection refills the src (loadIframe is re-armed here).
+    iframe.src = 'about:blank';
+    loadedIframes.delete(iframe);
+    return;
+  }
+  // Static frame: gallery.js created the node — destroy it and re-arm the
+  // card so a scroll-back re-creates the preview.
+  const card = previewOwners.get(iframe);
+  if (card) previewedCards.delete(card);
+  if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+}
+
+function onPreviewEntry(entry) {
+  const card = entry.target;
+  if (entry.isIntersecting) {
+    let iframe = card.querySelector('iframe');
+    if (iframe) {
+      loadIframe(iframe); // dynamic fallback: fill the data-src frame
+    } else {
+      iframe = attachStaticPreview(card); // static page: create the frame
+    }
+    if (iframe) registerPreview(iframe, card);
+    return;
+  }
+  const iframe = card.querySelector('iframe');
+  if (iframe) dropPreview(iframe);
+}
+
 function attachStaticPreview(card) {
-  if (previewedCards.has(card)) return;
+  if (previewedCards.has(card)) return null;
   const container = card.querySelector('.preview-container');
   const src = card.getAttribute('href');
-  if (!container || !src) return;
+  if (!container || !src) return null;
   previewedCards.add(card);
   const holder = container.querySelector('.placeholder');
   if (holder && !holder.textContent) holder.textContent = 'Loading preview…';
   const iframe = document.createElement('iframe');
   iframe.setAttribute('src', src);
   iframe.setAttribute('loading', 'lazy');
+  // website-004: the preview is decoration inside a link — never a tab stop.
+  iframe.setAttribute('tabindex', '-1');
   iframe.title = `${card.getAttribute('title') || ''} preview`;
   iframe.onload = () => iframe.classList.add('loaded');
   container.appendChild(iframe);
+  return iframe;
 }
 
 function initStaticPreviewObserver() {
   if (!('IntersectionObserver' in window)) return;
   previewObserver = new IntersectionObserver(
     (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        previewObserver.unobserve(entry.target);
-        attachStaticPreview(entry.target);
-      }
+      for (const entry of entries) onPreviewEntry(entry);
     },
     { rootMargin: '100px', threshold: 0.1 },
   );
@@ -294,7 +357,7 @@ function renderKitCard(kit, index) {
 
   const previewHtml = built
     ? `<div class="placeholder">Loading preview…</div>
-             <iframe data-src="./${esc(kit.slug)}/" loading="lazy" title="${esc(kit.name)} preview"></iframe>
+             <iframe data-src="./${esc(kit.slug)}/" tabindex="-1" loading="lazy" title="${esc(kit.name)} preview"></iframe>
              <div class="preview-overlay"></div>`
     : `<div class="pending">Site not built yet</div>`;
 

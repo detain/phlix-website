@@ -29,6 +29,12 @@
 //      throws — the dynamic renderer still attaches the full grid (cards stay
 //      clickable, lazy iframes simply keep their placeholder), and the static
 //      enhancement still reorders/counts — previews are never created.
+//   7. preview iframes are UNFOCUSABLE and BOUNDED (S-web-004 — findings
+//      phlix-website-004/005): every frame the gallery creates or loads
+//      carries tabindex="-1" (pointer-events:none stops the mouse, only the
+//      attribute stops Tab), and the live-preview budget (MAX_LIVE_PREVIEWS,
+//      LRU destroy on observer exit) bounds "Show all" to N embedded
+//      documents — never the whole grid.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -73,6 +79,12 @@ function makeEl(tag, cls = '') {
       child.parentNode = this;
       return child;
     },
+    removeChild(child) {
+      const i = this.children.indexOf(child);
+      if (i !== -1) this.children.splice(i, 1);
+      child.parentNode = null;
+      return child;
+    },
     addEventListener(type, fn) {
       (this.handlers ||= {})[type] = fn;
     },
@@ -107,6 +119,8 @@ function makeEl(tag, cls = '') {
 function fakeDom({ subtitleText, withMore = true, withIO = true, staticChildren = null }) {
   const frames = [];
   const listeners = {};
+  const created = []; // every node document.createElement makes (law 7 inspects attrs)
+  const observers = []; // live IntersectionObserver instances (law 7 fires entries)
   const el = makeEl;
   const container = el('div');
   container.id = 'variants-container';
@@ -131,19 +145,29 @@ function fakeDom({ subtitleText, withMore = true, withIO = true, staticChildren 
       id === 'variants-container' ? container : id === 'variants-static' ? staticGrid : null,
     querySelector: (sel) => bySelector[sel] ?? null,
     querySelectorAll: () => [],
-    createElement: (tag) => el(tag),
+    createElement: (tag) => {
+      const node = el(tag);
+      created.push(node);
+      return node;
+    },
   };
   class IntersectionObserver {
     constructor(callback, options) {
       this.callback = callback;
       this.options = options;
       this.observed = [];
+      observers.push(this);
     }
     observe(node) {
       this.observed.push(node);
     }
-    unobserve() {}
-    disconnect() {}
+    unobserve(node) {
+      const i = this.observed.indexOf(node);
+      if (i !== -1) this.observed.splice(i, 1);
+    }
+    disconnect() {
+      this.observed.length = 0;
+    }
   }
   const window = {
     addEventListener: (type, fn) => (listeners[type] = fn),
@@ -170,6 +194,8 @@ function fakeDom({ subtitleText, withMore = true, withIO = true, staticChildren 
     count,
     more,
     staticGrid,
+    created,
+    observers,
     observerClass: IntersectionObserver,
   };
 }
@@ -360,4 +386,93 @@ test('law 6: static enhancement survives WITHOUT IntersectionObserver (no previe
     (li) => li.children.some((c) => c.tagName === 'IFRAME'),
   );
   assert.equal(withIframes.length, 0, 'a preview iframe was created without IntersectionObserver');
+});
+
+// S-web-004 (findings phlix-website-004 + website-005) — law 7: the preview
+// iframes are UNFOCUSABLE and BOUNDED. CSS pointer-events:none stops the
+// mouse but never stopped Tab, so every frame must carry tabindex="-1"; and
+// frames used to accumulate until "Show all" left the whole grid embedded —
+// the observer entry handler now caps the live set at MAX_LIVE_PREVIEWS,
+// LRU-destroying the oldest frame beyond it.
+test('law 7: every created preview iframe is unfocusable (tabindex -1)', () => {
+  // Dynamic fallback: the attribute ships in the card template itself…
+  assert.match(
+    GALLERY_SRC,
+    /<iframe data-src="[^"]*" tabindex="-1"/,
+    'the dynamic card template mints a focusable preview iframe again',
+  );
+  // …and loadIframe forces it as a backstop before the src lands.
+  assert.match(
+    GALLERY_SRC,
+    /function loadIframe\(iframe\) \{[\s\S]*?iframe\.setAttribute\('tabindex', '-1'\);[\s\S]*?iframe\.src = src;/,
+    'loadIframe no longer pins tabindex="-1" before loading the frame',
+  );
+
+  // Static path: run the real enhancement and inspect the created nodes.
+  const slugs = FEATURED.concat(
+    Array.from({ length: 18 }, (_, i) => `zz-kit-${String(i).padStart(2, '0')}`),
+  );
+  const kits = slugs.map(kit);
+  const items = slugs.map((slug) => {
+    const li = makeEl('li');
+    li.setAttribute('data-slug', slug);
+    li.setAttribute('data-built', '1');
+    const card = makeEl('a', 'variant-card');
+    card.setAttribute('href', `./${slug}/`);
+    card.setAttribute('title', slug);
+    card.appendChild(makeEl('div', 'preview-container'));
+    li.appendChild(card);
+    return li;
+  });
+  const dom = fakeDom({ subtitleText: 'INSTRUCTION', staticChildren: items });
+  dom.window.__PHLIX_KITS__ = kits;
+  vm.runInNewContext(GALLERY_SRC, dom.ctx, { filename: 'gallery.js' });
+
+  const cards = items.map((li) => li.querySelector('a.variant-card'));
+  const previewObserver = dom.observers.find((o) => o.observed.includes(cards[0]));
+  assert.ok(previewObserver, 'the static preview observer never observed the shipped cards');
+
+  const capMatch = /const MAX_LIVE_PREVIEWS = (\d+);/.exec(GALLERY_SRC);
+  assert.ok(capMatch, 'gallery.js no longer declares the live-preview cap MAX_LIVE_PREVIEWS');
+  const CAP = Number(capMatch[1]);
+
+  const liveFrames = () =>
+    dom.created.filter(
+      (e) => e.tagName === 'IFRAME' && e.parentNode && e.attrs.src !== 'about:blank',
+    );
+
+  let maxLive = 0;
+  for (const card of cards) {
+    previewObserver.callback([{ target: card, isIntersecting: true }], previewObserver);
+    maxLive = Math.max(maxLive, liveFrames().length);
+  }
+  assert.ok(
+    maxLive <= CAP,
+    `a full scroll sweep peaked at ${maxLive} live preview documents — the cap is ${CAP}`,
+  );
+  assert.equal(liveFrames().length, CAP, 'the live set did not settle at the cap after the sweep');
+  const iframes = dom.created.filter((e) => e.tagName === 'IFRAME');
+  assert.ok(
+    iframes.length > CAP,
+    'the sweep never created more frames than the cap — eviction was not exercised',
+  );
+  for (const f of iframes) {
+    assert.equal(
+      f.attrs.tabindex,
+      '-1',
+      'a created preview iframe is a tab stop (no tabindex="-1" at creation)',
+    );
+  }
+
+  // Exit destroys the frame; re-entry re-creates it (bounded, not frozen).
+  const oldest = liveFrames()[0];
+  const exited = cards.find((c) => c.querySelector('iframe') === oldest);
+  previewObserver.callback([{ target: exited, isIntersecting: false }], previewObserver);
+  assert.equal(oldest.parentNode, null, 'an exited card kept its embedded document live');
+  assert.equal(liveFrames().length, CAP - 1, 'the exit did not drop the frame from the live set');
+  previewObserver.callback([{ target: exited, isIntersecting: true }], previewObserver);
+  const reborn = exited.querySelector('iframe');
+  assert.ok(reborn && reborn !== oldest, 're-entering the viewport did not re-create the preview');
+  assert.equal(reborn.attrs.tabindex, '-1', 'the re-created frame is a tab stop again');
+  assert.ok(liveFrames().length <= CAP, 'the re-created frame pushed the live set past the cap');
 });
