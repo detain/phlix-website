@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 /* ============================================================================
    PARTICLES.JS — Demolition Crew
    Debris particle system — angular fragments falling with gravity

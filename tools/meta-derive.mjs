@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // meta-derive.mjs — per-kit <title>/description/keywords derivation (S-website-10).
 //
 // Findings this closes:

@@ -5,6 +5,7 @@
  * Palette: #0A0A0A #1B2631 #415A77 #00B4D8 #E0E1DD
  * Archetype: Sage (elite, authoritative, precise)
  * Experience Archetype: immersive (dark, tactical, precise)
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 export const nightHawk = {

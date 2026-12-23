@@ -1,5 +1,6 @@
 /**
  * @copyright 2026 Phlix — The 5 Pillars of Intentional UI: Hidden Surprises Edition
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  *
  * Vanilla JS: mobile nav, reduced-motion, scroll reveals, easter eggs.
  */

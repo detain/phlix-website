@@ -2,6 +2,7 @@
  * ============================================================================
  *  RADAR SWEEP
  *  Ambient radar rotation effect
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * ============================================================================ */
 
 (function () {

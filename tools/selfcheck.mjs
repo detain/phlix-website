@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // selfcheck.mjs — per-kit mechanical gate for the site-regeneration program.
 //
 //   node tools/selfcheck.mjs            -> dist sweep: every file under dist/

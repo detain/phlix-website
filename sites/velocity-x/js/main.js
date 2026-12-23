@@ -1,6 +1,7 @@
 /**
  * main.js — Velocity X Brand Kit — Interactive JavaScript
  * Extreme sports energy: kickflip transitions, grind-rail navigation, gravity-defying scroll
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 (function () {

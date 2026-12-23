@@ -2,6 +2,7 @@
  * ============================================================================
  *  PREFERS REDUCED MOTION
  *  Handles prefers-reduced-motion preference
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * ============================================================================ */
 
 (function () {

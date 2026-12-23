@@ -2,6 +2,7 @@
  * ============================================================================
  *  TACTICAL ZOOM
  *  Scope-like focus scaling on media cards
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * ============================================================================ */
 
 (function () {

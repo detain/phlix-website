@@ -1,5 +1,6 @@
 /**
  * @copyright 2025 Phlix. All rights reserved.
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @license MPL-2.0 (server/hub), MIT (clients/plugins)
  */
 

@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 /*!
  * @copyright (c) 2026 Phlix. All rights reserved.
  * Wild-west brand kit — main JavaScript

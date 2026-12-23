@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // Static build: for every brand kit in brand-kits/*.js, copy its hand-authored
 // site (sites/<slug>/) into dist/<slug>/. Authoring artifacts are dropped; the
 // pages themselves receive exactly eight transformations — kit token <link>

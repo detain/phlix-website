@@ -4,6 +4,7 @@
  * ============================================================================
  * Initializes all components, handles interactions, and manages scroll
  * animations for the Ricochet site.
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 (function () {

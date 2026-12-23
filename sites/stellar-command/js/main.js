@@ -1,6 +1,7 @@
 /**
  * stellar-command main.js
  * Starship bridge console — mobile nav, reduced motion, scroll reveals
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 (function () {

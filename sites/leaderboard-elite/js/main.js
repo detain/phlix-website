@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 /* @copyright 2026 Phlix — Gaming leaderboard brand kit */
 
 (function () {

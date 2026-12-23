@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // tools/kit-css-agreement.mjs — S-website-05: brand kits must be the truth of the
 // shipped CSS they brand.
 //

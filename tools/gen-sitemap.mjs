@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // gen-sitemap.mjs — emit a sitemap of every page's canonical URL (Step B1/B2);
 // each <url> carries the <lastmod> of its git-tracked source page when `root`
 // can vouch for one (full-history git checkout) and ships the bare <loc> form

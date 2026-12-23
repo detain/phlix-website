@@ -2,6 +2,7 @@
  * ============================================================================
  *  ARTILLERY TRANSITION
  *  Three-phase chamber/aim/fire page transitions
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * ============================================================================ */
 
 (function () {

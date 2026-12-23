@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // gen-og.mjs — OFFLINE Open Graph PNG generator (run manually; output committed).
 //
 // For every variant that ships an `img/og.svg`, rasterise it to a real

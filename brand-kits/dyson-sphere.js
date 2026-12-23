@@ -4,6 +4,7 @@
  * Concept: Capturing entire stars' energy for your media habit
  * Archetype: Magician (cosmic, powerful, vast)
  * Experience: Immersive
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 export default {

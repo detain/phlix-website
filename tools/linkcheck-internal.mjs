@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // TW-085 (review website__devops i5): push-gated, network-free link check of
 // the BUILT artifact — the internal half of what `npm run linkcheck` measures
 // live on the Monday cron. Before this, internal-link rot (relative paths and

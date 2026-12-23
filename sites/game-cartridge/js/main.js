@@ -1,6 +1,7 @@
 /**
  * Phlix — Game Cartridge Brand Kit
  * Main JavaScript: nav toggle, reduced motion, scroll reveals
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @copyright 2024 Phlix
  */
 

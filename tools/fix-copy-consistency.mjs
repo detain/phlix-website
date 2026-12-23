@@ -191,6 +191,7 @@
  *
  *   node tools/fix-copy-consistency.mjs --dry-run
  *   node tools/fix-copy-consistency.mjs
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';

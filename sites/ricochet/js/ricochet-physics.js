@@ -4,6 +4,7 @@
  * ============================================================================
  * Handles bounce physics, trajectory line drawing, and penetration reveals
  * for the Ricochet brand kit.
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 class RicochetPhysics {

@@ -3,6 +3,7 @@
  * 
  * A starship bridge-inspired media fleet management experience.
  * Command your content with the precision of a starship captain.
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 const stellarCommand = {

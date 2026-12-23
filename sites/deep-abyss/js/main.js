@@ -2,6 +2,7 @@
  * Phlix — deep-abyss brand kit
  * main.js — nav toggle, reduced-motion, scroll reveals
  *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @copyright 2026 Phlix
  */
 

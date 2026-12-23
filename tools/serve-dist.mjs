@@ -23,6 +23,7 @@
  *
  * The ready line (`lhci-server ready`) is pinned by lighthouserc.json's
  * startServerReadyPattern and by test/lighthouse-gate.test.mjs.
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 import http from 'node:http';

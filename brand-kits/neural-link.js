@@ -3,6 +3,7 @@
  * Brain-Computer Interface Aesthetic
  * Archetype: Sage (intelligent, neural, connected)
  * Experience Archetype: Immersive
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 export const neuralLink = {

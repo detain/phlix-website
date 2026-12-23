@@ -1,6 +1,7 @@
 /**
  * main.js — Silver Screen Brand Kit
  * Vanilla JS, no dependencies, defer-loaded
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 /* @copyright 2026 Phlix. MIT / MPL-2.0 license per component. */

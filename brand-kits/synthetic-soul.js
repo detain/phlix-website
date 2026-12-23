@@ -4,6 +4,7 @@
  * Emotion-capable AI with genuine feeling behind recommendations
  * Archetype: Sage (emotional, wise, perceptive)
  * Experience: Immersive
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 export default {

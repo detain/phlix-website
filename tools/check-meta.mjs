@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // check-meta.mjs — per-page SEO/social meta-correctness test (Step Q5).
 //
 //   node tools/check-meta.mjs

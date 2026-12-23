@@ -1,5 +1,6 @@
 /**
  * @copyright Copyright (c) 2026 Phlix
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @file main.js — Navigation, reduced motion, scroll reveals
  */
 

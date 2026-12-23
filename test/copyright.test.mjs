@@ -76,6 +76,9 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, extname, relative, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
   injectCssComment,
@@ -319,8 +322,10 @@ describe('injectCssComment (CSS copyright injection)', () => {
   });
 
   // CHARACTERIZATION — idempotency, the property the CLI's "re-run produces zero
-  // diff" promise rests on. All 251 files the injector walks are already stamped,
-  // so this is the property that keeps a re-run from touching them.
+  // diff" promise rests on. Every file the (S-web-022-widened) walk enumerates is
+  // already stamped — that is asserted from the tree in the corpus block at the
+  // bottom of this file, not quoted here — so this is the property that keeps a
+  // re-run from touching them.
   it('is idempotent: a file that already has the copyright is left alone', () => {
     const input = ['/*', ' * already has it', ' *', COPYRIGHT, ' */', '', '.a { color: red; }', ''].join('\n');
 
@@ -514,5 +519,67 @@ describe('prependJsDocblock (JS copyright injection — BOM handling)', () => {
     assert.ok(result.indexOf('/**') > result.indexOf('#!/usr/bin/env node'));
     assert.ok(result.includes(COPYRIGHT));
     assert.ok(result.includes('export const kit = {};'));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Full-corpus stamping (S-web-022, finding phlix-website-023)
+// ---------------------------------------------------------------------------
+// The injector walk used to be narrow — brand-kits, each site's js/main.js,
+// sites/*/css — and that scope left 231 shipped files unstamped when measured
+// on 2026-12-23: 201 under sites/ (every js file that was not main.js, e.g.
+// blitzkrieg ships 7 js files, ricochet 4), 7 brand kits, and 23 tools/scripts
+// .mjs the walk never reached. The CLI now enumerates all shipped .js/.mjs/.css
+// under four roots, and the assertion below is the pin that keeps it that way:
+// ZERO files in the corpus may lack the marker.
+//
+// ⚠ This block is NOT pure, unlike the rest of the file: it reads the working
+// tree (read-only — it never writes, and it never imports the walking CLI, whose
+// import would rewrite the tree). It mirrors scripts/add-copyright.mjs's
+// ROOTS / HEADER_EXTS / EXCLUDE_DIRS by hand for that reason; if the CLI's scope
+// changes, change this mirror in the same commit.
+describe('add-copyright.mjs corpus (full-corpus stamping — reads the tree)', () => {
+  // Mirrors scripts/add-copyright.mjs. Keep the two in lockstep.
+  const ROOTS = ['brand-kits', 'sites', 'tools', 'scripts'];
+  const HEADER_EXTS = new Set(['.js', '.mjs', '.css']);
+  const EXCLUDE_DIRS = new Set([
+    'node_modules', 'dist', 'vendor', '.git', 'coverage', '.github', 'img', 'docs', 'reviews', 'retired',
+  ]);
+
+  function walkDir(dir, files = []) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!EXCLUDE_DIRS.has(entry.name)) walkDir(full, files);
+      } else if (HEADER_EXTS.has(extname(entry.name))) {
+        files.push(full);
+      }
+    }
+    return files;
+  }
+
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const perRoot = Object.fromEntries(ROOTS.map((r) => [r, walkDir(join(repoRoot, r))]));
+  const corpus = ROOTS.flatMap((r) => perRoot[r]);
+
+  // Non-vacuity floor: a corpus that collapsed to zero — a moved root, a broken
+  // mirror — would satisfy "0 unstamped" trivially. That is the same fake-green
+  // law tools/lint.mjs encodes as `requiresFiles`. Measured 2026-12-23: 759
+  // files (79 brand-kits + 648 sites + 28 tools + 4 scripts).
+  it('walks a non-empty corpus out of every root', () => {
+    for (const root of ROOTS) {
+      assert.ok(perRoot[root].length > 0, `root ${root}/ contributes 0 files — the mirror broke`);
+    }
+    assert.ok(corpus.length >= 700, `corpus is ${corpus.length} files, expected 700+`);
+  });
+
+  // The acceptance assertion: every shipped js/css carries the header.
+  it('has zero unstamped files across the whole corpus', () => {
+    const missing = corpus.filter((f) => !readFileSync(f, 'utf8').includes(MARKER));
+    assert.deepEqual(
+      missing.map((f) => relative(repoRoot, f)),
+      [],
+      `${missing.length} shipped file(s) lack the copyright header`,
+    );
   });
 });

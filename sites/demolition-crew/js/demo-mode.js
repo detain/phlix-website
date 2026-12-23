@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 /* ============================================================================
    DEMO-MODE.JS — Demolition Crew
    Demo Mode toggle — destroys UI with rubble cascade, then rebuilds

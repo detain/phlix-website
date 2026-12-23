@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // csp.mjs — the single source of truth for this site's Content-Security-Policy.
 //
 // WHY A MODULE EXISTS (review website__devops M-WEBSITE-03)

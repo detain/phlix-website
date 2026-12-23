@@ -1,6 +1,7 @@
 /**
  * Terraform Brand Kit — main.js
  * Mobile nav toggle, reduced motion, scroll reveals
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 (function () {

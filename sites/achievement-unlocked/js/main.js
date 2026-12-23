@@ -1,5 +1,6 @@
 /**
  * @copyright 2025 Phlix — Achievement Unlocked Brand Kit
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @license MPL-2.0 (phlix-server/phlix-hub) / MIT (clients/plugins/shared)
  */
 

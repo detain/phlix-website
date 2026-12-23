@@ -1,6 +1,7 @@
 /**
  * main.js — Directors Chair theme
  * Mobile navigation toggle, reduced motion, scroll reveals
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @copyright Phlix Project
  */
 

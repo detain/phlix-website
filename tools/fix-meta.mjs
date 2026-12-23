@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // fix-meta.mjs — idempotent per-page SEO/social meta rewriter (Steps B1+B2+B3).
 //
 //   node tools/fix-meta.mjs

@@ -40,6 +40,7 @@
  *   node tools/scaffold-new-variants.mjs            # all kits 06-20
  *   node tools/scaffold-new-variants.mjs --only 06  # just one kit number
  *   node tools/scaffold-new-variants.mjs --dry      # print plan, write nothing
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';

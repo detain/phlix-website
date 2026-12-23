@@ -2,6 +2,7 @@
  * ============================================================================
  *  HUD BADGES
  *  Military HUD style status badges
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * ============================================================================ */
 
 (function () {

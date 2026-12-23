@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 /* ============================================================================
    MAIN.JS — Demolition Crew
    Global interactions: nav toggle, scroll animations, particle init

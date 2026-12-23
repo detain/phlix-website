@@ -50,6 +50,7 @@
  * 2026-06-30 and brand-kits.json (archived at docs/history/brand-kits.json) is
  * not read by tools/build.mjs. The real
  * sources of truth are brand-kits/*.js + sites/<slug>/.
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 import http from 'node:http';

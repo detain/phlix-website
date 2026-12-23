@@ -1,6 +1,7 @@
 /**
  * Night Hawk Brand Kit — main.js
  * Navigation toggle, reduced motion, scroll reveals
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 (function () {

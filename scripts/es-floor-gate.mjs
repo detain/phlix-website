@@ -47,6 +47,7 @@
  * Importing this module never execs es-check (main guard at the bottom) —
  * test/es-floor-gate.test.mjs imports it and runs zero processes, mirroring
  * scripts/audit-gate.mjs.
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 import { spawnSync } from 'node:child_process';

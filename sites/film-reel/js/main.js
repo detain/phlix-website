@@ -1,5 +1,6 @@
 /**
  * @copyright (c) 2026 Phlix
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @author Phlix Team
  * @license MPL-2.0
  */

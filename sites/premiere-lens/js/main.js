@@ -1,5 +1,6 @@
 /**
  * @package premiere-lens
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @description Camera lens optics brand kit — main JavaScript
  * @filesource js/main.js
  * @copyright 2026 Phlix

@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 /* ==========================================================================
    VOID WALKER — MAIN JAVASCRIPT
    Navigation toggle, reduced motion, scroll reveals.

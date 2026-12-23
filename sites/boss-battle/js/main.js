@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 /*!
  * @copyright Copyright (c) 2026 Phlix Project
  * @license MPL-2.0 (phlix-server/phlix-hub) / MIT (clients/plugins)

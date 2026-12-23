@@ -4,6 +4,7 @@
  * ============================================================================
  * Creates and manages spark particles that trail across the screen
  * following cursor movement and random ambient emission.
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 class SparkParticles {

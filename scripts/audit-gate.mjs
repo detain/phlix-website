@@ -56,6 +56,7 @@
  *
  * Exit codes: 0 pass (clean or allowed-only) · 1 allow-list violation ·
  * 2 audit itself failed (structural — the verdict is unusable, not "clean").
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 import { spawnSync } from 'node:child_process';

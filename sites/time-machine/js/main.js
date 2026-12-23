@@ -1,6 +1,7 @@
 /**
  * Phlix Time Machine - Main JavaScript
  * Steampunk clockwork brand kit
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 (function () {

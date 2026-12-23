@@ -1,5 +1,6 @@
 /**
  * @copyright Copyright (c) 2026 Phlix (film-noir brand kit)
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @license MIT
  */
 

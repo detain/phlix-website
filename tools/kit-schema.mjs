@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // Unified brand-kit schema normalizer (finding phlix-website-004 High,
 // phlix-website-028 Medium; step S-website-04).
 //

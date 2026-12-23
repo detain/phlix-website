@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // Wrapper: run one linter over a glob corpus, and refuse to report success
 // when the corpus is empty.
 //

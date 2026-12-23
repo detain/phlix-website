@@ -1,6 +1,7 @@
 /**
  * Storm Chaser — Main JavaScript
  * Dynamic storm effects, vortex animation, rain particles, lightning
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 (function () {

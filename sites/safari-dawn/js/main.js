@@ -1,5 +1,6 @@
 /**
  * Phlix Safari Dawn — Main JavaScript
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @copyright 2024 Phlix
  */
 

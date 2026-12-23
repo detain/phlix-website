@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // kit-brief.mjs — emit everything an authoring agent needs, in ONE call.
 //
 //   node tools/kit-brief.mjs --site <slug>

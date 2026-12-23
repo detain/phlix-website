@@ -3,6 +3,7 @@
  *  THUNDER STRIKE — Main JavaScript
  *  Electrical storm experience with arc animations, electric jitter, and zap transitions
  * ============================================================================
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 (function () {

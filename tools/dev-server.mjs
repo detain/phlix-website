@@ -25,6 +25,7 @@
  * NOTE: this used to serve the `variants/` tree via tools/render.mjs. That
  * directory was removed on 2026-06-30 and the legacy tools/render.mjs was
  * retired with it — neither is part of the deploy path any more.
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 import http from 'node:http';

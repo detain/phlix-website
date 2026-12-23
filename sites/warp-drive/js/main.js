@@ -1,5 +1,6 @@
 /**
  * @copyright 2026 Phlix – Warp-drive Brand Kit
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * main.js — nav toggle, reduced-motion, scroll reveals
  */
 

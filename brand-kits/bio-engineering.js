@@ -3,6 +3,7 @@
  * Concept: Grown, not built — organic media server
  * Archetype: Sage (organic, growing, natural)
  * Experience Archetype: Immersive
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 export const bioEngineering = {

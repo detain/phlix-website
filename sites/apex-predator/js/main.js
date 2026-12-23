@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 /* ============================================================================
    APEX PREDATOR — main.js
    Mobile nav toggle, reduced motion, scroll reveals

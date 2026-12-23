@@ -1,3 +1,9 @@
+/**
+ * Phlix brand kit configuration.
+ *
+ * @copyright 2026 Joe Huss <detain@interserver.net>
+ */
+
 // feature-detect.mjs — pure rule scanner for new_site.md §7 compliance.
 //
 // phlix-website-022: the 2026-07 authoring pass constructed

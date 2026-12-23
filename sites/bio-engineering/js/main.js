@@ -1,6 +1,7 @@
 /**
  * Bio-Engineering Brand Kit — Main JavaScript
  * Vanilla JS, no dependencies, defer-loaded
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 (function () {

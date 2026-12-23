@@ -1,6 +1,7 @@
 /**
  * Terraform Brand Kit
  * Planetary terraforming theme — reshaping digital worlds to suit your media needs
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 const terraformKit = {
   // Brand Identity

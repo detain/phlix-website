@@ -1,5 +1,6 @@
 /**
  * controller-pro brand kit — main.js
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * @copyright 2026 Phlix
  */
 

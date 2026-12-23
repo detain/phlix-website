@@ -1,5 +1,6 @@
 /**
  * @copyright Copyright (c) 2026 Phlix (lost-city brand kit)
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  * Lost-city main JavaScript — nav, motion, scroll reveals
  */
 

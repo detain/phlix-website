@@ -1,6 +1,7 @@
 /**
  * Synthetic Soul — Main JavaScript
  * Heartbeat pulses, mood tracking, nav toggle, scroll reveals
+ * @copyright 2026 Joe Huss <detain@interserver.net>
  */
 
 (function () {
