@@ -266,6 +266,16 @@ const md = [
       return `| ${r.name} | ${lic} | ${notice} |`;
     }),
   '',
+  '## Trademarks',
+  '',
+  'Third-party product names (Plex, Emby, Jellyfin, Android, Google, Roku,',
+  'Samsung, Tizen) appear in the built sites as words only, used factually',
+  'and comparatively — to name what Phlix runs beside or replaces. That is',
+  'nominative use: it needs no licence, claims no affiliation, sponsorship',
+  'or endorsement, and no third-party logo is reproduced anywhere in this',
+  'repository. The marks belong to their respective owners; the posture is',
+  'stated in full in the [README](README.md).',
+  '',
 ].join('\n');
 writeFileSync(join(ROOT, 'THIRD-PARTY-NOTICES.md'), md);
 // The pool copy ships with the fonts (build.mjs copies shared/assets →

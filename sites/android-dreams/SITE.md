@@ -171,3 +171,33 @@ Radial gradient from transparent center to semi-opaque slate edges. Creates dept
 | 640px and below | Single column, smaller spacing |
 
 At 320px: Content must not overflow, CTA buttons go full-width, footer columns stack.
+
+## Naming disposition
+
+**Audit for finding `website-024` (2026-12-23): KEEP the slug.** This is the
+explicit keep/renew/disposition note the estate trademark audit asks for.
+
+- **What rides the mark:** the kit name "Android Dreams" (`brand-kits/android-dreams.js`),
+  the directory slug `sites/android-dreams/`, and the published path
+  `https://detain.github.io/phlix-website/android-dreams/` — carried in every page's
+  `<link rel="canonical">`, in `sitemap.xml`, and in the `og.png` asset URL.
+- **Whose mark, and how used:** "Android" is Google's trademark. Here it names the
+  kit's fiction — a sentient android, a thinking machine — not Google's mobile
+  platform. Where the platform itself is meant (`clients.html`: the "Mobile
+  (iOS + Android)" card, "Android installs from the release APK"), that is
+  nominative use of the platform name, the same comparative naming the rest of the
+  estate uses for Plex/Jellyfin/Emby, and is covered by the trademark posture in
+  the repository README and `THIRD-PARTY-NOTICES.md`.
+- **No logo exposure:** the kit's own assets carry no Google marks — measured 2026-12-23,
+  `img/logo.svg`, `img/favicon.svg` and `img/og.svg` contain zero "android" byte
+  sequences; the logo is the Phlix wordmark with a mechanical eye. Nothing on the
+  site claims affiliation with or endorsement by Google; the only "official"
+  phrasing (`plugins.html`, "The official catalog") refers to Phlix's own
+  `phlix-plugins` repo.
+- **Why keep, not renew or rename:** the slug is descriptive of the concept, the
+  URL is already published (a rename would break canonical/sitemap/og continuity
+  and touch `expected-kits.json`, the gallery, and per-kit robots/sitemap pairs),
+  and the use is nominative with no plausible confusion. A future owner may still
+  call time on it — this row exists so the absence of a decision stops being
+  invisible. Authoring-side only: `tools/build.mjs` ships no `.md` from `sites/`,
+  so this note never reaches `dist/`.

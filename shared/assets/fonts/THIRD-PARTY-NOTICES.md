@@ -97,3 +97,13 @@ Regenerate with `node tools/gen-font-notices.mjs`.
 | Uncial Antiqua | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/uncialantiqua/OFL.txt) | Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Uncial Antiqua" |
 | VT323 | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/OFL.txt) | Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com) |
 | Zilla Slab | [OFL-1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/zillaslab/OFL.txt) | Copyright 2017, The Mozilla Foundation |
+
+## Trademarks
+
+Third-party product names (Plex, Emby, Jellyfin, Android, Google, Roku,
+Samsung, Tizen) appear in the built sites as words only, used factually
+and comparatively — to name what Phlix runs beside or replaces. That is
+nominative use: it needs no licence, claims no affiliation, sponsorship
+or endorsement, and no third-party logo is reproduced anywhere in this
+repository. The marks belong to their respective owners; the posture is
+stated in full in the [README](README.md).

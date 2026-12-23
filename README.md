@@ -324,6 +324,36 @@ and stamp the outcome and date on this row — mirroring how the HOST-CONFIG TOD
 above is kept honest. Until a stamp lands, treat every SEO signal in this repo
 as best-effort-by-crawl, not Console-confirmed.
 
+## Trademarks and nominative use
+
+Third-party product names appear in this corpus **factually and comparatively
+only**, and that is a posture, not an accident. Kit copy may say Phlix is
+self-hostable "like Plex / Jellyfin / Emby" and may list the platforms Phlix
+runs on (Roku, Samsung Tizen, Windows, Android, DLNA); that framing comes from
+`shared/content.json`, and the authoring contract (`new_site.md` §16) forbids a
+kit from inventing competitor claims beyond it. Measured on the authored tree on
+2026-12-23: 671 of the 1,252 pages under `sites/` name Plex as a brand — the
+`grep -rliw plex sites --include='*.html'` tally is 673, and the two extra pages
+carry the word only inside an `IBM Plex` font reference. The same tally finds 649
+pages naming Jellyfin and 135 naming Emby.
+Naming someone's product to say what yours replaces or runs beside is nominative
+use: it needs no licence, and it is the only use made here. No line of copy
+claims affiliation with, sponsorship by or endorsement from any of those owners,
+and no third-party logo is reproduced anywhere in the tree — the marks exist as
+words, and the only `plex` bytes inside any `.svg` are `font-family` references
+to the OFL-licensed IBM Plex typeface.
+
+One kit **slug** does ride a mark: `sites/android-dreams/` publishes at
+`/phlix-website/android-dreams/` under the kit name "Android Dreams". The name is
+that kit's own fiction — a sentient android, not Google's platform — and its
+keep / renew / disposition note is
+[`sites/android-dreams/SITE.md`](sites/android-dreams/SITE.md) §Naming
+disposition. That note is authoring-side: `tools/build.mjs` ships only
+known-deployable extensions, so no `.md` from `sites/` reaches `dist/`.
+
+Plex, Emby, Jellyfin, Android, Google, Roku, Samsung and Tizen are trademarks of
+their respective owners.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
