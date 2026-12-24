@@ -1,4 +1,4 @@
-# SITE.md — Marble Atrium for Phlix
+# Marble Atrium for Phlix
 
 ## Concept & Vision
 

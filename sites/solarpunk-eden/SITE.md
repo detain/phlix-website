@@ -1,4 +1,4 @@
-# SITE.md — Solarpunk Eden Design Rationale
+# Solarpunk Eden Design Rationale
 
 ## Concept
 

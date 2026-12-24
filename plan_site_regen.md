@@ -7,7 +7,10 @@
 > Review output lives flat under `sites/<slug>/reviews/`; the old root-level
 > review tree was deleted.
 
-**Status:** Phase 0 not started. **Owner:** orchestrator agent (delegates; does not author sites itself).
+**Status:** ~~Phase 0 not started~~ — **false as written; dated correction 2026-12-23**: §0.2 is
+marked ✅ DONE and Phase 1 shipped `abstract-canvas` on 2026-07-24 (§3), both in this same
+document. Read the per-section markers, not this snapshot line. **Owner:** orchestrator agent
+(delegates; does not author sites itself).
 **Created:** 2026-07-24.
 
 ---
@@ -341,7 +344,11 @@ measurement.
 
 <details><summary>Original Phase 1 brief</summary>
 
-## 3. Phase 1 — pilot one kit (calibration gate)
+### Original brief — pilot one kit (calibration gate)
+
+*(Archived verbatim; this was the live §3 before Phase 1 shipped. The current
+numbered section is the `## 3.` above — this collapsed copy is kept for the
+record, so the heading is demoted to avoid a second `## 3.` in the outline.)*
 
 Regenerate **exactly one** kit end-to-end and stop. Recommended pilot:
 **`abstract-canvas`** — it has a fully specified `site_architecture.nav` that

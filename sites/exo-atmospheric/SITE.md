@@ -1,4 +1,4 @@
-# SITE.md — Exo-Atmospheric
+# Exo-Atmospheric
 
 ## Concept & Vision
 

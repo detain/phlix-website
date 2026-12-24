@@ -1,4 +1,4 @@
-# SITE.md — Holographic Future
+# Holographic Future
 
 ## Concept
 

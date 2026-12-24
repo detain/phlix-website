@@ -1,4 +1,4 @@
-# SITE.md — Desert Horizon
+# Desert Horizon
 
 ## Concept & Vision
 

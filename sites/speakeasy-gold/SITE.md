@@ -1,4 +1,4 @@
-# SITE.md — Speakeasy Gold
+# Speakeasy Gold
 
 ## Concept & Vision
 

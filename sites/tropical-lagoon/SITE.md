@@ -1,4 +1,4 @@
-# SITE.md — Tropical Lagoon Brand-Kit Site
+# Tropical Lagoon Brand-Kit Site
 
 ## Concept & Vision
 

@@ -1,4 +1,4 @@
-# SITE.md — Cybernetic Surge Design Rationale
+# Cybernetic Surge Design Rationale
 
 ## Concept & Vision
 

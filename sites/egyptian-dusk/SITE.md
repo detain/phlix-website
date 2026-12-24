@@ -1,4 +1,4 @@
-# SITE.md — Egyptian Dusk
+# Egyptian Dusk
 
 ## Concept & Vision
 

@@ -1,4 +1,4 @@
-# SITE.md — Renaissance Atelier
+# Renaissance Atelier
 
 ## Concept & Vision
 

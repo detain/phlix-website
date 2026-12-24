@@ -1,4 +1,4 @@
-# SITE.md — Venetian Masquerade Brand Kit Site
+# Venetian Masquerade Brand Kit Site
 
 ## Concept & Vision
 

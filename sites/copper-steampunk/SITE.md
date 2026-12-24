@@ -1,4 +1,4 @@
-# SITE.md — Copper Steampunk
+# Copper Steampunk
 
 ## Concept & Vision
 

@@ -1,4 +1,4 @@
-# SITE.md — Retro Seventies
+# Retro Seventies
 
 ## Concept
 

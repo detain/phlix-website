@@ -1,4 +1,4 @@
-# SITE.md — Obsidian Pulse
+# Obsidian Pulse
 
 ## Design identity
 

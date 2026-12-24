@@ -1,4 +1,4 @@
-# SITE.md — Neon Noir Design Rationale
+# Neon Noir Design Rationale
 
 ## Concept
 

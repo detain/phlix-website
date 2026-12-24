@@ -1,4 +1,4 @@
-# SITE.md — Cosmic Odyssey
+# Cosmic Odyssey
 
 ## Concept & Vision
 

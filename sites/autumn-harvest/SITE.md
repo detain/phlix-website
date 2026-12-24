@@ -1,4 +1,4 @@
-# SITE.md — Autumn Harvest
+# Autumn Harvest
 
 ## Concept & Vision
 

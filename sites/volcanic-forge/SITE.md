@@ -1,4 +1,4 @@
-# SITE.md — Volcanic Forge Brand-Kit Site
+# Volcanic Forge Brand-Kit Site
 
 ## Concept & Vision
 

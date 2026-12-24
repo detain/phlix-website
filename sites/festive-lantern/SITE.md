@@ -1,4 +1,4 @@
-# SITE.md — Festive Lantern Brand-Kit Site
+# Festive Lantern Brand-Kit Site
 
 ## Concept & Vision
 

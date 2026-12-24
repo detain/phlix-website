@@ -1,4 +1,4 @@
-# SITE.md — Editorial Underground
+# Editorial Underground
 
 ## Concept & Vision
 

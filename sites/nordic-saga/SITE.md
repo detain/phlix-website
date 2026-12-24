@@ -1,4 +1,4 @@
-# SITE.md — Nordic Saga
+# Nordic Saga
 
 ## Concept
 

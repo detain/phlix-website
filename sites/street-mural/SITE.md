@@ -1,4 +1,4 @@
-# SITE.md — Street Mural Brand Kit Site
+# Street Mural Brand Kit Site
 
 ## Concept & Vision
 

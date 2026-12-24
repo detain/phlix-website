@@ -1,4 +1,4 @@
-# SITE.md — Mid-Century Modern
+# Mid-Century Modern
 
 ## Concept
 

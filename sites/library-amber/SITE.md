@@ -1,4 +1,4 @@
-# SITE.md — Library Amber Brand Kit Site
+# Library Amber Brand Kit Site
 
 ## Concept & Vision
 

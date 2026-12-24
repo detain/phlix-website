@@ -1,4 +1,4 @@
-# SITE.md — Ice Cathedral
+# Ice Cathedral
 
 ## Concept & Vision
 

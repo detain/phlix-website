@@ -1,4 +1,4 @@
-# SITE.md — Apex Predator Brand Kit Site
+# Apex Predator Brand Kit Site
 
 ## Concept & Vision
 

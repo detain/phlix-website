@@ -1,4 +1,4 @@
-# SITE.md — Bollywood Dreams Brand Kit Site
+# Bollywood Dreams Brand Kit Site
 
 ## Concept & Vision
 

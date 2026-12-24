@@ -1,4 +1,4 @@
-# SITE.md — Celtic Twilight Phlix Site
+# Celtic Twilight Phlix Site
 
 ## 1. Concept & Vision
 

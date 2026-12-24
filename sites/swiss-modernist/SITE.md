@@ -1,4 +1,4 @@
-# SITE.md — Swiss Modernist
+# Swiss Modernist
 
 ## Concept & vision
 

@@ -1,4 +1,4 @@
-# SITE.md — Bioluminescent Reef
+# Bioluminescent Reef
 
 ## Concept
 

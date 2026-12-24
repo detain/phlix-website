@@ -1,4 +1,4 @@
-# SITE.md — Bamboo Sanctuary for Phlix
+# Bamboo Sanctuary for Phlix
 
 ## Concept & Vision
 

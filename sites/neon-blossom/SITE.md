@@ -1,4 +1,4 @@
-# SITE.md — Neon Blossom
+# Neon Blossom
 
 ## Concept
 

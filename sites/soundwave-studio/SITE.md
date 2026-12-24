@@ -1,4 +1,4 @@
-# SITE.md — Soundwave Studio
+# Soundwave Studio
 
 ## Concept & Vision
 

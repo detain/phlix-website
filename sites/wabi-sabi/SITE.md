@@ -1,4 +1,4 @@
-# SITE.md — Wabi-Sabi
+# Wabi-Sabi
 
 ## Kit
 - **Slug:** `wabi-sabi`

@@ -1,4 +1,4 @@
-# SITE.md — Viking Voyage Design Rationale
+# Viking Voyage Design Rationale
 
 ## Concept
 

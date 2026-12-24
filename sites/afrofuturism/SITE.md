@@ -1,4 +1,4 @@
-# SITE.md — Afrofuturism Brand Kit — Design Rationale
+# Afrofuturism Brand Kit — Design Rationale
 
 ## Concept & Vision
 

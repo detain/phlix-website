@@ -1,4 +1,4 @@
-# SITE.md — Abstract Canvas for Phlix
+# Abstract Canvas for Phlix
 
 **Kit:** `brand-kits/abstract-canvas.js` v1.0 · schema_version 2.0 · `kit_type: base`
 **Layout archetype:** **editorial** — declared by the kit's `experience_archetype`, not derived.

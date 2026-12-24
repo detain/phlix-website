@@ -1,4 +1,4 @@
-# SITE.md — Dyson Sphere Brand Kit
+# Dyson Sphere Brand Kit
 
 ## Concept & Vision
 

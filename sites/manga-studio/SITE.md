@@ -1,4 +1,4 @@
-# SITE.md — Manga Studio
+# Manga Studio
 
 ## Concept & Vision
 

@@ -1,4 +1,4 @@
-# SITE.md — Moroccan Bazaar
+# Moroccan Bazaar
 
 ## Concept & Vision
 

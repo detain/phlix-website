@@ -1,4 +1,4 @@
-# SITE.md — Cosmic Horror Brand Kit Site
+# Cosmic Horror Brand Kit Site
 
 ## Concept & Vision
 

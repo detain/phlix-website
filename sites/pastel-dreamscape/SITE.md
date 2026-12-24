@@ -1,4 +1,4 @@
-# SITE.md — Pastel Dreamscape
+# Pastel Dreamscape
 
 ## Kit
 - **Slug:** `pastel-dreamscape`

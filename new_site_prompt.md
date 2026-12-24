@@ -7,7 +7,7 @@ defects**.
 
 The **name of the brand kit to build is on the last line of this message**,
 after the trailing blank line (e.g. `neon-noir`, `dia-de-muertos`,
-`color-brutalist`). Resolve it to `phlix-website/brand-kits/<name>.js`. If it
+`swiss-modernist`). Resolve it to `phlix-website/brand-kits/<name>.js`. If it
 isn't found, list `brand-kits/*.js`, pick the closest slug match, and state which
 you chose.
 

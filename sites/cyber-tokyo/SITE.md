@@ -1,4 +1,4 @@
-# SITE.md — Cyber Tokyo brand-kit site
+# Cyber Tokyo brand-kit site
 
 ## Concept & Vision
 

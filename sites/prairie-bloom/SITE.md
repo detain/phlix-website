@@ -1,4 +1,4 @@
-# SITE.md — Prairie Bloom
+# Prairie Bloom
 
 ## Concept & Vision
 

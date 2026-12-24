@@ -1,4 +1,4 @@
-# SITE.md — Psychedelic Groove
+# Psychedelic Groove
 
 ## Concept & Vision
 

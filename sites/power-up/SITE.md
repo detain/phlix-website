@@ -1,4 +1,4 @@
-# SITE.md — power-up brand kit
+# power-up brand kit
 
 ## Concept & Vision
 

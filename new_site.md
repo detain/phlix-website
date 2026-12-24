@@ -470,6 +470,13 @@ Vanilla, dependency-free, `defer`-loaded. Responsibilities:
   visual-assets list.
 - **`BUILD_LOG.md`** — what was generated, any intentional deviations from this
   spec, and known follow-ups.
+- **`reviews/REVIEW-FINAL.md`** — the close-out review archive. This is the
+  canonical name and where every **new** round goes. 18 legacy sites also carry
+  a reversed `FINAL-REVIEW.md` (in `reviews/`, the site root, or
+  `reviews/<slug>/`) holding a *different* round than its sibling, so both names
+  are accepted by `tools/selfcheck.mjs` check 22 — the legacy form warns, an
+  absent archive fails. Do not rename or delete a legacy file to satisfy the
+  census: it is a distinct round, not a duplicate.
 
 ---
 

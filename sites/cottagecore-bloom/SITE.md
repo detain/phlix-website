@@ -1,4 +1,4 @@
-# SITE.md — Cottagecore Bloom
+# Cottagecore Bloom
 
 ## Concept & Vision
 

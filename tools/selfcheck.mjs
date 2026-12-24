@@ -48,6 +48,17 @@ const CANONICAL_PAGES = [
   'about.html',
 ];
 
+// Final-review archive naming (phlix-website-038, step phlix-website::S-web-037).
+// The spec name is reviews/REVIEW-FINAL.md; the reversed FINAL-REVIEW.md shipped
+// in 18 sites across three layouts. All are accepted (new_site.md §9) so the
+// minority is not silently deleted; the census warns on any non-canonical name.
+const REVIEW_FINAL_CANONICAL = 'reviews/REVIEW-FINAL.md';
+const REVIEW_FINAL_LEGACY = [
+  'reviews/FINAL-REVIEW.md',
+  'FINAL-REVIEW.md',
+  (slug) => `reviews/${slug}/FINAL-REVIEW.md`,
+];
+
 /* ── WCAG contrast ─────────────────────────────────────────────────────── */
 
 function parseHex(hex) {
@@ -488,6 +499,65 @@ function checkSite(slug) {
       'img/logo.svg is missing — author it per new_site_prompt.md §16 or run ' +
         '`node tools/gen-icons.mjs --logo-only --site <slug>` for the monogram fallback (phlix-website-022)',
     );
+  }
+
+  // 22. Review-archive naming census (phlix-website-038, step
+  //     phlix-website::S-web-037).
+  //
+  //     The spec name is `sites/<slug>/reviews/REVIEW-FINAL.md`
+  //     (new_site_prompt.md, "Review loop" close-out) and 138 sites ship it. 18
+  //     sites ALSO carry a `FINAL-REVIEW.md` — the reversed word order, written
+  //     into one of three places (site root, `reviews/`, `reviews/<slug>/`) by
+  //     agents guessing at the filename. Every one of those 18 holds a
+  //     DIFFERENT round from its canonical sibling (measured: celtic-twilight's
+  //     `FINAL-REVIEW.md` is the 2026-06-30 Round 1, its `REVIEW-FINAL.md` the
+  //     2026-07-29 post-fix verification), so the minority cannot be renamed
+  //     away without overwriting the file it collides with. The spec therefore
+  //     accepts both names (new_site.md §9) and this check makes the drift
+  //     visible per site instead of leaving it a silent coin-flip for the next
+  //     authoring wave.
+  //
+  //     The hard law is the one that cannot be excused: a site with NO final
+  //     review archive under either name has no recorded verdict — FAIL.
+  const present = (rel) => existsSync(join(dir, rel));
+  const canonical = present(REVIEW_FINAL_CANONICAL);
+  const legacy = REVIEW_FINAL_LEGACY.map((entry) =>
+    typeof entry === 'function' ? entry(slug) : entry,
+  ).filter(present);
+  if (!canonical && !legacy.length) {
+    fail(
+      `no final review archive — expected ${REVIEW_FINAL_CANONICAL} (new_site.md §9; ` +
+        'a legacy FINAL-REVIEW.md is accepted, nothing is) (phlix-website-038)',
+    );
+  }
+  for (const rel of legacy) {
+    warn(
+      `${rel} is a legacy review-archive name — new rounds go in ${REVIEW_FINAL_CANONICAL} ` +
+        `(phlix-website-038 census: 18 sites carry this duplicate)`,
+    );
+  }
+  if (canonical || legacy.length) {
+    const archiveList = [canonical && REVIEW_FINAL_CANONICAL, ...legacy].filter(Boolean).join(', ');
+    notes.push(`final review: ${archiveList}`);
+  }
+
+  // 23. SITE.md's H1 names the kit, not the file (phlix-website-038).
+  //
+  //     47 of the 135 SITE.md files opened with `# SITE.md — <Kit>` — a heading
+  //     that describes the container. The other 88 already used the kit's own
+  //     title, so the majority form is the law and the minority was normalized
+  //     in this step; the check is what keeps `# SITE.md — …` from riding back
+  //     in on the next scaffold. Sites with no SITE.md at all are already
+  //     convicted by check 13, so this stays silent rather than double-reporting.
+  const siteDoc = join(dir, 'SITE.md');
+  if (existsSync(siteDoc)) {
+    const h1 = readFileSync(siteDoc, 'utf8').split('\n', 1)[0].trim();
+    if (/^#\s*SITE\.md\b/i.test(h1)) {
+      fail(
+        `SITE.md H1 "${h1}" names the file, not the kit — use "# <Kit Name> …" ` +
+          '(new_site.md §9, phlix-website-038)',
+      );
+    }
   }
 
   return { slug, fails, warns, notes };
