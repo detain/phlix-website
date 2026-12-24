@@ -53,7 +53,14 @@
 // phases frozen at fixed samples, overlap dedup on physical identity, and the
 // page set taken from the build manifest — so the count is a function of the
 // code, never of runner timing or dist/ clutter.
-// `--site` stays an author's deep probe: exit 1 on any FAIL.
+// On top of the count ratchet, `--all` enforces the PER-SITE ZERO-FAIL LAW
+// (finding phlix-website-020, S-web-019): every manifest site must ship zero
+// defects unless it is named on RENDER_ALL_DEBT_SITES below. A count budget
+// excuses debt anonymously — one site can drown the number while another pays
+// down, and a new site is born INSIDE the budget. The roster makes the debt
+// per-site, reports coverage in sites against the manifest denominator, and
+// reddens on a failing site nobody listed. `--site` stays an author's deep
+// probe: exit 1 on any FAIL.
 
 import {
   cpSync,
@@ -69,6 +76,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import puppeteer from 'puppeteer';
+import { ROOT_SITE, siteOfPage, classifySiteRatchet, parseManifestSites } from './site-ratchet.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITES = join(ROOT, 'sites');
@@ -116,6 +124,145 @@ function canonicalSort(files) {
 // a11y.mjs's failing-page ratchet: a gate born red is a gate muted; a gate with
 // a pinned, only-downward count is a gate that can actually fail a regression.
 export const RENDER_ALL_DEFECT_BUDGET = 759; // measured 2026-12-12: 759 defects across the 81 manifest-pinned pages; identical ordered fail/warn/page arrays across THREE concurrent full runs (PLATE2-WEBTRIAGE determinism cure). 761→759: the drop is the cure itself — one animated overlap caught mid-motion by both coverage samples used to count twice under two rounded sizes; physical-identity dedup measures it once.
+
+// ---------------------------------------------------------------------------
+// Per-site zero-fail burn-down roster (finding phlix-website-020, S-web-019)
+// ---------------------------------------------------------------------------
+// The doctrine and the mechanics live in tools/site-ratchet.mjs; this is the
+// render gate's own list: every manifest site must ship ZERO defects under
+// `--all` unless it is named here. A roster entry may only be removed when its
+// site measures clean (classifySiteRatchet's paidOff arm reddens a stale name),
+// and a new site is convicted the moment it fails — it is not on the list. The
+// count budget above stays as the total-debt ceiling on top.
+//
+// Measured 2026-12-24 on the fresh post-S-web-002/S-web-003 build: 953 defects
+// across the 81 manifest-pinned pages, and EVERY one of the 79 manifest sites
+// plus the `(root)` pseudo-site carries at least one — so the honest roster is
+// all 80 debt sites and the per-site law adds no red beyond what the count
+// ratchet already carries. (The count ratchet itself is RED at this tip: 953 >
+// the 759 pin set 2026-12-12, inherited render debt from the S-web-002/003
+// cures landing after that pin. Re-pinning the COUNT upward is forbidden by the
+// only-downward law, so it stays red for its owning lane to pay down; the
+// per-site law below is what stops the number growing further, site by site.)
+// Sorted by defect count DESCENDING — the burn-down order.
+export const RENDER_ALL_DEBT_SITES = [
+  'renaissance-atelier', // 53 defect(s)
+  'street-mural', // 33 defect(s)
+  'library-amber', // 32 defect(s)
+  'void-walker', // 32 defect(s)
+  'copper-steampunk', // 31 defect(s)
+  'exo-atmospheric', // 31 defect(s)
+  'holographic-future', // 26 defect(s)
+  'nexus-core', // 25 defect(s)
+  'cybernetic-surge', // 24 defect(s)
+  'dyson-sphere', // 22 defect(s)
+  'egyptian-dusk', // 22 defect(s)
+  'bioluminescent-reef', // 21 defect(s)
+  'bollywood-dreams', // 21 defect(s)
+  'quantum-stream', // 21 defect(s)
+  'ice-cathedral', // 20 defect(s)
+  'apex-predator', // 19 defect(s)
+  'dia-de-muertos', // 19 defect(s)
+  'night-hawk', // 19 defect(s)
+  'bio-engineering', // 18 defect(s)
+  'chrome-velocity', // 18 defect(s)
+  'desert-mirage', // 18 defect(s)
+  'retro-seventies', // 18 defect(s)
+  'synthetic-soul', // 18 defect(s)
+  'celtic-twilight', // 16 defect(s)
+  'event-horizon', // 16 defect(s)
+  'marina-breeze', // 16 defect(s)
+  'havoc', // 15 defect(s)
+  'solarpunk-eden', // 15 defect(s)
+  'wabi-sabi', // 15 defect(s)
+  'soundwave-studio', // 14 defect(s)
+  'inferno', // 13 defect(s)
+  'manga-studio', // 12 defect(s)
+  'art-nouveau-garden', // 11 defect(s)
+  'blitzkrieg', // 9 defect(s)
+  'editorial-underground', // 9 defect(s)
+  'neural-link', // 9 defect(s)
+  'afrofuturism', // 8 defect(s)
+  'android-dreams', // 8 defect(s)
+  'cottagecore-bloom', // 8 defect(s)
+  'pastel-dreamscape', // 8 defect(s)
+  'cosmic-horror', // 7 defect(s)
+  'demolition-crew', // 7 defect(s)
+  'prairie-bloom', // 7 defect(s)
+  'storm-chaser', // 7 defect(s)
+  'terraform', // 7 defect(s)
+  'tropical-lagoon', // 7 defect(s)
+  'festive-lantern', // 6 defect(s)
+  'mid-century-modern', // 6 defect(s)
+  'midnight-breakout', // 6 defect(s)
+  'neon-blossom', // 6 defect(s)
+  'nordic-saga', // 6 defect(s)
+  'speakeasy-gold', // 6 defect(s)
+  'thunder-strike', // 6 defect(s)
+  'velocity-x', // 6 defect(s)
+  'bamboo-sanctuary', // 5 defect(s)
+  'marble-atrium', // 5 defect(s)
+  'ricochet', // 5 defect(s)
+  'autumn-harvest', // 4 defect(s)
+  'cosmic-odyssey', // 4 defect(s)
+  'cyber-tokyo', // 4 defect(s)
+  'desert-horizon', // 4 defect(s)
+  'digital-combat-zone', // 4 defect(s)
+  'midnight-jazz', // 4 defect(s)
+  'neon-noir', // 4 defect(s)
+  'obsidian-pulse', // 4 defect(s)
+  'pop-art-explosion', // 4 defect(s)
+  'velocity-rush', // 4 defect(s)
+  'venetian-masquerade', // 4 defect(s)
+  'wilderness-trail', // 4 defect(s)
+  'abstract-canvas', // 3 defect(s)
+  'blaze-runner', // 3 defect(s)
+  'cyber-pursuit', // 3 defect(s)
+  'moroccan-bazaar', // 3 defect(s)
+  'pixel-dungeon', // 3 defect(s)
+  'psychedelic-groove', // 3 defect(s)
+  'stardust-observatory', // 3 defect(s)
+  'swiss-modernist', // 3 defect(s)
+  'volcanic-forge', // 3 defect(s)
+  'stellar-command', // 1 defect(s)
+  '(root)', // 9 defect(s)
+];
+
+/**
+ * Per-site coverage of a `--all` run, in SITES against the manifest
+ * denominator (the finding's "count coverage in sites, not pages"). Pure +
+ * exported so test/site-ratchet.test.mjs asserts the POLICY without a browser.
+ *
+ * `pages` are the probed page files (`index.html`, `404.html`,
+ * `<slug>/index.html`) and `fails` the messages probePage pushed — each begins
+ * with its page file followed by ` @<viewport>` (the zoom pass uses the page
+ * file directly), so a fail's site is the site of the page it names.
+ *
+ * @param {string[]} pages  the page files --all probed
+ * @param {string[]} fails  the defect messages collected
+ * @param {string[]} manifestSites  built slugs from the kit manifest
+ * @param {string[]} [debtSites]    the burn-down roster (defaults to the pin)
+ * @returns {{exit: number, kind: 'within'|'offenders'|'integrity', offenders: Array<{site: string, failing: number}>, stale: string[], uncovered: string[], paidOff: string[], zeroFail: number, total: number}}
+ */
+export function renderSiteCoverage(pages, fails, manifestSites, debtSites = RENDER_ALL_DEBT_SITES) {
+  const siteCounts = new Map();
+  for (const pageFile of pages) {
+    const site = siteOfPage(pageFile);
+    if (!siteCounts.has(site)) siteCounts.set(site, { failing: 0, total: 0 });
+  }
+  for (const m of fails) {
+    const pageFile = m.slice(0, m.indexOf(' @') === -1 ? m.length : m.indexOf(' @'));
+    const site = siteOfPage(pageFile);
+    const rec = siteCounts.get(site);
+    if (!rec) {
+      throw new TypeError(
+        `[render-check] fail names an unprobed page (${pageFile}) — cannot attribute the defect to a site`,
+      );
+    }
+    rec.failing += 1;
+  }
+  return classifySiteRatchet({ siteCounts, manifestSites, debtSites });
+}
 
 // reported PASS and a human reviewer found it by hand. Any kit whose component
 // breakpoints disagree with its nav breakpoint has a band like this.
@@ -673,17 +820,14 @@ if (all) {
   // between boxes. Anything on disk that the manifest does not claim is
   // reported as an advisory but NOT probed.
   const manifestSrc = readFileSync(join(DIST, 'assets', 'js', 'kit-manifest.js'), 'utf8');
-  const manifestMatch = manifestSrc.match(/^window\.__PHLIX_KITS__\s*=\s*(.+?);\s*$/s);
-  if (!manifestMatch) {
+  const shippedKits = parseManifestSites(manifestSrc);
+  if (!shippedKits) {
     await browser.close();
     console.error(
       '[render-check] --all: dist/assets/js/kit-manifest.js missing or unparseable — rebuild dist/ (`npm run build`) before gating',
     );
     process.exit(1);
   }
-  const shippedKits = JSON.parse(manifestMatch[1])
-    .filter((k) => k && k.built === true)
-    .map((k) => k.slug);
   // Root pages build.mjs generates: exactly these two, in canonical order.
   const ROOT_PAGES = ['index.html', '404.html'];
   const pages = [
@@ -744,6 +888,39 @@ if (all) {
     console.log(
       `[render-check] --all: full machine-readable report (${fails.length} fails / ${warns.length} warns) → ${reportPath}`,
     );
+  }
+  // PER-SITE ZERO-FAIL LAW (finding phlix-website-020), before the count
+  // ratchet: coverage is stated in SITES against the manifest denominator, and
+  // a site with defects that is not on RENDER_ALL_DEBT_SITES reddens the gate —
+  // a new site can never be born inside the budget. A roster that cannot be
+  // reconciled with the corpus (stale name, site never probed, entry whose debt
+  // is already paid) is a harness failure, exit 1, same class as an
+  // unparseable manifest.
+  const siteLaw = renderSiteCoverage(pages, fails, shippedKits);
+  console.log(
+    `[render-check] --all: zero-fail sites: ${siteLaw.zeroFail} of ${siteLaw.total} manifest sites (per-site law, roster ${RENDER_ALL_DEBT_SITES.length})`,
+  );
+  if (siteLaw.kind === 'integrity') {
+    for (const s of siteLaw.stale)
+      console.error(`[render-check] roster stale: ${s} is not a manifest site — remove it`);
+    for (const s of siteLaw.uncovered)
+      console.error(`[render-check] roster blind: ${s} was never probed — it cannot be zero-fail`);
+    for (const s of siteLaw.paidOff)
+      console.error(
+        `[render-check] roster paid off: ${s} measures clean — remove it from RENDER_ALL_DEBT_SITES`,
+      );
+    console.error(
+      '[render-check] the per-site roster does not match the corpus — a roster that cannot be reconciled gates nothing.',
+    );
+    process.exit(1);
+  }
+  if (siteLaw.kind === 'offenders') {
+    for (const o of siteLaw.offenders) {
+      console.error(
+        `[render-check] per-site FAIL: ${o.site} has ${o.failing} defect(s) and is not on RENDER_ALL_DEBT_SITES — new sites are born zero-fail; cure the site or pay the debt down.`,
+      );
+    }
+    process.exit(1);
   }
   // A ratchet FAIL enumerates EVERY defect. A red gate that hides its tail
   // behind a print cap cannot be triaged — that blindness is exactly what the

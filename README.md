@@ -242,7 +242,15 @@ and render-check's shipped-surface probe may report at most 759 layout defects
 across the 81 shipped pages (`RENDER_ALL_DEFECT_BUDGET`). Both numbers are
 only-downward ratchets pinned from measured baselines: a new failing page or a
 new layout defect reddens the deploy path, and lowering a budget is a written
-re-pin with justification, never silent drift.
+re-pin with justification, never silent drift. On top of the counts, both gates
+enforce a PER-SITE zero-fail law (finding phlix-website-020): every site in the
+build manifest must ship zero failing pages / zero layout defects unless it is
+named on that gate's burn-down roster (`A11Y_DEBT_SITES` /
+`RENDER_ALL_DEBT_SITES`), each run states coverage in sites against the
+manifest denominator, and a roster entry whose site measures clean must be
+removed — so a new site is born red, never inside a budget, and the rosters
+only shrink. The shared policy is `tools/site-ratchet.mjs`, pinned by
+`test/site-ratchet.test.mjs`.
 `test/deploy-gate.test.mjs` pins the mirror command-for-command as the drift
 tripwire — it executes in both workflows' unit legs, so adding or dropping a
 lint.yml gate without mirroring it immediately blocks the deploy path instead

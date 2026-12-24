@@ -372,6 +372,47 @@ test('the budget constant is CONSUMED, not decorative', () => {
   );
 });
 
+test('the per-site law has teeth: a planted failing site reddens the gate (S-web-019)', async () => {
+  // finding phlix-website-020 acceptance: "new sites cannot be born inside
+  // budget (a planted new failing site reddens CI)". The budget ratchet above
+  // is corpus-wide and cannot see WHICH site drowns it; the per-site law can.
+  // Synthetic report: exactly AT the page budget, so the ratchet acquits — but
+  // 3 failing pages belong to a manifest site nobody put on the roster.
+  const {
+    a11ySiteCoverage,
+    countFailingPages,
+    classifyRatchet,
+    A11Y_FAILING_PAGES_BUDGET: budget,
+  } = await import('../tools/a11y.mjs');
+  const manifest = ['clean-kit', 'rostered-kit', 'born-red-newcomer'];
+  const results = {};
+  // clean-kit: zero failing pages. rostered-kit: on the roster, so its
+  // budget-3 failing pages are tolerated debt. born-red: 3 failing pages and
+  // nobody listed it. Total failing = exactly the page budget.
+  for (let i = 0; i < budget - 3; i++)
+    results[`file:///d/dist/rostered-kit/p${i}.html`] = [{ code: 'x' }];
+  results['file:///d/dist/clean-kit/index.html'] = [];
+  results['file:///d/dist/born-red-newcomer/index.html'] = [{ code: 'x' }];
+  results['file:///d/dist/born-red-newcomer/about.html'] = [{ code: 'x' }];
+  results['file:///d/dist/born-red-newcomer/docs.html'] = [{ code: 'x' }];
+  const report = { results };
+
+  // The ratchet alone lets this through — that is the hole the finding named.
+  assert.equal(countFailingPages(report), budget);
+  assert.deepEqual(classifyRatchet(countFailingPages(report)), {
+    exit: 0,
+    kind: 'within-budget',
+  });
+
+  // The per-site law convicts, naming the site; its rostered peer is tolerated.
+  const got = a11ySiteCoverage(report, manifest, ['rostered-kit']);
+  assert.equal(got.exit, 2, 'an unlisted failing site must redden the gate');
+  assert.equal(got.kind, 'offenders');
+  assert.deepEqual(got.offenders, [{ site: 'born-red-newcomer', failing: 3 }]);
+  assert.equal(got.zeroFail, 1, 'coverage is stated in sites: only clean-kit ships zero');
+  assert.equal(got.total, 3);
+});
+
 test('render-check --all carries the same only-downward ratchet doctrine', () => {
   const src = stripComments(readFileSync(resolve(root, 'tools/render-check.mjs'), 'utf8'));
   const m = src.match(/RENDER_ALL_DEFECT_BUDGET\s*=\s*(\d+)/);

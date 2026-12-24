@@ -5,6 +5,38 @@ Keep a Changelog; versions follow SemVer.
 
 ## [Unreleased]
 
+- The a11y and render gates' page-count budgets became per-site zero-fail
+  burn-down targets (finding phlix-website-020, S-web-019): a new shared
+  policy module `tools/site-ratchet.mjs` classifies a measured corpus by SITE
+  against the build-manifest denominator (`classifySiteRatchet`,
+  `groupPagesBySite`, `siteOfPage`, `parseManifestSites`, and the named-roster
+  `classifySiteCoverage` arm). Both dist gates now enforce, on top of their
+  existing only-downward count ratchets, that every manifest site ships ZERO
+  failing units unless it is named on an explicit burn-down roster —
+  `A11Y_DEBT_SITES` in `tools/a11y.mjs` (58 debt sites + the `(root)` pseudo-
+  site, measured 21 of 79 manifest sites at zero on the fresh
+  post-S-web-002/S-web-003 build) and `RENDER_ALL_DEBT_SITES` in
+  `tools/render-check.mjs` (all 80 sites carry render debt at this tip, so the
+  roster is the full set and the per-site law adds no red beyond the count
+  ratchet). The rosters carry a burn-down obligation: `classifySiteRatchet`
+  reddens a `paidOff` entry (a rostered site that now measures clean must be
+  removed), a `stale` name (not a manifest site), and an `uncovered` site (a
+  manifest site the scan never saw), so a list can only shrink and a NEW site
+  cannot be born inside a budget — a planted failing site is convicted as an
+  offender. Each run states coverage in sites, not pages
+  (`[a11y] zero-fail sites: 21 of 79 manifest sites`). The contrast hand
+  rosters gained the same denominator discipline as test law 11: every manifest
+  site is either hand-fenced or on an explicit, capped pending list
+  (`CONTRAST_PENDING_SITES`, 20 sites, cap 20, may only fall). Pinned by new
+  `test/site-ratchet.test.mjs` (the pure policy + the shipped a11y roster
+  reconciling against the real manifest + both gates consuming the shared law),
+  an a11y-gate teeth test (a planted failing site at budget reddens the per-site
+  law while the count ratchet acquits it), and contrast law-11 teeth. The
+  render count ratchet is separately RED at this tip (953 measured defects vs
+  the 759 pin set 2026-12-12 — render debt from the S-web-002/003 cures landing
+  after that pin); re-pinning up is forbidden by the only-downward law, so it
+  stays red for its owning lane to pay down, and the per-site law is what stops
+  the number growing site-by-site. README gate prose updated.
 - `tools/render.mjs` retired (deleted): the legacy `variants/`-era page
   renderer is gone from the repo and its last author-facing pointers were
   re-pointed at shipped markup — `new_site.md` §3 and `new_site_prompt.md`

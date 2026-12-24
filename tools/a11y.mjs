@@ -71,10 +71,17 @@
 //        total non-execution was indistinguishable from a pass.
 //   0/2 -> the wrapper reads pa11y-ci's JSON report (wired through a derived
 //        config in a temp dir; the repo config stays reporter-clean) and
-//        applies the FAILING-PAGES RATCHET below. More failing pages than the
+//        applies the PER-SITE ZERO-FAIL LAW first (finding phlix-website-020,
+//        S-web-019: coverage is reported in SITES against the manifest
+//        denominator, and a failing site that is not named on the burn-down
+//        roster below -> exit 2, so a new site can never be born inside the
+//        budget), then the FAILING-PAGES RATCHET. More failing pages than the
 //        budget -> exit 2. At or under it -> exit 0 with the debt printed.
 //        A report that cannot be read or parsed is a harness failure: a gate
 //        that cannot count cannot gate, so it exits 1 rather than guessing.
+//        A roster that cannot be reconciled with the corpus (a stale name, a
+//        manifest site the scan never saw, an entry whose debt is already
+//        paid) is the same class of failure -> exit 1.
 //
 // WHY PAGES AND NOT FINDINGS: the old header recorded 842 findings as the known
 // debt and an `A11Y_KNOWN_FINDINGS` constant that was consumed nowhere -- the
@@ -105,6 +112,12 @@ import { globSync } from 'glob';
 import { kitInventory } from './kit-inventory.mjs';
 import { cssRootTokens, colorVarCandidates, normalizeHex, EXEMPTIONS } from './kit-css-agreement.mjs';
 import { kitColorSource } from './kit-schema.mjs';
+import {
+  ROOT_SITE,
+  groupPagesBySite,
+  classifySiteRatchet,
+  parseManifestSites,
+} from './site-ratchet.mjs';
 
 const CONFIG = '.pa11yci.json';
 const PAGES = 'dist/**/*.html';
@@ -122,6 +135,112 @@ const PAGES = 'dist/**/*.html';
 // (hover states and non-token composites).
 // Operative budget: see the ratchet rationale in the header.
 export const A11Y_FAILING_PAGES_BUDGET = 452;
+
+// ---------------------------------------------------------------------------
+// Per-site zero-fail burn-down roster (finding phlix-website-020, S-web-019)
+// ---------------------------------------------------------------------------
+// The page-count ratchet above caps TOTAL debt but excuses it anonymously: one
+// site can drown the number while another pays down, and a brand-new failing
+// site is born INSIDE the budget. The law below makes the debt per-site: every
+// manifest site must ship zero failing pages unless it is named here, and a
+// named site that measures clean MUST come off the list (classifySiteRatchet's
+// paidOff arm reddens the stale name). New sites are therefore born failing-
+// red, and the roster can only shrink. The ratchet stays as the total-debt
+// ceiling on top of this: a rostered site may carry its listed debt, never
+// more pages than the corpus budget allows.
+//
+// Measured 2026-12-24 on the fresh post-S-web-002/S-web-003 build (pa11y-ci
+// over dist/**/*.html, 725 pages, 452 failing): 21 of the 79 manifest sites
+// ship zero failing pages, and the 58 real sites below carry every remaining
+// page of the debt — plus the `(root)` pseudo-site, whose single failing page
+// is dist/index.html. Coverage is stated in sites, not pages:
+// `a11y] zero-fail sites: 21 of 79 manifest sites`.
+//
+// Sorted by failing-page count DESCENDING — the burn-down order: the tail of
+// this list (1-page sites: art-nouveau-garden, manga-studio, marina-breeze,
+// ricochet) is the cheapest debt to pay first, and an entry may only be
+// removed when its site measures zero, so removing from the tail is the
+// intended path.
+export const A11Y_DEBT_SITES = [
+  'bollywood-dreams', // 10/10 pages
+  'copper-steampunk', // 10/10
+  'cottagecore-bloom', // 10/10
+  'cyber-tokyo', // 10/10
+  'egyptian-dusk', // 10/10
+  'prairie-bloom', // 10/10
+  'psychedelic-groove', // 10/10
+  'android-dreams', // 9/9
+  'apex-predator', // 9/9
+  'bamboo-sanctuary', // 9/9
+  'blitzkrieg', // 9/9
+  'celtic-twilight', // 9/9
+  'cosmic-odyssey', // 9/9
+  'cyber-pursuit', // 9/9
+  'demolition-crew', // 9/9
+  'desert-horizon', // 9/9
+  'desert-mirage', // 9/9
+  'dia-de-muertos', // 9/9
+  'event-horizon', // 9/9
+  'havoc', // 9/9
+  'ice-cathedral', // 9/9
+  'inferno', // 9/9
+  'library-amber', // 9/9
+  'marble-atrium', // 9/9
+  'midnight-breakout', // 9/9
+  'midnight-jazz', // 9/9
+  'moroccan-bazaar', // 9/9
+  'neon-blossom', // 9/9
+  'night-hawk', // 9/9
+  'pixel-dungeon', // 9/9
+  'renaissance-atelier', // 9/9
+  'retro-seventies', // 9/9
+  'solarpunk-eden', // 9/9
+  'speakeasy-gold', // 9/9
+  'storm-chaser', // 9/9
+  'street-mural', // 9/9
+  'terraform', // 9/9
+  'thunder-strike', // 9/9
+  'void-walker', // 9/9
+  'volcanic-forge', // 9/9
+  'wabi-sabi', // 9/9
+  'wilderness-trail', // 6/10
+  'chrome-velocity', // 6/9
+  'velocity-x', // 5/9
+  'digital-combat-zone', // 4/9
+  'editorial-underground', // 4/9
+  'bioluminescent-reef', // 8/9
+  'mid-century-modern', // 8/9
+  'nordic-saga', // 8/9
+  'pastel-dreamscape', // 8/9
+  'velocity-rush', // 8/9
+  'blaze-runner', // 2/9
+  'exo-atmospheric', // 2/9
+  'pop-art-explosion', // 2/9
+  'art-nouveau-garden', // 1/10
+  'manga-studio', // 1/9
+  'marina-breeze', // 1/9
+  'ricochet', // 1/9
+  ROOT_SITE, // 1/2 — dist/index.html
+];
+
+/**
+ * Per-site coverage of a pa11y-ci report, in SITES against the manifest
+ * denominator (the finding's "count coverage in sites, not pages"). Pure +
+ * exported so test/a11y-gate.test.mjs and test/site-ratchet.test.mjs assert
+ * the POLICY on synthetic corpora.
+ *
+ * @param {{results: Record<string, unknown[]>}} report  pa11y-ci json report
+ * @param {string[]} manifestSites  built slugs from dist/assets/js/kit-manifest.js
+ * @param {string[]} [debtSites]    the burn-down roster (defaults to the pin)
+ * @returns {{exit: number, kind: 'within'|'offenders'|'integrity', offenders: Array<{site: string, failing: number}>, stale: string[], uncovered: string[], paidOff: string[], zeroFail: number, total: number}}
+ */
+export function a11ySiteCoverage(report, manifestSites, debtSites = A11Y_DEBT_SITES) {
+  return classifySiteRatchet({
+    siteCounts: groupPagesBySite(report.results),
+    manifestSites,
+    debtSites,
+  });
+}
 
 /**
  * Count the pages a pa11y-ci report marks as failing.
@@ -363,9 +482,11 @@ async function main() {
       finish(1);
     }
 
+    let report;
     let failingPages;
     try {
-      failingPages = countFailingPages(JSON.parse(readFileSync(reportPath, 'utf8')));
+      report = JSON.parse(readFileSync(reportPath, 'utf8'));
+      failingPages = countFailingPages(report);
     } catch (err) {
       console.error(
         `[a11y] the json reporter produced no usable report (${err.message}). ` +
@@ -378,6 +499,49 @@ async function main() {
       console.error(
         `[a11y] A11Y_STRICT=1: ${failingPages} failing page(s) with findings -> failing.`,
       );
+      finish(2);
+    }
+
+    // PER-SITE ZERO-FAIL LAW (finding phlix-website-020): coverage is reported
+    // in sites against the manifest denominator, and a failing site not named
+    // on the burn-down roster reddens the gate — a new site can never be born
+    // inside the page budget. The roster must also be honest: a stale name, a
+    // manifest site the scan never saw, or an entry whose debt is already paid
+    // is an integrity failure (exit 1), same class as the unreadable report.
+    const manifestPath = join(process.cwd(), 'dist', 'assets', 'js', 'kit-manifest.js');
+    const manifestSites = existsSync(manifestPath)
+      ? parseManifestSites(readFileSync(manifestPath, 'utf8'))
+      : null;
+    if (manifestSites === null || manifestSites.length === 0) {
+      console.error(
+        '[a11y] dist/assets/js/kit-manifest.js missing or unparseable — the per-site law has no denominator. Rebuild dist/ before gating -> harness failure.',
+      );
+      finish(1);
+    }
+    const siteLaw = a11ySiteCoverage(report, manifestSites);
+    console.log(
+      `[a11y] zero-fail sites: ${siteLaw.zeroFail} of ${siteLaw.total} manifest sites (per-site law, roster ${A11Y_DEBT_SITES.length})`,
+    );
+    if (siteLaw.kind === 'integrity') {
+      for (const s of siteLaw.stale)
+        console.error(`[a11y] roster stale: ${s} is not a manifest site — remove it`);
+      for (const s of siteLaw.uncovered)
+        console.error(`[a11y] roster blind: ${s} was never audited — it cannot be zero-fail`);
+      for (const s of siteLaw.paidOff)
+        console.error(
+          `[a11y] roster paid off: ${s} measures clean — remove it from A11Y_DEBT_SITES`,
+        );
+      console.error(
+        '[a11y] the per-site roster does not match the corpus — a roster that cannot be reconciled gates nothing -> harness failure.',
+      );
+      finish(1);
+    }
+    if (siteLaw.kind === 'offenders') {
+      for (const o of siteLaw.offenders) {
+        console.error(
+          `[a11y] per-site FAIL: ${o.site} has ${o.failing} failing page(s) and is not on A11Y_DEBT_SITES — new sites are born zero-fail; cure the site or pay the debt down.`,
+        );
+      }
       finish(2);
     }
 

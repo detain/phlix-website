@@ -83,6 +83,14 @@
 //  10. DRIFT TEETH: law 9 convicts a palette edit that pulls a source token
 //      onto its own hover shade and a claim whose source token was renamed
 //      away; the honest claim acquits.
+//  11. PER-SITE BURN-DOWN (S-web-019, phlix-website-020): the hand rosters
+//      above are counted against a DENOMINATOR — every site in the build
+//      manifest must be either hand-fenced by one of the rosters or named on
+//      the explicit zero-fail pending list; the pending list must be exactly
+//      the manifest sites no roster covers (a fenced site that stays listed
+//      reddens, and a new site that joins neither list reddens — it cannot be
+//      born outside the fence). Coverage is stated in SITES and the pending
+//      number can only shrink.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,6 +107,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { kitAccent } from '../tools/kit-schema.mjs';
+import { classifySiteCoverage, parseManifestSites } from '../tools/site-ratchet.mjs';
 import {
   contrastPairFindings,
   declaredContrastFloor,
@@ -221,6 +230,8 @@ const FOCUS =
   );
 const BODY_SURFACE = ['cybernetic-surge', 'holographic-future', 'nexus-core'];
 const ACCENT_AS_TEXT = [['bio-engineering', '#0d1117']];
+// law 3's degenerate-gallery roster (named for the law 11 denominator union).
+const GALLERY = ['void-walker', 'event-horizon', 'quantum-stream', 'stellar-command'];
 
 /* ------------------------------------------------------------------- laws */
 
@@ -905,4 +916,127 @@ test('law 10: the drift tripwire convicts a moved palette and an orphaned claim'
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+/* ───────────────────── law 11: the hand rosters are a per-site burn-down list
+ * finding phlix-website-020 (S-web-019): "contrast-token-pairs fences are hand
+ * rosters … and `measureKitCoverage` checks token vocabulary, not ratios" — and
+ * a roster with no denominator cannot say what it covers. Laws 1-4 fence the
+ * named classes (MUTED/TEXTMUTED/BUTTON/FOCUS/BODY_SURFACE/ACCENT_AS_TEXT);
+ * this law turns them into a burn-down TARGET over the manifest denominator:
+ * every shipped site is either hand-fenced or named on the explicit pending
+ * list below, the pending list is EXACTLY the uncovered set (no hoarding a
+ * graduated site, no dead names), and it is capped so it can only shrink. A
+ * new site that joins neither list reddens here — it cannot be born outside the
+ * fence. The policy is the shared tools/site-ratchet.mjs named-roster arm; the
+ * teeth (a planted uncovered site, a hoarded graduation) are pinned here. */
+
+// The 20 manifest sites no hand roster names, measured 2026-12-24 against the
+// post-S-web-002/S-web-003 build manifest (79 built sites). Burn-down order is
+// alphabetical; an entry may only leave the list by joining a roster above, and
+// the cap below is the only-downward ratchet for the list itself.
+const CONTRAST_PENDING_SITES = [
+  'android-dreams',
+  'autumn-harvest',
+  'blaze-runner',
+  'digital-combat-zone',
+  'dyson-sphere',
+  'havoc',
+  'manga-studio',
+  'mid-century-modern',
+  'midnight-breakout',
+  'neon-blossom',
+  'neon-noir',
+  'neural-link',
+  'night-hawk',
+  'ricochet',
+  'stardust-observatory',
+  'storm-chaser',
+  'synthetic-soul',
+  'terraform',
+  'velocity-rush',
+  'velocity-x',
+];
+const CONTRAST_PENDING_CAP = 20; // measured 2026-12-24; may only FALL
+
+const handRoster = () =>
+  new Set([
+    ...MUTED,
+    ...TEXTMUTED,
+    ...BUTTON,
+    ...FOCUS,
+    ...BODY_SURFACE,
+    ...ACCENT_AS_TEXT.map(([s]) => s),
+    ...GALLERY,
+  ]);
+
+const manifestSites = () => {
+  const src = readFileSync(join(ROOT, 'dist', 'assets', 'js', 'kit-manifest.js'), 'utf8');
+  const sites = parseManifestSites(src);
+  assert.ok(
+    sites && sites.length > 0,
+    'no dist/assets/js/kit-manifest.js — run `npm run build` before `npm run test:unit` (CI order)',
+  );
+  return sites;
+};
+
+test('law 11: the hand rosters cover the manifest with an explicit per-site pending list', () => {
+  const sites = manifestSites();
+  const cov = classifySiteCoverage({
+    manifestSites: sites,
+    fenced: handRoster(),
+    pending: CONTRAST_PENDING_SITES,
+    pendingCap: CONTRAST_PENDING_CAP,
+  });
+  assert.deepEqual(
+    cov.findings,
+    [],
+    `${cov.findings.length} roster-denominator violation(s):\n` +
+      cov.findings.map((f) => `  ✗ ${f}`).join('\n'),
+  );
+  // The coverage statement is in SITES, and it is non-vacuous.
+  assert.ok(cov.total >= 79, `manifest denominator collapsed: ${cov.total}`);
+  assert.ok(cov.covered >= 50, `rosters must fence most of the corpus: ${cov.covered}`);
+});
+
+test('law 11 teeth: a new site is born outside the fence and a hoarded graduation reddens', () => {
+  // (a) UNCOVERED: a site that ships in no roster and no pending list — the
+  //     exact hole the finding named ("new sites are born inside budget").
+  const sites = manifestSites();
+  const withNew = [...sites, 'born-red-newcomer'];
+  const cov = classifySiteCoverage({
+    manifestSites: withNew,
+    fenced: handRoster(),
+    pending: CONTRAST_PENDING_SITES,
+    pendingCap: CONTRAST_PENDING_CAP,
+  });
+  assert.ok(
+    cov.findings.some((f) => /uncovered: born-red-newcomer/.test(f)),
+    `a new site must redden the roster denominator, got: ${cov.findings}`,
+  );
+
+  // (b) HOARDING: a site that joined a hand roster but stayed on the pending
+  //     list — the list cannot keep excusing a graduated site.
+  const hoard = classifySiteCoverage({
+    manifestSites: sites,
+    fenced: new Set([...handRoster(), 'android-dreams']),
+    pending: CONTRAST_PENDING_SITES,
+    pendingCap: CONTRAST_PENDING_CAP,
+  });
+  assert.ok(
+    hoard.findings.some((f) => /hoarding: android-dreams/.test(f)),
+    `a fenced site still pending must redden, got: ${hoard.findings}`,
+  );
+
+  // (c) OVER-CAP: the pending list grew past its pin.
+  const grew = classifySiteCoverage({
+    manifestSites: sites,
+    fenced: handRoster(),
+    pending: [...CONTRAST_PENDING_SITES],
+    pendingCap: 5,
+  });
+  assert.ok(
+    grew.findings.some((f) => /over-cap:/.test(f)),
+    `a grown pending list must redden, got: ${grew.findings}`,
+  );
 });
