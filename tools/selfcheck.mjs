@@ -35,6 +35,7 @@ import { danglingVarRefs } from './dangling-var.mjs';
 import { kitDesignTokenDivergences } from './kit-schema.mjs';
 import { cssRootTokens } from './kit-css-agreement.mjs';
 import { spacingAgreementFindings } from './kit-tokens.mjs';
+import { contrastPairFindings } from './contrast-pairs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITES = join(ROOT, 'sites');
@@ -598,6 +599,25 @@ function checkSite(slug) {
     }
   }
 
+  // 26. Measured text/link contrast vs the kit's own declared floor
+  //     (website-002 Critical, step phlix-website::S-web-002).
+  //
+  //     68 of the 79 kits state an `accessibility.minimum_contrast` promise
+  //     that nothing ever measured: the audit found body/link pairs rendering
+  //     as low as 1.33:1 (desert-mirage #87ceeb on #f5deb3) under kits
+  //     claiming AA. This check computes WCAG ratios for the shipped
+  //     cascade's text-on-bg and link-on-bg pairs against each kit's own
+  //     declared floor (AA or "4.5:1" promised -> 4.5; AAA-only -> 7; no
+  //     promise -> the 4.5 WCAG AA law still owns) and FAILs every sub-floor
+  //     pair by name. storm-chaser needs no exclusion here: the finding's
+  //     own correction retired its roster row as mislabeled (its `a` paints
+  //     with --color-primary; the 1.23 reading came from a secondary that
+  //     only appears in gradient backgrounds) — measured like every other
+  //     kit, it passes. Pure rule in tools/contrast-pairs.mjs
+  //     (contrastPairFindings()); corpus-wide teeth pinned by
+  //     test/contrast-token-pairs.test.mjs laws 5-6.
+  for (const f of KIT_CONTRAST.get(slug) ?? []) fail(f);
+
   return { slug, fails, warns, notes };
 }
 
@@ -924,6 +944,32 @@ for (const slug of slugs) {
     if (byFamily.size) KIT_WEIGHTS.set(slug, byFamily);
   } catch {
     // A kit that will not import is already reported by the other checks.
+  }
+}
+
+// slug -> measured text/link contrast findings vs the kit's declared floor
+// (check 26, phlix-website-002). Runs for EVERY site dir with a css/ tree,
+// including the CSS-only ones with no brand-kit file (backlot, jungle-trek,
+// easter-egg, electric-festival, loading-screen): a site that promises
+// nothing still owes the WCAG AA floor, so an absent kit is a null kit, not
+// a skip.
+const KIT_CONTRAST = new Map();
+for (const slug of slugs) {
+  const kitPath = join(ROOT, 'brand-kits', `${slug}.js`);
+  let kit = null;
+  if (existsSync(kitPath)) {
+    try {
+      kit = (await import(pathToFileURL(kitPath).href)).default ?? null;
+    } catch {
+      kit = null; // an unimportable kit measures against the AA default;
+      // its shape is convicted by the checks that import it for other legs.
+    }
+  }
+  try {
+    const findings = contrastPairFindings(kit, slug, SITES);
+    if (findings.length) KIT_CONTRAST.set(slug, findings);
+  } catch (err) {
+    KIT_CONTRAST.set(slug, [String(err?.message ?? err)]);
   }
 }
 

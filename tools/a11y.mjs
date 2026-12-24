@@ -109,13 +109,18 @@ import { kitColorSource } from './kit-schema.mjs';
 const CONFIG = '.pa11yci.json';
 const PAGES = 'dist/**/*.html';
 
-// Failing pages in dist/**/*.html at the S-website-01b contrast-floor repair,
-// measured twice with this exact tool on fresh builds (2026-12-03): 464 of 723
-// every run, zero harness errors. This looks worse than the old "62 failing
-// pages" era note because that number only ever saw 144 AUTHORING sources; the
-// corpus now is the shipped artifact. The debt is older than the corpus change,
-// not created by it. Operative budget: see the ratchet rationale in the header.
-export const A11Y_FAILING_PAGES_BUDGET = 464;
+// Failing pages in dist/**/*.html, re-measured on the fresh build after the
+// S-web-002 corpus-wide link-rotation (2026-12-24): 453 of 723. The previous
+// pin, 464, was measured twice with this exact tool on fresh builds
+// (2026-12-03) at the S-website-01b contrast-floor repair. This looks worse
+// than the old "62 failing pages" era note because that number only ever saw
+// 144 AUTHORING sources; the corpus now is the shipped artifact. The debt is
+// older than the corpus change, not created by it. The 11-page drop is the
+// text/link pairs this step rotated to clear each kit's declared floor (the
+// pa11y WCAG2AA scan convicts those pairs on the rendered page); the rest is
+// the S-web-019 burn-down list (hover states and non-token composites).
+// Operative budget: see the ratchet rationale in the header.
+export const A11Y_FAILING_PAGES_BUDGET = 453;
 
 /**
  * Count the pages a pa11y-ci report marks as failing.

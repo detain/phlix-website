@@ -38,13 +38,37 @@
 //      (#a05eda), not the stale pre-repair #7b2cbf literal — the finding's
 //      components.css:424 coordinate (the file's sibling badges follow the
 //      same tint-equals-text pattern).
+//   5. CORPUS-WIDE MEASURED GATE (S-web-002, phlix-website-002): every shipped
+//      site's text-on-bg and link-on-bg pairs, read off the cascade it ships
+//      by tools/contrast-pairs.mjs, clear the floor its own kit declares
+//      (AA/4.5:1 promised -> 4.5; AAA-only -> 7; silence -> the AA law). The
+//      hand rosters above pin named pairs; THIS measures them all.
+//   6. GATE TEETH: law 5's rule convicts planted sub-floor pairs (the
+//      finding's own 1.33:1 coordinate), honours its documented skips, keeps
+//      nested @media rules out of the acquittal path, and reads the declared
+//      floor out of the kit prose the corpus actually ships.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import {
+  readFileSync,
+  readdirSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { kitAccent } from '../tools/kit-schema.mjs';
+import {
+  contrastPairFindings,
+  declaredContrastFloor,
+  topLevelRules,
+  wcagRatio,
+} from '../tools/contrast-pairs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITES = join(ROOT, 'sites');
@@ -318,4 +342,172 @@ test('law 4: bio-engineering .badge-accent tints mirror the repaired accent toke
     /rgb\(160,\s*94,\s*218,\s*0?\.3\)/,
     '.badge-accent border tint is not the repaired accent rgb(160, 94, 218, 0.3)',
   );
+});
+
+/* ─────────────────────── laws 5-6: the corpus-wide measured gate (S-web-002)
+ * finding phlix-website-002 (Critical): kits state an
+ * accessibility.minimum_contrast promise and NOTHING measured it — the audit
+ * found shipped body/link pairs as low as 1.33:1 (desert-mirage #87ceeb on
+ * #f5deb3) under kits claiming AA. Laws 1-4 above are hand rosters: they
+ * fence what a reviewer named. Law 5 replaces the trust with a measurement —
+ * every site dir that ships a css/ tree is scored by tools/contrast-pairs.mjs
+ * (the same pure rule selfcheck check 26 runs) for its text-on-bg and
+ * link-on-bg pairs against the floor ITS OWN KIT declares — and law 6 gives
+ * the rule teeth on planted fixtures so a future kit edit that walks a pair
+ * back below the promise reddens HERE, not in a pa11y budget nobody reads.
+ *
+ * storm-chaser: the finding's roster row (1.23 "link") was mislabeled — its
+ * `a` paints with --color-primary; the #1b1464 the audit read sits only in
+ * gradient backgrounds. The seat's "excluded (mislabeled in roster)" clause
+ * is honoured by MEASURING it like every other kit: it passes honestly, so
+ * no exclusion list is needed (law 5 asserts it is in the measured set). */
+
+const siteSlugsWithCss = () =>
+  readdirSync(SITES)
+    .filter((d) => {
+      const css = join(SITES, d, 'css');
+      return existsSync(css) && readdirSync(css).some((f) => f.endsWith('.css'));
+    })
+    .sort();
+
+test('law 5: every shipped site measures its text/link pairs against its own declared floor', async () => {
+  const slugs = siteSlugsWithCss();
+  assert.ok(
+    slugs.length >= 130,
+    `expected the full shipped corpus, measured ${slugs.length} sites`,
+  );
+  const failures = [];
+  let kitsLoaded = 0;
+  for (const slug of slugs) {
+    let kit = null;
+    const kitPath = join(ROOT, 'brand-kits', `${slug}.js`);
+    if (existsSync(kitPath)) {
+      kit = (await import(pathToFileURL(kitPath).href)).default ?? null;
+      kitsLoaded += 1;
+    }
+    // A site with no kit file (backlot, jungle-trek, easter-egg,
+    // electric-festival, loading-screen) is measured against the WCAG AA
+    // default — absence of a promise is not absence of law.
+    failures.push(...contrastPairFindings(kit, slug, SITES));
+  }
+  assert.ok(
+    kitsLoaded >= 60,
+    `law 5 must import the kit roster, not silently measure nothing (kits loaded: ${kitsLoaded})`,
+  );
+  // The mislabeled roster row must be IN the measured set and acquit: law 5
+  // excluding it would hide whether the gate can see it at all.
+  assert.ok(slugs.includes('storm-chaser'), 'storm-chaser left the measured corpus');
+  assert.deepEqual(
+    failures,
+    [],
+    `${failures.length} shipped text/link pair(s) below their kit's declared floor:\n` +
+      failures.map((f) => `  ✗ ${f}`).join('\n'),
+  );
+});
+
+test('law 6: the measured gate convicts planted sub-floor pairs and honours its documented skips', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'px-contrast-'));
+  try {
+    const siteCss = (slug, files) => {
+      const dir = join(root, 'sites', slug, 'css');
+      mkdirSync(dir, { recursive: true });
+      for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
+    };
+
+    // (a) CONVICT: the finding's own coordinate — a #87ceeb link on wheat.
+    siteCss('planted-link', {
+      'base.css': `:root {\n  --color-bg: #f5deb3;\n  --color-text: #8b4513;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\na {\n  color: #87ceeb;\n}\n`,
+    });
+    const planted = contrastPairFindings(null, 'planted-link', join(root, 'sites'));
+    assert.equal(planted.length, 1, `planted low-contrast link must convict, got: ${planted}`);
+    assert.match(planted[0], /link-on-bg: #87ceeb on #f5deb3 measures 1\.33:1/);
+    assert.ok(wcagRatio('#87ceeb', '#f5deb3') < 1.34, 'the WCAG maths itself drifted');
+
+    // (b) CONVICT the text pair when the body rule states the literal.
+    siteCss('planted-text', {
+      'base.css': 'body {\n  color: #c4b5fd;\n  background-color: #fef9f5;\n}\n',
+    });
+    assert.equal(contrastPairFindings(null, 'planted-text', join(root, 'sites')).length, 1);
+
+    // (c) ACQUIT: `a { color: inherit }` rides the text pair (the finding
+    //     class the hand roster could not see — cottagecore/cyber-pursuit).
+    siteCss('planted-inherit', {
+      'base.css': `:root {\n  --color-bg: #f5deb3;\n  --color-text: #8b4513;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\na {\n  color: inherit;\n}\n`,
+    });
+    assert.deepEqual(contrastPairFindings(null, 'planted-inherit', join(root, 'sites')), []);
+
+    // (d) CASCADE: an `a` rule in a LATER sheet wins — a light literal in
+    //     base.css re-declared dark in theme.css must acquit (street-mural
+    //     class), and the reverse must convict.
+    siteCss('planted-cascade', {
+      'base.css':
+        ':root {\n  --color-bg: #2b2b2b;\n  --color-text: #f0f0f0;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\na {\n  color: #0066ff;\n}\n',
+      'theme.css': 'a {\n  color: #4e95ff;\n}\n',
+    });
+    assert.deepEqual(contrastPairFindings(null, 'planted-cascade', join(root, 'sites')), []);
+
+    // (e) DEPTH-0 LAW: a nested @media `a` override cannot acquit the
+    //     default view (the inverse of the finding's hover class — a
+    //     conditional rule must not hide the unconditional failure).
+    siteCss('planted-nested', {
+      'base.css':
+        ':root {\n  --color-bg: #f5deb3;\n  --color-text: #8b4513;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\na {\n  color: #87ceeb;\n}\n@media (width >= 600px) {\n  a {\n    color: #176788;\n  }\n}\n',
+    });
+    assert.equal(
+      contrastPairFindings(null, 'planted-nested', join(root, 'sites')).length,
+      1,
+      'a nested @media override must not acquit the default link colour',
+    );
+    // topLevelRules sees exactly the depth-0 `a` — the nested one is excluded.
+    const sels = topLevelRules(
+      readFileSync(join(root, 'sites', 'planted-nested', 'css', 'base.css'), 'utf8'),
+    ).map((r) => r.sel);
+    assert.deepEqual(sels, [':root', 'body', 'a']);
+
+    // (f) SKIP, not fail: an unresolvable fg (rgb() literal) is CSS-side
+    //     business; the vocabulary denominator in tools/a11y.mjs owns
+    //     kits that dodge measurement by renaming tokens away entirely.
+    siteCss('planted-unres', {
+      'base.css':
+        ':root {\n  --color-bg: #f5deb3;\n  --color-text: #8b4513;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\na {\n  color: rgb(135, 206, 235);\n}\n',
+    });
+    assert.deepEqual(contrastPairFindings(null, 'planted-unres', join(root, 'sites')), []);
+
+    // (g) FLOOR parsing: an AA promise is 4.5 even when the prose measures
+    //     an achievement at 17.5:1 (blaze-runner class — the achievement is
+    //     not the floor); a AAA-only promise is 7; silence defaults to AA.
+    assert.equal(
+      declaredContrastFloor({
+        accessibility: {
+          minimum_contrast: 'WCAG AA required: white on black = 17.5:1 — exceeds AAA.',
+        },
+      }),
+      4.5,
+    );
+    assert.equal(
+      declaredContrastFloor({
+        accessibility: { minimum_contrast: 'WCAG AAA for all body text (7:1).' },
+      }),
+      7,
+    );
+    assert.equal(
+      declaredContrastFloor({ accessibility: { minimum_contrast: '4.5:1 body text.' } }),
+      4.5,
+    );
+    assert.equal(declaredContrastFloor({}), 4.5);
+    assert.equal(declaredContrastFloor(null), 4.5);
+
+    // (h) The floor drives the verdict: the same pair acquits at 4.5 and
+    //     convicts at 7.
+    siteCss('planted-aaa', {
+      'base.css':
+        ':root {\n  --color-bg: #2b2b2b;\n  --color-text: #f0f0f0;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\na {\n  color: #4e95ff;\n}\n',
+    });
+    const aaKit = { accessibility: { minimum_contrast: 'WCAG AA (4.5:1 body).' } };
+    const aaaKit = { accessibility: { minimum_contrast: 'WCAG AAA (7:1) body text.' } };
+    assert.deepEqual(contrastPairFindings(aaKit, 'planted-aaa', join(root, 'sites')), []);
+    assert.equal(contrastPairFindings(aaaKit, 'planted-aaa', join(root, 'sites')).length, 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

@@ -8,7 +8,7 @@
  *  sand in an endless, dreamlike dance.
  *
  *  Colors: Sand (#D4A574), Tan (#C19A6B), Saddle Brown (#8B4513),
- *          Sky Blue (#87CEEB), Wheat (#F5DEB3)
+ *          Deep Sky (#176788), Wheat (#F5DEB3)
  *
  *  Schema version: 2.0   Kit type: base
  * ============================================================================
@@ -224,9 +224,9 @@ const brandKit = {
     },
     secondary: {
       name: "Oasis Sky",
-      hex: "#87CEEB",
-      rgb: "rgb(135, 206, 235)",
-      hsl: "hsl(197, 71%, 73%)",
+      hex: "#176788",
+      rgb: "rgb(23, 103, 136)",
+      hsl: "hsl(198, 71%, 31%)",
       usage: "Secondary actions, links, highlights, oasis accent inlay.",
       contrast_targets: ["wheat", "saddle_brown", "desert_umber"],
     },
@@ -597,7 +597,7 @@ const brandKit = {
     secondary: { bg: "#87CEEB", text: "#8B4513", radius: "10px", notes: "Oasis sky fill, saddle brown text." },
     danger:    { bg: "#9B3A1A", text: "#FAF4E8", radius: "10px", notes: "Burnt sienna — destructive actions only." },
     ghost:     { bg: "transparent", text: "#8B4513", radius: "10px", notes: "2px saddle brown border, no fill." },
-    link:      { bg: "transparent", text: "#87CEEB", radius: "0", notes: "Oasis blue, underline on hover." },
+    link:      { bg: "transparent", text: "#176788", radius: "0", notes: "Oasis blue, underline on hover." },
     icon:      { bg: "#FAF4E8", text: "#8B4513", radius: "999px", notes: "Circular pale sand icon button." },
     fab:       { bg: "#D4A574", text: "#FAF4E8", radius: "999px", notes: "Floating desert sand action button." },
   },
@@ -800,7 +800,7 @@ const brandKit = {
   design_tokens: {
     color: {
       "--color-primary": "#D4A574",
-      "--color-secondary": "#87CEEB",
+      "--color-secondary": "#176788",
       "--color-tertiary": "#F5DEB3",
       "--color-neutral": "#C19A6B",
       "--color-bg": "#F5DEB3",
@@ -932,7 +932,7 @@ const brandKit = {
 
   accessibility: {
     minimum_contrast: "WCAG AA — 4.5:1 body text, 3:1 large text/UI components. " +
-      "Saddle brown on wheat = 6.57:1 (AAA). Oasis sky on wheat = 4.56:1 (AA). " +
+      "Saddle brown on wheat = 6.57:1 (AAA). Oasis sky on wheat = 4.80:1 (AA). " +
       "Desert sand on wheat = 2.91:1 — use only for large text/UI. " +
       "Verify all pairings individually.",
     focus_style: "3px oasis blue focus ring with 2px wheat offset; always fully visible.",

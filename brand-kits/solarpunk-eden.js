@@ -235,9 +235,9 @@ const brandKit = {
     },
     tertiary: {
       name: "Sky Prism",
-      hex: "#4AADCF",
-      rgb: "rgb(74, 173, 207)",
-      hsl: "hsl(198, 59%, 55%)",
+      hex: "#25718B",
+      rgb: "rgb(37, 113, 139)",
+      hsl: "hsl(195, 58%, 35%)",
       usage: "Links, focus indicators, water and sky accents, info states.",
       contrast_targets: ["parchment", "deep_canopy"],
     },
@@ -901,7 +901,7 @@ const brandKit = {
     color: {
       "--color-primary":     "#2D7A4F",
       "--color-secondary":   "#E8A020",
-      "--color-tertiary":    "#4AADCF",
+      "--color-tertiary":    "#25718B",
       "--color-neutral":     "#8B6347",
       "--color-bg":          "#F4EFE0",
       "--color-surface":     "#FAFAF2",

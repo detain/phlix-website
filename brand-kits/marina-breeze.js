@@ -224,9 +224,9 @@ const brandKit = {
     },
     secondary: {
       name: "Sea Glass Teal",
-      hex: "#5BA3A0",
-      rgb: "rgb(91, 163, 160)",
-      hsl: "hsl(178, 29%, 50%)",
+      hex: "#407371",
+      rgb: "rgb(64, 115, 113)",
+      hsl: "hsl(178, 28%, 35%)",
       usage: "Secondary actions, links, highlights, focus accents, badge outlines.",
       contrast_targets: ["sailcloth_white", "deep_water_navy"],
     },
@@ -608,7 +608,7 @@ const brandKit = {
     secondary: { bg: "#5BA3A0", text: "#F5F1E8", radius: "10px", notes: "Sea glass teal — secondary confident action." },
     danger:    { bg: "#C0443A", text: "#FFFFFF", radius: "10px", notes: "Signal red, destructive actions only." },
     ghost:     { bg: "transparent", text: "#1B3A5C", radius: "10px", notes: "1.5px navy outline, transparent fill." },
-    link:      { bg: "transparent", text: "#5BA3A0", radius: "0", notes: "Teal text, underline on hover." },
+    link:      { bg: "transparent", text: "#407371", radius: "0", notes: "Teal text, underline on hover." },
     icon:      { bg: "#F5F1E8", text: "#1B3A5C", radius: "999px", notes: "Circular icon button on sailcloth background." },
     fab:       { bg: "#1B3A5C", text: "#F5F1E8", radius: "999px", notes: "Floating deep-navy action button, sea-glass teal icon." },
   },
@@ -743,7 +743,7 @@ const brandKit = {
     "teal, sailcloth white background with subtle grain, bright airy coastal light,",
 
   image_prompt_suffix:
-    ", cohesive palette (deep navy #1B3A5C, sea glass teal #5BA3A0, sailcloth white #F5F1E8, " +
+    ", cohesive palette (deep navy #1B3A5C, sea glass teal #407371, sailcloth white #F5F1E8, " +
     "sandy beige #EDE3CC, coral #E07A5F), open horizon, serene and optimistic, high quality, " +
     "balanced composition.",
 
@@ -817,7 +817,7 @@ const brandKit = {
   design_tokens: {
     color: {
       "--color-primary": "#1B3A5C",
-      "--color-secondary": "#5BA3A0",
+      "--color-secondary": "#407371",
       "--color-tertiary": "#E07A5F",
       "--color-neutral": "#C9A97A",
       "--color-bg": "#F5F1E8",

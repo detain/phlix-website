@@ -211,9 +211,9 @@ const brandKit = {
     },
     secondary: {
       name: "Electric Blue",
-      hex: "#0066FF",
-      rgb: "rgb(0, 102, 255)",
-      hsl: "hsl(220, 100%, 50%)",
+      hex: "#4E95FF",
+      rgb: "rgb(78, 149, 255)",
+      hsl: "hsl(216, 100%, 65%)",
       usage: "Secondary actions, links, highlight accents, mural fill sections.",
       contrast_targets: ["concrete", "tag_black", "white"],
     },
@@ -834,7 +834,7 @@ const brandKit = {
   design_tokens: {
     color: {
       "--color-primary": "#E81F1F",
-      "--color-secondary": "#0066FF",
+      "--color-secondary": "#4E95FF",
       "--color-tertiary": "#FFD600",
       "--color-chrome": "#C0C0C0",
       "--color-bg": "#2B2B2B",

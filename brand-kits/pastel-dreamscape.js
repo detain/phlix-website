@@ -221,9 +221,9 @@ const brandKit = {
     },
     secondary: {
       name: "Dream Lavender",
-      hex: "#C4B5FD",
-      rgb: "rgb(196, 181, 253)",
-      hsl: "hsl(255, 91%, 85%)",
+      hex: "#724FFA",
+      rgb: "rgb(114, 79, 250)",
+      hsl: "hsl(252, 94%, 65%)",
       usage: "Secondary actions, links, hover states, section headers.",
       contrast_targets: ["cream_white", "soft_ink"],
     },
@@ -849,7 +849,7 @@ const brandKit = {
   design_tokens: {
     color: {
       "--color-primary": "#F9A8D4",
-      "--color-secondary": "#C4B5FD",
+      "--color-secondary": "#724FFA",
       "--color-tertiary": "#A7F3D0",
       "--color-neutral": "#FBCBA9",
       "--color-bg": "#FEF9F5",

@@ -238,9 +238,9 @@ const brandKit = {
     },
     tertiary: {
       name: "Harvest Gold",
-      hex: "#996515",
-      rgb: "rgb(153, 101, 21)",
-      hsl: "hsl(36, 76%, 34%)",
+      hex: "#AA7017",
+      rgb: "rgb(170, 112, 23)",
+      hsl: "hsl(36, 76%, 38%)",
       usage: "Warm gold highlights, vinyl and record accents, star ratings, badges.",
       contrast_targets: ["deep_mahogany", "dark_walnut"],
     },

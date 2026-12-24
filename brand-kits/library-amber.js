@@ -641,7 +641,7 @@ const brandKit = {
     secondary: { bg: "#2E5D3B", text: "#F2E8D0", radius: "6px", notes: "Hunter green, antique cream text." },
     danger:    { bg: "#8B2315", text: "#F8F1DF", radius: "6px", notes: "Wax-seal red; destructive actions only." },
     ghost:     { bg: "transparent", text: "#1C0F0A", radius: "6px", notes: "1.5px mahogany outline; no fill." },
-    link:      { bg: "transparent", text: "#A8792A", radius: "0", notes: "Burnished brass; underline on hover." },
+    link:      { bg: "transparent", text: "#8E5F12", radius: "0", notes: "Burnished brass; underline on hover." },
     icon:      { bg: "#F8F1DF", text: "#1C0F0A", radius: "8px", notes: "Vellum-surface icon button with mahogany icon." },
     fab:       { bg: "#C8861A", text: "#F2E8D0", radius: "999px", notes: "Amber gold floating action — the lamp light beckoning." },
   },
