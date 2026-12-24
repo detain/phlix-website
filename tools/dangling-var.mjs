@@ -12,7 +12,7 @@
 // inherited) value, so the whole declaration silently vanishes at paint time.
 // The 2026-07 authoring pass shipped 79 refs in that shape across 15 kits
 // (finding-era count 31; the corpus has grown since): night-hawk references a
-// `--text-*` type scale it never defined (52 refs, its .text-* utility
+// `--text-*` type scale it never defined (41 refs, its .text-* utility
 // classes carry the same sizes as literals instead), six kits reach for
 // `--space-5`/`--space-10` steps their spacing scale skipped, android-dreams
 // chains `--color-bg` — a name the site never adopted — twice, one kit
