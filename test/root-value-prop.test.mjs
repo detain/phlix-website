@@ -393,14 +393,21 @@ test('law 8: the install command is pinned corpus-wide, checksummed where it shi
   // sites/, and reviews/ dirs that never ship) keep their verbatim bytes.
   const PINNED = 'phlix-server/v1.2.3/scripts/install.sh';
   const MOVING = 'phlix-server/master/scripts/install.sh';
-  const tracked = execFileSync('git', ['-C', ROOT, 'ls-files', '-z', 'index.html', 'shared', 'sites'], {
-    encoding: 'utf8',
-  })
+  const tracked = execFileSync(
+    'git',
+    ['-C', ROOT, 'ls-files', '-z', 'index.html', 'shared', 'sites'],
+    {
+      encoding: 'utf8',
+    },
+  )
     .split('\0')
     .filter(Boolean)
     .filter((p) => !p.split('/').includes('reviews'))
     .filter((p) => /\.(html|js|css)$/.test(p) || p === 'shared/content.json');
-  assert.ok(tracked.length > 300, `corpus census premise: only ${tracked.length} shipped files listed`);
+  assert.ok(
+    tracked.length > 300,
+    `corpus census premise: only ${tracked.length} shipped files listed`,
+  );
   let carriers = 0;
   for (const rel of tracked) {
     const text = readFileSync(join(ROOT, rel), 'utf8');

@@ -103,10 +103,15 @@ jobs:
       # in scripts/es-floor-gate.mjs: any offender NOT on the baseline reddens
       # the leg, a cleaned-up baseline that stops failing reddens it (the list
       # must be pruned), and an unreadable es-check report exits 2 — never a
-      # green by silence.
-      - name: ES floor (es-check es2019)
-        if: ${{ !cancelled() }}
-        run: npm run lint:es-floor
+      # green by silence. MOVED BELOW THE BUILD by website-031 (step S-web-030):
+      # the corpus now includes the GENERATED dist/assets/js/*.js (kit-manifest
+      # and its three siblings), which does not exist until `npm run build`
+      # emits it — the pre-move position is exactly the finding's
+      # "generated-after-scan ordering" defect: the largest shipped JS file was
+      # invisible to the floor. es-check exits nonzero without a `checking N
+      # files` summary when a pattern matches nothing, so an unbuilt dist/
+      # reddens this leg as EXIT_STRUCTURE_ERROR, never as a green.
+      # (The step block sits after "Build determinism" below.)
       - name: npm audit (allow-list gate)
         if: ${{ !cancelled() }}
         # Was: `npm audit --audit-level=moderate` (the S2 tightening — see git
@@ -206,6 +211,29 @@ jobs:
           cp -a dist dist-run-1
           npm run build
           diff -r dist-run-1 dist
+      # website-031 (step S-web-030): the ES floor leg, relocated to AFTER the
+      # build (see the note at its old position above lint:js's twin below the
+      # audit step — the comment there explains the move). Its corpus now
+      # includes the generated dist/assets/js/*.js (kit-manifest.js and its
+      # three siblings), which only exist once `npm run build` has emitted
+      # them; the determinism leg above has already built (twice) by this
+      # point, and es-check reddens as a structural error on an unbuilt
+      # dist/. Mirrored into pages.yml's gates job (deploy-gate.test.mjs
+      # pins the command sets against each other).
+      - name: ES floor (es-check es2019)
+        if: ${{ !cancelled() }}
+        run: npm run lint:es-floor
+      # website-031 (step S-web-030): the dist HTML-validity leg. `html` above
+      # lints the COMMITTED sources; this runs the same htmlhint rules over
+      # dist/**/*.html — what Pages actually publishes — catching HTML that
+      # only becomes invalid after build injection (links, base-path rewrites,
+      # per-kit page assembly). Deliberately NOT folded into the `lint`
+      # aggregate: like `links`, its corpus requires `npm run build` first, and
+      # an unbuilt dist/ is a refusal (exit 1), not a skip. Measured clean over
+      # the 723-file dist at landing. Mirrored into pages.yml's gates job.
+      - name: Lint dist HTML (htmlhint, shipped artifact)
+        if: ${{ !cancelled() }}
+        run: npm run lint:html-dist
       # S-website-02 chain, all consuming the dist built above (that is why
       # they sit AFTER the build, not beside the pre-build linters):
       #   a11y          — pa11y-ci over dist/**/*.html with the failing-PAGES

@@ -145,7 +145,10 @@ function prependJsDocblock(content) {
 
   const docblock = ['/**', ' * Phlix brand kit configuration.', ' *', COPYRIGHT, ' */', ''];
 
-  return (hasBom ? BOM : '') + [...lines.slice(0, offset), ...docblock, ...lines.slice(offset)].join('\n');
+  return (
+    (hasBom ? BOM : '') +
+    [...lines.slice(0, offset), ...docblock, ...lines.slice(offset)].join('\n')
+  );
 }
 
 // Inject copyright into the file's OWN opening CSS block comment.
@@ -277,4 +280,11 @@ function prependCssComment(content) {
   return (hasBom ? BOM : '') + block + eol + body;
 }
 
-export { injectCssComment, prependCssComment, injectJsDocblock, prependJsDocblock, COPYRIGHT, MARKER };
+export {
+  injectCssComment,
+  prependCssComment,
+  injectJsDocblock,
+  prependJsDocblock,
+  COPYRIGHT,
+  MARKER,
+};

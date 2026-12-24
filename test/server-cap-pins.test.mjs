@@ -94,7 +94,13 @@ test('cap law 1: the vendored fixture is a positive integer with full provenance
 // build.mjs keepInSite() in miniature — review archives and authoring records
 // quote cured claims as evidence and must not convict (variant-copy-truth
 // ships()/NOT_SHIPPED, same list, same reasons).
-const NOT_SHIPPED = new Set(['BUILD_LOG.md', 'SITE.md', 'PROMPTS.md', 'REGEN_PLAN.md', 'FINAL-REVIEW.md']);
+const NOT_SHIPPED = new Set([
+  'BUILD_LOG.md',
+  'SITE.md',
+  'PROMPTS.md',
+  'REGEN_PLAN.md',
+  'FINAL-REVIEW.md',
+]);
 function ships(relPath) {
   const segments = relPath.split('/');
   const base = segments[segments.length - 1];
@@ -168,7 +174,11 @@ test('cap law 2: every server-cap number in a shipped surface equals the vendore
       }
     }
   }
-  assert.deepEqual(offenders, [], `stale server-cap copy (fixture says ${CAPS.syncplay_max_members}):\n  ${offenders.join('\n  ')}`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `stale server-cap copy (fixture says ${CAPS.syncplay_max_members}):\n  ${offenders.join('\n  ')}`,
+  );
   // Non-vacuity floors (measured at landing, 2026-10-30): perimeter 2720,
   // raw cap hits exactly 4 — thunder-strike/features.html x2,
   // velocity-x/about.html, quantum-stream/features.html. The hit floor means

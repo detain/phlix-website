@@ -1205,9 +1205,7 @@ test('law 12: every shipped SoftwareApplication node speaks the SSOT description
   // source/dist boundary (the -051 fragmentation this arm closes).
   const buildSrc = readFileSync(join(ROOT, 'tools', 'build.mjs'), 'utf8');
   const buildCanon = /const ORG_LICENSE_SPDX = '([^']+)'/.exec(buildSrc)?.[1];
-  const sweepCanon = /const LD_LICENSE_SPDX = '([^']+)'/.exec(
-    readFileSync(TOOL, 'utf8'),
-  )?.[1];
+  const sweepCanon = /const LD_LICENSE_SPDX = '([^']+)'/.exec(readFileSync(TOOL, 'utf8'))?.[1];
   assert.equal(sweepCanon, buildCanon, 'the sweep and the build fold diverged on the license URL');
   assert.equal(sweepCanon, LD_SPDX, 'the license canon moved off the SPDX URL');
 

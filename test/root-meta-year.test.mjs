@@ -214,7 +214,10 @@ test('law 3 (teeth): a template that pre-answers the ceremony aborts the build',
   const before = readFileSync(template, 'utf8');
   writeFileSync(
     template,
-    before.replace('</head>', '  <link rel="canonical" href="https://example.invalid/" />\n  </head>'),
+    before.replace(
+      '</head>',
+      '  <link rel="canonical" href="https://example.invalid/" />\n  </head>',
+    ),
     'utf8',
   );
   const { code, out } = runBuild(dir);

@@ -105,7 +105,9 @@ test('exactly 18 sites carry a legacy FINAL-REVIEW.md (census non-vacuity)', () 
 });
 
 test('every legacy placement family is represented (reviews/, root, reviews/<slug>/)', () => {
-  const inReviews = deployable.filter((s) => existsSync(join(SITES, s, 'reviews', 'FINAL-REVIEW.md')));
+  const inReviews = deployable.filter((s) =>
+    existsSync(join(SITES, s, 'reviews', 'FINAL-REVIEW.md')),
+  );
   const atRoot = deployable.filter((s) => existsSync(join(SITES, s, 'FINAL-REVIEW.md')));
   const nested = deployable.filter((s) =>
     existsSync(join(SITES, s, 'reviews', s, 'FINAL-REVIEW.md')),

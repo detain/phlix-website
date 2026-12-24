@@ -101,7 +101,7 @@ test('law 2: the build stamps the chip colour through the helper and the CSS rea
     /--set-color: \$\{accent\}; --set-tag-fg: \$\{setTagFg\}/,
     'the static card style stopped stamping --set-tag-fg',
   );
-  const setTag = /\.set-tag \{[\s\S]*?\n      \}/.exec(TEMPLATE);
+  const setTag = /\.set-tag \{[\s\S]*?\n {6}\}/.exec(TEMPLATE);
   assert.ok(setTag, 'index.html lost its .set-tag rule');
   assert.match(
     setTag[0],
@@ -143,7 +143,9 @@ test('law 4: every shipped card chip colour is the helper pick and never worse t
         .replace(/;$/, ''),
     );
   } catch {
-    assert.fail('no dist/assets/js/kit-manifest.js — run `npm run build` before `npm run test:unit`');
+    assert.fail(
+      'no dist/assets/js/kit-manifest.js — run `npm run build` before `npm run test:unit`',
+    );
   }
   const distIndex = readFileSync(join(ROOT, 'dist', 'index.html'), 'utf8');
 
@@ -254,5 +256,9 @@ test('law 5: the dynamic renderer sets --set-tag-fg through the mirrored helper'
     chipTextColor('#B5321A'),
     'gallery.js did not pick the chip foreground through the mirrored helper',
   );
-  assert.equal(card.style.props['--set-tag-fg'], ON_LIGHT, 'autumn-harvest must flip to light text');
+  assert.equal(
+    card.style.props['--set-tag-fg'],
+    ON_LIGHT,
+    'autumn-harvest must flip to light text',
+  );
 });

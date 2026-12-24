@@ -58,7 +58,15 @@
 // the no-false-positive contract over 50+ shipped kits.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -104,7 +112,11 @@ const slugify = (name) => name.toLowerCase().replace(/\s+/g, '-');
 function ownerOf(file, familySlugs) {
   let best = null;
   for (const s of familySlugs) {
-    if (file.startsWith(s + '-') && /^-\d/.test(file.slice(s.length)) && (!best || s.length > best.length)) {
+    if (
+      file.startsWith(s + '-') &&
+      /^-\d/.test(file.slice(s.length)) &&
+      (!best || s.length > best.length)
+    ) {
       best = s;
     }
   }
@@ -123,10 +135,17 @@ function poolFindings(registry, fontDir) {
   for (const [name, fam] of Object.entries(families)) {
     const lic = fam.licence || {};
     if (lic.spdx !== 'OFL-1.1') {
-      findings.push(`registry family ${name}: licence.spdx is ${JSON.stringify(lic.spdx)}, expected OFL-1.1`);
+      findings.push(
+        `registry family ${name}: licence.spdx is ${JSON.stringify(lic.spdx)}, expected OFL-1.1`,
+      );
     }
-    if (typeof lic.url !== 'string' || !lic.url.startsWith('https://raw.githubusercontent.com/google/fonts/main/ofl/')) {
-      findings.push(`registry family ${name}: licence.url is not the google/fonts ofl/ source: ${JSON.stringify(lic.url)}`);
+    if (
+      typeof lic.url !== 'string' ||
+      !lic.url.startsWith('https://raw.githubusercontent.com/google/fonts/main/ofl/')
+    ) {
+      findings.push(
+        `registry family ${name}: licence.url is not the google/fonts ofl/ source: ${JSON.stringify(lic.url)}`,
+      );
     }
     const faceFiles = Object.values(fam.faces || {}).map((f) => f.file);
     if (faceFiles.length === 0) findings.push(`registry family ${name}: declares zero face files`);
@@ -134,12 +153,16 @@ function poolFindings(registry, fontDir) {
       findings.push(`registry family ${name}: none of its declared face files are present on disk`);
     }
     for (const f of faceFiles) {
-      if (!existsSync(join(fontDir, f))) findings.push(`registry family ${name}: declared face file ${f} missing from ${fontDir}`);
+      if (!existsSync(join(fontDir, f)))
+        findings.push(`registry family ${name}: declared face file ${f} missing from ${fontDir}`);
     }
   }
   for (const file of diskFiles) {
     if (declared.has(file)) continue;
-    if (!ownerOf(file, familySlugs)) findings.push(`disk file ${file}: neither a declared face nor owned by a registered family slug`);
+    if (!ownerOf(file, familySlugs))
+      findings.push(
+        `disk file ${file}: neither a declared face nor owned by a registered family slug`,
+      );
   }
   return findings;
 }
@@ -167,7 +190,8 @@ function noticesFindings(noticesText, registry, label) {
   for (const n of listed) {
     if (seen.has(n)) findings.push(`${label}: family ${n} listed twice in notices table`);
     seen.add(n);
-    if (!registry.families[n]) findings.push(`${label}: notices lists ${n} which is not a registry family`);
+    if (!registry.families[n])
+      findings.push(`${label}: notices lists ${n} which is not a registry family`);
   }
   for (const n of Object.keys(registry.families)) {
     if (!seen.has(n)) findings.push(`${label}: registry family ${n} missing from notices table`);
@@ -229,8 +253,27 @@ function utf8Findings(bytes, label) {
 
 const BELTRAN_ATTRIBUTION = 'John Vargas Beltrán';
 
-const PUBLISHED_TEXT_EXT = new Set(['.html', '.css', '.js', '.json', '.xml', '.txt', '.svg', '.webmanifest']);
-const BINARY_EXT = new Set(['.woff2', '.woff', '.ttf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico']);
+const PUBLISHED_TEXT_EXT = new Set([
+  '.html',
+  '.css',
+  '.js',
+  '.json',
+  '.xml',
+  '.txt',
+  '.svg',
+  '.webmanifest',
+]);
+const BINARY_EXT = new Set([
+  '.woff2',
+  '.woff',
+  '.ttf',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.ico',
+]);
 
 function walkPublished(dir) {
   const out = [];
@@ -273,7 +316,9 @@ function phraseFindingsInFiles(files, rootLabel) {
       for (const rule of RULES) {
         const hay = rule.strip ? lines[i].replace(rule.strip, '') : lines[i];
         if (rule.re.test(hay)) {
-          findings.push(`${rootLabel}:${file.slice(rootLabel.length)}:${i + 1}: ${rule.name}: ${lines[i].trim().slice(0, 100)}`);
+          findings.push(
+            `${rootLabel}:${file.slice(rootLabel.length)}:${i + 1}: ${rule.name}: ${lines[i].trim().slice(0, 100)}`,
+          );
         }
       }
     }
@@ -303,19 +348,37 @@ function makeRoot() {
     "export default { slug: 'probe', name: 'probe', colors: { primary: '#112233' } };\n",
     'utf8',
   );
-  writeFileSync(join(dir, 'brand-kits', 'expected-kits.json'), JSON.stringify({ count: 1, kits: ['probe.js'] }, null, 2), 'utf8');
-  writeFileSync(join(dir, 'sites', 'probe', 'index.html'), '<html><head></head><body>x</body></html>', 'utf8');
+  writeFileSync(
+    join(dir, 'brand-kits', 'expected-kits.json'),
+    JSON.stringify({ count: 1, kits: ['probe.js'] }, null, 2),
+    'utf8',
+  );
+  writeFileSync(
+    join(dir, 'sites', 'probe', 'index.html'),
+    '<html><head></head><body>x</body></html>',
+    'utf8',
+  );
   writeFileSync(join(dir, 'sites', 'probe', 'img', 'og.png'), 'png', 'utf8');
   writeFileSync(join(dir, 'sites', 'probe', 'css', 'base.css'), '.x { color: red; }\n', 'utf8');
   // The pool notice documents, at their real bytes.
-  writeFileSync(join(dir, 'shared', 'assets', 'fonts', 'OFL.txt'), readFileSync(join(FONT_DIR, 'OFL.txt')));
-  writeFileSync(join(dir, 'shared', 'assets', 'fonts', 'THIRD-PARTY-NOTICES.md'), readFileSync(NOTICES_POOL));
+  writeFileSync(
+    join(dir, 'shared', 'assets', 'fonts', 'OFL.txt'),
+    readFileSync(join(FONT_DIR, 'OFL.txt')),
+  );
+  writeFileSync(
+    join(dir, 'shared', 'assets', 'fonts', 'THIRD-PARTY-NOTICES.md'),
+    readFileSync(NOTICES_POOL),
+  );
   return dir;
 }
 
 function runBuild(cwd) {
   try {
-    execFileSync(process.execPath, [BUILD], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    execFileSync(process.execPath, [BUILD], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     return { code: 0, stderr: '' };
   } catch (err) {
     return { code: err.status ?? 1, stderr: String(err.stderr ?? '') + String(err.message ?? '') };
@@ -348,7 +411,9 @@ describe('font pool registry<->disk bijection (phlix-website-036)', () => {
     fam.faces['999'] = { file: 'ghost-family-999-latin.woff2', url: 'https://example.invalid' };
     const findings = poolFindings(doctored, FONT_DIR);
     assert.ok(
-      findings.some((f) => f.includes('ghost-family-999-latin.woff2') && f.includes('missing from')),
+      findings.some(
+        (f) => f.includes('ghost-family-999-latin.woff2') && f.includes('missing from'),
+      ),
       'a registry file with no disk bytes must convict',
     );
   });
@@ -358,7 +423,10 @@ describe('THIRD-PARTY-NOTICES.md — one document, both homes (phlix-website-036
   it('root and pool copies exist and are byte-identical', () => {
     const a = readFileSync(NOTICES_ROOT);
     const b = readFileSync(NOTICES_POOL);
-    assert.ok(a.equals(b), 'root vs shared/assets/fonts copies differ — the OFL.txt pointer says they are the same document');
+    assert.ok(
+      a.equals(b),
+      'root vs shared/assets/fonts copies differ — the OFL.txt pointer says they are the same document',
+    );
   });
 
   it('the notices table lists exactly the registered families, both copies', () => {
@@ -372,7 +440,11 @@ describe('THIRD-PARTY-NOTICES.md — one document, both homes (phlix-website-036
   it('OFL.txt header names BOTH notice locations (the pointer cure stays cured)', () => {
     const text = readFileSync(join(FONT_DIR, 'OFL.txt'), 'utf8');
     assert.match(text, /THIRD-PARTY-NOTICES\.md/);
-    assert.match(text, /\/assets\/fonts\//, 'pointer must tell deploy visitors where the notices ship');
+    assert.match(
+      text,
+      /\/assets\/fonts\//,
+      'pointer must tell deploy visitors where the notices ship',
+    );
     assert.match(text, /repository root/, 'pointer must still name the authoring location');
   });
 
@@ -405,7 +477,10 @@ describe('THIRD-PARTY-NOTICES.md — one document, both homes (phlix-website-036
     assert.ok(idx > 0, 'fixture assumes Abril Fatface row exists');
     text.splice(idx, 1);
     const findings = noticesFindings(text.join('\n'), registry, 'doctored');
-    assert.ok(findings.some((f) => f.includes('Abril Fatface missing')), 'a dropped row must convict');
+    assert.ok(
+      findings.some((f) => f.includes('Abril Fatface missing')),
+      'a dropped row must convict',
+    );
   });
 
   it('the REAL builder ships both notice documents byte-identically into dist/', () => {
@@ -419,7 +494,10 @@ describe('THIRD-PARTY-NOTICES.md — one document, both homes (phlix-website-036
     ]) {
       const shipped = join(distFonts, file);
       assert.ok(existsSync(shipped), `builder dropped ${file} from dist/assets/fonts/`);
-      assert.ok(readFileSync(shipped).equals(readFileSync(source)), `builder rewrote ${file} — ships non-byte-identical`);
+      assert.ok(
+        readFileSync(shipped).equals(readFileSync(source)),
+        `builder rewrote ${file} — ships non-byte-identical`,
+      );
     }
     // The header-stamp gates must not touch these: a stamped copy would drift
     // the pointer text the deploy serves next to the licence it points at.
@@ -432,7 +510,10 @@ describe('THIRD-PARTY-NOTICES.md — one document, both homes (phlix-website-036
     for (const file of ['OFL.txt', 'THIRD-PARTY-NOTICES.md']) {
       const shipped = join(dist, 'assets', 'fonts', file);
       assert.ok(existsSync(shipped), `stale/absent dist copy of ${file} — rebuild before testing`);
-      assert.ok(readFileSync(shipped).equals(readFileSync(join(FONT_DIR, file))), `dist ${file} drifted from source`);
+      assert.ok(
+        readFileSync(shipped).equals(readFileSync(join(FONT_DIR, file))),
+        `dist ${file} drifted from source`,
+      );
     }
   });
 });
@@ -449,7 +530,10 @@ describe('notices are strict UTF-8 and mojibake-free (phlix-website-050)', () =>
       // The byte-equality legs above pin what ships; when a build is on disk
       // the published copies ride the same UTF-8 law (their equality to the
       // pool is owned by the 'carries the same bytes' test).
-      targets.push(['dist notices', readFileSync(join(distRoot, 'assets', 'fonts', 'THIRD-PARTY-NOTICES.md'))]);
+      targets.push([
+        'dist notices',
+        readFileSync(join(distRoot, 'assets', 'fonts', 'THIRD-PARTY-NOTICES.md')),
+      ]);
       targets.push(['dist OFL.txt', readFileSync(join(distRoot, 'assets', 'fonts', 'OFL.txt'))]);
     }
     const findings = targets.flatMap(([label, bytes]) => utf8Findings(bytes, label));
@@ -476,23 +560,37 @@ describe('notices are strict UTF-8 and mojibake-free (phlix-website-050)', () =>
     // (a) a lone lead byte with a non-continuation after it is not UTF-8 —
     // the fatal decoder must convict, not launder it into U+FFFD.
     assert.ok(
-      utf8Findings(Buffer.concat([Buffer.from('Beltr'), Buffer.from([0xc3, 0x28])]), 'planted').some((f) =>
-        f.includes('not valid UTF-8'),
-      ),
+      utf8Findings(
+        Buffer.concat([Buffer.from('Beltr'), Buffer.from([0xc3, 0x28])]),
+        'planted',
+      ).some((f) => f.includes('not valid UTF-8')),
       'invalid UTF-8 bytes must convict the strict leg',
     );
     // (b) the historical scar: re-break the live row's surname. The U+FFFD leg
     // convicts even though the doctored bytes are perfectly valid UTF-8 —
     // replacement characters are themselves clean, so these are two teeth.
-    const scarred = readFileSync(NOTICES_ROOT, 'utf8').replace(BELTRAN_ATTRIBUTION, 'John Vargas Beltr\uFFFDn\uFFFD');
-    assert.ok(scarred.includes('Beltr\uFFFDn\uFFFD'), 'fixture assumes the attribution is present to break');
+    const scarred = readFileSync(NOTICES_ROOT, 'utf8').replace(
+      BELTRAN_ATTRIBUTION,
+      'John Vargas Beltr\uFFFDn\uFFFD',
+    );
+    assert.ok(
+      scarred.includes('Beltr\uFFFDn\uFFFD'),
+      'fixture assumes the attribution is present to break',
+    );
     assert.ok(
       utf8Findings(Buffer.from(scarred, 'utf8'), 'doctored').some((f) => f.includes('U+FFFD')),
       'a planted U+FFFD must convict the scar leg',
     );
     // (c) attribution leg stands alone: clean UTF-8, name still wrong.
-    const gutted = readFileSync(NOTICES_ROOT, 'utf8').replace(BELTRAN_ATTRIBUTION, 'John Vargas Beltrn');
-    assert.deepEqual(utf8Findings(Buffer.from(gutted, 'utf8'), 'doctored'), [], 'sanity: name-loss is valid UTF-8');
+    const gutted = readFileSync(NOTICES_ROOT, 'utf8').replace(
+      BELTRAN_ATTRIBUTION,
+      'John Vargas Beltrn',
+    );
+    assert.deepEqual(
+      utf8Findings(Buffer.from(gutted, 'utf8'), 'doctored'),
+      [],
+      'sanity: name-loss is valid UTF-8',
+    );
     const row = gutted.split('\n').find((l) => l.startsWith('| Boogaloo |'));
     assert.ok(!row.includes(BELTRAN_ATTRIBUTION), 'name-loss must defeat the attribution assert');
   });
@@ -514,38 +612,101 @@ describe('banned licence phrases absent from published copy (phlix-website-007)'
   });
 
   it('the cured pages say the true thing', () => {
-    assert.match(readFileSync(join(ROOT, 'sites', 'street-mural', 'about.html'), 'utf8'), /MPL-2\.0 server, MIT clients/);
-    assert.match(readFileSync(join(ROOT, 'sites', 'street-mural', 'js', 'main.js'), 'utf8'), /MPL-2\.0 server, MIT clients/);
+    assert.match(
+      readFileSync(join(ROOT, 'sites', 'street-mural', 'about.html'), 'utf8'),
+      /MPL-2\.0 server, MIT clients/,
+    );
+    assert.match(
+      readFileSync(join(ROOT, 'sites', 'street-mural', 'js', 'main.js'), 'utf8'),
+      /MPL-2\.0 server, MIT clients/,
+    );
     const sp = readFileSync(join(ROOT, 'sites', 'solarpunk-eden', 'index.html'), 'utf8');
     assert.match(sp, /Phlix Server and the Hub are MPL-2\.0/);
     // The quote must be a true excerpt of the content.json FAQ answer.
     const faq = readFileSync(join(ROOT, 'shared', 'content.json'), 'utf8');
-    assert.ok(faq.includes('MPL-2.0') && faq.includes('shared libraries, plugins, and clients are MIT'));
+    assert.ok(
+      faq.includes('MPL-2.0') && faq.includes('shared libraries, plugins, and clients are MIT'),
+    );
   });
 
   it('teeth: planted phrases convict; OS-list FreeBSD does not (acceptance mutation)', () => {
     const dir = scratch();
-    writeFileSync(join(dir, 'bad-tip.html'), '<p>BSD license means you own every pixel.</p>\n', 'utf8');
-    writeFileSync(join(dir, 'bad-quote.html'), '<p>"MPL-2.0/MIT across the board" — the project</p>\n', 'utf8');
-    writeFileSync(join(dir, 'bad-board.txt'), 'the docs say the stack is MIT across the board\n', 'utf8');
-    writeFileSync(join(dir, 'fine-os.html'), '<p>Runs on Linux, FreeBSD, OpenBSD and NetBSD hosts.</p>\n', 'utf8');
-    writeFileSync(join(dir, 'notes.md'), 'we removed the "BSD license means" phrase here in notes\n', 'utf8');
+    writeFileSync(
+      join(dir, 'bad-tip.html'),
+      '<p>BSD license means you own every pixel.</p>\n',
+      'utf8',
+    );
+    writeFileSync(
+      join(dir, 'bad-quote.html'),
+      '<p>"MPL-2.0/MIT across the board" — the project</p>\n',
+      'utf8',
+    );
+    writeFileSync(
+      join(dir, 'bad-board.txt'),
+      'the docs say the stack is MIT across the board\n',
+      'utf8',
+    );
+    writeFileSync(
+      join(dir, 'fine-os.html'),
+      '<p>Runs on Linux, FreeBSD, OpenBSD and NetBSD hosts.</p>\n',
+      'utf8',
+    );
+    writeFileSync(
+      join(dir, 'notes.md'),
+      'we removed the "BSD license means" phrase here in notes\n',
+      'utf8',
+    );
     const findings = phraseFindingsInFiles(walkPublished(dir), dir);
-    assert.ok(findings.some((f) => f.includes('bad-board.txt')), '.txt is published and must convict');
-    assert.ok(findings.some((f) => f.includes('bad-tip.html') && f.includes('false BSD')), 'planted BSD phrase must convict');
-    assert.ok(findings.some((f) => f.includes('bad-quote.html') && f.includes('across-the-board')), 'planted across-the-board must convict');
-    assert.ok(!findings.some((f) => f.includes('fine-os.html')), 'pure OS-list FreeBSD/OpenBSD/NetBSD context must not convict');
-    assert.ok(!findings.some((f) => f.includes('notes.md')), '.md authoring notes are outside the published corpus');
+    assert.ok(
+      findings.some((f) => f.includes('bad-board.txt')),
+      '.txt is published and must convict',
+    );
+    assert.ok(
+      findings.some((f) => f.includes('bad-tip.html') && f.includes('false BSD')),
+      'planted BSD phrase must convict',
+    );
+    assert.ok(
+      findings.some((f) => f.includes('bad-quote.html') && f.includes('across-the-board')),
+      'planted across-the-board must convict',
+    );
+    assert.ok(
+      !findings.some((f) => f.includes('fine-os.html')),
+      'pure OS-list FreeBSD/OpenBSD/NetBSD context must not convict',
+    );
+    assert.ok(
+      !findings.some((f) => f.includes('notes.md')),
+      '.md authoring notes are outside the published corpus',
+    );
     const clean = scratch();
-    writeFileSync(join(clean, 'index.html'), '<p>Phlix Server and the Hub are MPL-2.0 — shared libraries, plugins and clients are MIT.</p>\n', 'utf8');
-    assert.deepEqual(phraseFindingsInFiles(walkPublished(clean), clean), [], 'the true split wording must not convict');
+    writeFileSync(
+      join(clean, 'index.html'),
+      '<p>Phlix Server and the Hub are MPL-2.0 — shared libraries, plugins and clients are MIT.</p>\n',
+      'utf8',
+    );
+    assert.deepEqual(
+      phraseFindingsInFiles(walkPublished(clean), clean),
+      [],
+      'the true split wording must not convict',
+    );
   });
 
   it('teeth: a reviews/ archive quoting the phrases does not convict (not shipped)', () => {
     const dir = scratch();
     mkdirSync(join(dir, 'reviews'), { recursive: true });
-    writeFileSync(join(dir, 'reviews', 'REVIEW.md'), 'the site said "BSD license means you own every pixel."\n', 'utf8');
-    writeFileSync(join(dir, 'reviews', 'ledger.txt'), 'quote: "across the board" was wrong\n', 'utf8');
-    assert.deepEqual(phraseFindingsInFiles(walkPublished(dir), dir), [], 'authoring archives are build-excluded and gate-excluded');
+    writeFileSync(
+      join(dir, 'reviews', 'REVIEW.md'),
+      'the site said "BSD license means you own every pixel."\n',
+      'utf8',
+    );
+    writeFileSync(
+      join(dir, 'reviews', 'ledger.txt'),
+      'quote: "across the board" was wrong\n',
+      'utf8',
+    );
+    assert.deepEqual(
+      phraseFindingsInFiles(walkPublished(dir), dir),
+      [],
+      'authoring archives are build-excluded and gate-excluded',
+    );
   });
 });

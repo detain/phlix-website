@@ -88,8 +88,16 @@ function makeFixture({ sitePages = {} } = {}) {
   mkdirSync(join(dir, 'sites', 'alpha-kit', 'css'), { recursive: true });
   mkdirSync(join(dir, 'sites', 'alpha-kit', 'js'), { recursive: true });
   mkdirSync(join(dir, 'sites', 'alpha-kit', 'img'), { recursive: true });
-  writeFileSync(join(dir, 'sites', 'alpha-kit', 'css', 'theme.css'), 'body{color:#112233}\n', 'utf8');
-  writeFileSync(join(dir, 'sites', 'alpha-kit', 'js', 'main.js'), 'console.log("alpha");\n', 'utf8');
+  writeFileSync(
+    join(dir, 'sites', 'alpha-kit', 'css', 'theme.css'),
+    'body{color:#112233}\n',
+    'utf8',
+  );
+  writeFileSync(
+    join(dir, 'sites', 'alpha-kit', 'js', 'main.js'),
+    'console.log("alpha");\n',
+    'utf8',
+  );
   writeFileSync(join(dir, 'sites', 'alpha-kit', 'img', 'og.png'), 'png', 'utf8');
 
   const authored = {
@@ -134,7 +142,10 @@ function runBuild(cwd) {
 
 /** All <meta ...name> content values on a page, by attribute spelling. */
 function tagContents(html, attr, name) {
-  const re = new RegExp(`<meta\\b[^>]*\\b${attr}=(["'])${name}\\1[^>]*\\bcontent=(["'])([^"']*)\\2`, 'gi');
+  const re = new RegExp(
+    `<meta\\b[^>]*\\b${attr}=(["'])${name}\\1[^>]*\\bcontent=(["'])([^"']*)\\2`,
+    'gi',
+  );
   return [...html.matchAll(re)].map((m) => m[3]);
 }
 
@@ -162,7 +173,11 @@ test('law 1: every emitted page speaks og:locale, og:site_name and twitter:site 
       ['twitter:site', 'name'],
     ]) {
       const values = tagContents(html, attr, name);
-      assert.equal(values.length, 1, `${rel} must carry exactly one ${name}, found ${values.length}`);
+      assert.equal(
+        values.length,
+        1,
+        `${rel} must carry exactly one ${name}, found ${values.length}`,
+      );
     }
   }
 

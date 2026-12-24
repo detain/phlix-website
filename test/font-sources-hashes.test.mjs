@@ -162,11 +162,15 @@ function makeFixture() {
 
 function runCheck(dir, ...args) {
   try {
-    const stdout = execFileSync(process.execPath, [join(dir, 'tools', 'vendor-fonts.mjs'), '--check', ...args], {
-      cwd: dir,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const stdout = execFileSync(
+      process.execPath,
+      [join(dir, 'tools', 'vendor-fonts.mjs'), '--check', ...args],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
     return { code: 0, out: stdout };
   } catch (err) {
     return { code: err.status ?? 1, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };
@@ -175,11 +179,15 @@ function runCheck(dir, ...args) {
 
 function runDownload(dir, ...args) {
   try {
-    const stdout = execFileSync(process.execPath, [join(dir, 'tools', 'vendor-fonts.mjs'), '--download', ...args], {
-      cwd: dir,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const stdout = execFileSync(
+      process.execPath,
+      [join(dir, 'tools', 'vendor-fonts.mjs'), '--download', ...args],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
     return { code: 0, out: stdout };
   } catch (err) {
     return { code: err.status ?? 1, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };

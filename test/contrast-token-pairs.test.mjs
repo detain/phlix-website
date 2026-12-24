@@ -90,8 +90,7 @@ function rootTokens(slug) {
 function luminance(hexIn) {
   let hex = hexIn;
   if (!hex || hex[0] !== '#') return null;
-  if (/^#[0-9a-f]{3}$/i.test(hex))
-    hex = '#' + [...hex.slice(1)].map((c) => c + c).join('');
+  if (/^#[0-9a-f]{3}$/i.test(hex)) hex = '#' + [...hex.slice(1)].map((c) => c + c).join('');
   if (!/^#[0-9a-f]{6}$/i.test(hex)) return null;
   const n = parseInt(hex.slice(1), 16);
   const f = (x) => {
@@ -142,10 +141,20 @@ const shippedKits = () =>
  * The named classes from finding phlix-website-001. A renamed/removal of one of
  * these tokens is a law violation here (the pair must exist and pass), not a
  * silent skip — every entry must measure. */
-const MUTED = 'abstract-canvas afrofuturism apex-predator bamboo-sanctuary bioluminescent-reef bollywood-dreams cosmic-horror cottagecore-bloom cyber-pursuit cyber-tokyo desert-horizon desert-mirage dia-de-muertos editorial-underground egyptian-dusk event-horizon exo-atmospheric festive-lantern ice-cathedral marble-atrium marina-breeze midnight-jazz moroccan-bazaar nordic-saga obsidian-pulse pastel-dreamscape pixel-dungeon prairie-bloom psychedelic-groove renaissance-atelier retro-seventies soundwave-studio swiss-modernist tropical-lagoon void-walker wilderness-trail'.split(' ');
-const TEXTMUTED = 'demolition-crew inferno speakeasy-gold volcanic-forge wabi-sabi wilderness-trail'.split(' ');
-const BUTTON = 'prairie-bloom desert-mirage pastel-dreamscape bamboo-sanctuary venetian-masquerade thunder-strike quantum-stream library-amber marble-atrium event-horizon cosmic-odyssey street-mural chrome-velocity apex-predator demolition-crew festive-lantern desert-horizon psychedelic-groove pop-art-explosion cottagecore-bloom inferno pixel-dungeon copper-steampunk swiss-modernist blitzkrieg art-nouveau-garden'.split(' ');
-const FOCUS = 'pop-art-explosion desert-mirage blitzkrieg solarpunk-eden bamboo-sanctuary celtic-twilight renaissance-atelier art-nouveau-garden wabi-sabi library-amber pastel-dreamscape marina-breeze marble-atrium wilderness-trail'.split(' ');
+const MUTED =
+  'abstract-canvas afrofuturism apex-predator bamboo-sanctuary bioluminescent-reef bollywood-dreams cosmic-horror cottagecore-bloom cyber-pursuit cyber-tokyo desert-horizon desert-mirage dia-de-muertos editorial-underground egyptian-dusk event-horizon exo-atmospheric festive-lantern ice-cathedral marble-atrium marina-breeze midnight-jazz moroccan-bazaar nordic-saga obsidian-pulse pastel-dreamscape pixel-dungeon prairie-bloom psychedelic-groove renaissance-atelier retro-seventies soundwave-studio swiss-modernist tropical-lagoon void-walker wilderness-trail'.split(
+    ' ',
+  );
+const TEXTMUTED =
+  'demolition-crew inferno speakeasy-gold volcanic-forge wabi-sabi wilderness-trail'.split(' ');
+const BUTTON =
+  'prairie-bloom desert-mirage pastel-dreamscape bamboo-sanctuary venetian-masquerade thunder-strike quantum-stream library-amber marble-atrium event-horizon cosmic-odyssey street-mural chrome-velocity apex-predator demolition-crew festive-lantern desert-horizon psychedelic-groove pop-art-explosion cottagecore-bloom inferno pixel-dungeon copper-steampunk swiss-modernist blitzkrieg art-nouveau-garden'.split(
+    ' ',
+  );
+const FOCUS =
+  'pop-art-explosion desert-mirage blitzkrieg solarpunk-eden bamboo-sanctuary celtic-twilight renaissance-atelier art-nouveau-garden wabi-sabi library-amber pastel-dreamscape marina-breeze marble-atrium wilderness-trail'.split(
+    ' ',
+  );
 const BODY_SURFACE = ['cybernetic-surge', 'holographic-future', 'nexus-core'];
 const ACCENT_AS_TEXT = [['bio-engineering', '#0d1117']];
 
@@ -156,8 +165,7 @@ test('law 1: every named contrast pair from phlix-website-001 meets its floor', 
   const check = (label, fg, bg, min) => {
     const got = contrast(fg, bg);
     if (got == null) failures.push(`${label}: unmeasurable (${fg} / ${bg})`);
-    else if (got < min)
-      failures.push(`${label}: ${got.toFixed(2)}:1 < ${min}:1 (${fg} on ${bg})`);
+    else if (got < min) failures.push(`${label}: ${got.toFixed(2)}:1 < ${min}:1 (${fg} on ${bg})`);
   };
   for (const slug of new Set([...MUTED, ...TEXTMUTED, ...BUTTON, ...FOCUS])) {
     const toks = rootTokens(slug);
@@ -172,8 +180,7 @@ test('law 1: every named contrast pair from phlix-website-001 meets its floor', 
       check(`${slug} text-muted-on-bg`, pick(toks, '--color-text-muted', '--color-muted'), bg, 4.5);
     if (BUTTON.includes(slug))
       check(`${slug} button-bg-on-primary`, bg, pick(toks, '--color-primary'), 4.5);
-    if (FOCUS.includes(slug))
-      check(`${slug} focus-on-bg`, pick(toks, '--color-focus'), bg, 3);
+    if (FOCUS.includes(slug)) check(`${slug} focus-on-bg`, pick(toks, '--color-focus'), bg, 3);
   }
   for (const slug of BODY_SURFACE) {
     const toks = rootTokens(slug);

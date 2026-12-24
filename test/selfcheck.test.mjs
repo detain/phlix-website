@@ -119,7 +119,10 @@ function siteCopy() {
   cpSync(join(ROOT, 'brand-kits', `${SLUG}.js`), join(root, 'brand-kits', `${SLUG}.js`));
   mkdirSync(join(root, 'shared', 'data'), { recursive: true });
   cpSync(join(ROOT, 'shared', 'content.json'), join(root, 'shared', 'content.json'));
-  cpSync(join(ROOT, 'shared', 'data', 'font-sources.json'), join(root, 'shared', 'data', 'font-sources.json'));
+  cpSync(
+    join(ROOT, 'shared', 'data', 'font-sources.json'),
+    join(root, 'shared', 'data', 'font-sources.json'),
+  );
   symlinkSync(join(ROOT, 'shared', 'assets'), join(root, 'shared', 'assets'), 'dir');
   return { root, dir: join(root, 'sites', SLUG) };
 }
@@ -167,14 +170,22 @@ test('check 5: a dead internal link convicts, naming the page and the target', (
   const { root, dir } = siteCopy();
   appendTo(join(dir, 'index.html'), '<a href="ghost-page.html">x</a>\n');
   const r = runTool(join(root, 'tools', 'selfcheck.mjs'), ['--site', SLUG], root);
-  assert.notEqual(r.code, 0, 'the abstract-canvas pilot lesson: hub.html-class misses must convict');
+  assert.notEqual(
+    r.code,
+    0,
+    'the abstract-canvas pilot lesson: hub.html-class misses must convict',
+  );
   assert.match(r.out, /index\.html links to missing "ghost-page\.html"/);
 });
 
 test('check 6: a 404 page without robots noindex convicts', () => {
   const { root, dir } = siteCopy();
   const p = join(dir, '404.html');
-  writeFileSync(p, readFileSync(p, 'utf8').replace('content="noindex"', 'content="indexme"'), 'utf8');
+  writeFileSync(
+    p,
+    readFileSync(p, 'utf8').replace('content="noindex"', 'content="indexme"'),
+    'utf8',
+  );
   const r = runTool(join(root, 'tools', 'selfcheck.mjs'), ['--site', SLUG], root);
   assert.notEqual(r.code, 0, 'an indexable 404 is a FAIL, not a note');
   assert.match(r.out, /404\.html lacks robots noindex/);
@@ -207,10 +218,18 @@ test('check 13: a missing SITE.md convicts', () => {
 test('WARN law: a lost #main-content landmark warns and never fails the run', () => {
   const { root, dir } = siteCopy();
   const p = join(dir, 'index.html');
-  writeFileSync(p, readFileSync(p, 'utf8').replace('id="main-content"', 'id="maincontent"'), 'utf8');
+  writeFileSync(
+    p,
+    readFileSync(p, 'utf8').replace('id="main-content"', 'id="maincontent"'),
+    'utf8',
+  );
   const r = runTool(join(root, 'tools', 'selfcheck.mjs'), ['--site', SLUG], root);
   assert.match(r.out, /index\.html has no #main-content landmark/);
-  assert.equal(r.code, 0, `WARNs are judgement calls for a human, not defects — exit must stay 0:\n${r.out}`);
+  assert.equal(
+    r.code,
+    0,
+    `WARNs are judgement calls for a human, not defects — exit must stay 0:\n${r.out}`,
+  );
 });
 
 /* ── B. dist-sweep mode: the bare invocation CI gates deploys on ────────── */
@@ -228,7 +247,10 @@ function sweepFixture() {
   cpSync(join(ROOT, 'tools'), join(root, 'tools'), { recursive: true });
   mkdirSync(join(root, 'shared', 'data'), { recursive: true });
   cpSync(join(ROOT, 'shared', 'content.json'), join(root, 'shared', 'content.json'));
-  cpSync(join(ROOT, 'shared', 'data', 'font-sources.json'), join(root, 'shared', 'data', 'font-sources.json'));
+  cpSync(
+    join(ROOT, 'shared', 'data', 'font-sources.json'),
+    join(root, 'shared', 'data', 'font-sources.json'),
+  );
   mkdirSync(join(root, 'dist', 'css'), { recursive: true });
   writeFileSync(
     join(root, 'dist', 'index.html'),

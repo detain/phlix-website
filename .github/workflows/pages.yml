@@ -116,12 +116,11 @@ jobs:
       - name: Lint JS (eslint)
         if: ${{ !cancelled() }}
         run: npm run lint:js
-      # Mirror of lint.yml's ES floor leg (phlix-website-008): the deploy-gate
-      # command-set law pins the gates job against lint.yml, so this leg must
-      # guard production deploys too, not just CI checks.
-      - name: ES floor (es-check es2019)
-        if: ${{ !cancelled() }}
-        run: npm run lint:es-floor
+      # The ES floor leg moved BELOW the build steps (website-031, step
+      # S-web-030): its corpus now includes the generated dist/assets/js/*.js
+      # (kit-manifest.js and its three siblings), which do not exist until
+      # `npm run build` emits them. The twin step sits after "Build
+      # determinism" below, exactly as in lint.yml.
       - name: npm audit (allow-list gate)
         if: ${{ !cancelled() }}
         run: node scripts/audit-gate.mjs
@@ -154,6 +153,21 @@ jobs:
           cp -a dist dist-run-1
           npm run build
           diff -r dist-run-1 dist
+      # website-031 (step S-web-030) mirror of lint.yml's relocated ES floor
+      # leg: the corpus now includes the generated dist/assets/js/*.js, so the
+      # step sits AFTER the build legs above. The deploy-gate command-set law
+      # pins this job against lint.yml, so the leg must gate production
+      # deploys too, not just CI checks.
+      - name: ES floor (es-check es2019)
+        if: ${{ !cancelled() }}
+        run: npm run lint:es-floor
+      # website-031 (step S-web-030) mirror of lint.yml's dist HTML-validity
+      # leg: htmlhint over dist/**/*.html — the artifact Pages publishes —
+      # catching HTML that only becomes invalid after build injection. An
+      # unbuilt dist/ is a refusal (exit 1), never a skip (requiresFiles).
+      - name: Lint dist HTML (htmlhint, shipped artifact)
+        if: ${{ !cancelled() }}
+        run: npm run lint:html-dist
       # Unit tests run AFTER the build: test/contrast-token-pairs.test.mjs law 3
       # reads dist/index.html (its fail-loud message documents that CI order),
       # mirroring lint.yml where the unit job now builds before `npm run

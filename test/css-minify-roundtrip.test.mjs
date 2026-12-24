@@ -121,7 +121,11 @@ function makeRoot(sites) {
     );
     pinned.push(`${slug}.js`);
     mkdirSync(join(dir, 'sites', slug, 'img'), { recursive: true });
-    writeFileSync(join(dir, 'sites', slug, 'index.html'), '<html><head></head><body>x</body></html>', 'utf8');
+    writeFileSync(
+      join(dir, 'sites', slug, 'index.html'),
+      '<html><head></head><body>x</body></html>',
+      'utf8',
+    );
     writeFileSync(join(dir, 'sites', slug, 'img', 'og.png'), 'png', 'utf8');
     for (const [rel, text] of Object.entries(entry.css)) {
       const out = join(dir, 'sites', slug, rel);
@@ -181,8 +185,14 @@ const NASTY_MIN =
 
 describe('css minifier round trip (phlix-website-006)', () => {
   it('the two real-world literals this law exists for are still in sites/', () => {
-    const copper = readFileSync(join(ROOT, 'sites', 'copper-steampunk', 'css', 'components.css'), 'utf8');
-    const pixel = readFileSync(join(ROOT, 'sites', 'pixel-dungeon', 'css', 'components.css'), 'utf8');
+    const copper = readFileSync(
+      join(ROOT, 'sites', 'copper-steampunk', 'css', 'components.css'),
+      'utf8',
+    );
+    const pixel = readFileSync(
+      join(ROOT, 'sites', 'pixel-dungeon', 'css', 'components.css'),
+      'utf8',
+    );
     assert.ok(
       copper.includes(COGSWORTH_SRC),
       `copper-steampunk components.css no longer carries ${JSON.stringify(COGSWORTH_SRC)} — ` +
@@ -203,7 +213,10 @@ describe('css minifier round trip (phlix-website-006)', () => {
     const { code, stderr } = runBuild(dir);
     assert.equal(code, 0, `fixture build of the two real sites failed:\n${stderr}`);
 
-    const copper = readFileSync(join(dir, 'dist', 'copper-steampunk', 'css', 'components.css'), 'utf8');
+    const copper = readFileSync(
+      join(dir, 'dist', 'copper-steampunk', 'css', 'components.css'),
+      'utf8',
+    );
     const pixel = readFileSync(join(dir, 'dist', 'pixel-dungeon', 'css', 'components.css'), 'utf8');
     assert.ok(
       copper.includes(COGSWORTH_MIN),
@@ -219,12 +232,29 @@ describe('css minifier round trip (phlix-website-006)', () => {
     // minified — no newlines, no comments, smaller than the source. "Stop
     // minifying" would satisfy the preserve-arms above and must not pass here.
     for (const [name, min, src] of [
-      ['copper-steampunk', copper, readFileSync(join(ROOT, 'sites', 'copper-steampunk', 'css', 'components.css'), 'utf8')],
-      ['pixel-dungeon', pixel, readFileSync(join(ROOT, 'sites', 'pixel-dungeon', 'css', 'components.css'), 'utf8')],
+      [
+        'copper-steampunk',
+        copper,
+        readFileSync(join(ROOT, 'sites', 'copper-steampunk', 'css', 'components.css'), 'utf8'),
+      ],
+      [
+        'pixel-dungeon',
+        pixel,
+        readFileSync(join(ROOT, 'sites', 'pixel-dungeon', 'css', 'components.css'), 'utf8'),
+      ],
     ]) {
-      assert.ok(!min.includes('\n'), `dist/${name}/css/components.css carries newlines — not minified`);
-      assert.ok(!min.includes('/*'), `dist/${name}/css/components.css carries a comment — not minified`);
-      assert.ok(min.length < src.length, `dist/${name}/css/components.css is not smaller than its source`);
+      assert.ok(
+        !min.includes('\n'),
+        `dist/${name}/css/components.css carries newlines — not minified`,
+      );
+      assert.ok(
+        !min.includes('/*'),
+        `dist/${name}/css/components.css carries a comment — not minified`,
+      );
+      assert.ok(
+        min.length < src.length,
+        `dist/${name}/css/components.css is not smaller than its source`,
+      );
     }
   });
 

@@ -84,7 +84,10 @@ function fixtureSites(slug, { accent = '#eb0043', heading = '#f5f5f5', logo = nu
   mkdirSync(join(dir, 'css'), { recursive: true });
   mkdirSync(join(dir, 'img'), { recursive: true });
   writeFileSync(join(dir, 'index.html'), '<html><body>ok</body></html>\n');
-  writeFileSync(join(dir, 'css', 'base.css'), `:root { --color-accent: ${accent}; --color-heading: ${heading}; }\n`);
+  writeFileSync(
+    join(dir, 'css', 'base.css'),
+    `:root { --color-accent: ${accent}; --color-heading: ${heading}; }\n`,
+  );
   if (logo !== null) writeFileSync(join(dir, 'img', 'logo.svg'), logo);
   // Deliberately NO img/favicon.svg: obsidian-pulse/pop-art-explosion-shaped
   // sites must still get the logo leg (it runs before the favicon skip).
@@ -94,10 +97,11 @@ function fixtureSites(slug, { accent = '#eb0043', heading = '#f5f5f5', logo = nu
 /* ── 1. the corpus law: every deployable site ships the asset ───────────── */
 
 test('every deployable site dir ships img/logo.svg', () => {
-  const deployable = readdirSync(SITES).filter((s) =>
-    existsSync(join(SITES, s, 'index.html')),
+  const deployable = readdirSync(SITES).filter((s) => existsSync(join(SITES, s, 'index.html')));
+  assert.ok(
+    deployable.length >= 130,
+    `expected the bulk of the estate, saw ${deployable.length} sites`,
   );
-  assert.ok(deployable.length >= 130, `expected the bulk of the estate, saw ${deployable.length} sites`);
   const gaps = deployable.filter((s) => !existsSync(join(SITES, s, 'img', 'logo.svg')));
   assert.deepEqual(gaps, [], `sites missing img/logo.svg: ${gaps.join(', ')}`);
 });
@@ -121,7 +125,11 @@ test('selfcheck --site FAILS a copy with img/logo.svg removed, naming phlix-webs
 test('the fix named in the failure text regenerates the logo and acquits the site', () => {
   const { root, dir } = siteCopy('apex-predator');
   rmSync(join(dir, 'img', 'logo.svg'));
-  const gen = runTool(join(root, 'tools', 'gen-icons.mjs'), ['--logo-only', '--site', 'apex-predator'], root);
+  const gen = runTool(
+    join(root, 'tools', 'gen-icons.mjs'),
+    ['--logo-only', '--site', 'apex-predator'],
+    root,
+  );
   assert.equal(gen.code, 0, `--logo-only --site must exit 0: ${gen.out}`);
   assert.match(gen.out, /1 logo fallback\(s\)/);
   assert.ok(existsSync(join(dir, 'img', 'logo.svg')), 'the leg must write the file back');
@@ -149,7 +157,11 @@ test('--logo-only writes a palette-tinted monogram for a site missing the file',
   assert.match(svg, /<svg /);
   assert.match(svg, />Phlix<\/text>/, 'the wordmark is the canonical scaffold shape');
   assert.match(svg, /fill="#eb0043"/, 'the tile takes the site accent, not a default');
-  assert.match(svg, /font-weight="700"[^>]*fill="#f5f5f5"/, 'the wordmark takes the site heading colour');
+  assert.match(
+    svg,
+    /font-weight="700"[^>]*fill="#f5f5f5"/,
+    'the wordmark takes the site heading colour',
+  );
 });
 
 test('--logo-only never overwrites an authored logo', () => {

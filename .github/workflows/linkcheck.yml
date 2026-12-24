@@ -1,5 +1,17 @@
 name: Link Check
 
+# ADVISORY, NOT A DEPLOY GATE (website-031, step S-web-030 — stated, not
+# folklore): this workflow validates LIVE outbound URLs and deliberately runs
+# only on the Monday cron, manual dispatch, and PRs touching site sources. It
+# is NOT on the pages.yml deploy chain, and it must not be: linkinator's
+# 4671-link sweep hammers detain.github.io, which rate-limits the run mid-flight
+# (196 links back as [429] and the host kept answering 429 for >20 minutes
+# after the run — see the LINKS_ARGS law in tools/lint.mjs). A gate that
+# corrupts its own measurement cannot block a deploy honestly. The BLOCKING
+# leg for shipped-path rot is the network-free twin `npm run linkcheck:internal`
+# inside lint.yml + pages.yml's gates job, which serves dist/ on loopback and
+# reddens the deploy path on any dead relative path or fragment. This file's
+# sweep covers what that twin cannot: external destinations.
 on:
   schedule:
     - cron: '0 6 * * 1'

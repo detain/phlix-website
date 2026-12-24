@@ -121,9 +121,7 @@ const jobIds = (doc) => Object.keys(doc.jobs ?? {});
 /** Every `run:` command a job executes, trimmed and in file order. */
 function runCommands(job, label) {
   assert.ok(job && Array.isArray(job.steps), `no parseable steps for job ${label}`);
-  return job.steps
-    .filter((s) => s && typeof s.run === 'string')
-    .map((s) => s.run.trim());
+  return job.steps.filter((s) => s && typeof s.run === 'string').map((s) => s.run.trim());
 }
 
 /** The commands of `job` that are guarded by `if: ${{ !cancelled() }}`. */
@@ -252,8 +250,16 @@ test('no neutering vectors anywhere in pages.yml', () => {
   }
   // Textual backstop over comment-stripped lines: shell-level swallow idioms
   // plus the flag, even if some future refactor hides them from the structural scan.
-  assert.doesNotMatch(pagesCode, /continue-on-error/, 'pages.yml executable lines mention continue-on-error');
-  assert.doesNotMatch(pagesCode, /\|\|\s*true/, 'pages.yml executable lines swallow an exit with `|| true`');
+  assert.doesNotMatch(
+    pagesCode,
+    /continue-on-error/,
+    'pages.yml executable lines mention continue-on-error',
+  );
+  assert.doesNotMatch(
+    pagesCode,
+    /\|\|\s*true/,
+    'pages.yml executable lines swallow an exit with `|| true`',
+  );
   assert.doesNotMatch(pagesCode, /;\s*exit\s+0/, 'pages.yml executable lines force a green exit');
 });
 
@@ -271,7 +277,10 @@ test('S268 skippability law holds in the mirror', () => {
       `\`run: ${cmd}\` is !cancelled()-guarded in lint.yml but not in the gates job`,
     );
   }
-  assert.ok(guarded.size >= 4, `expected lint.yml to guard at least 4 commands, found ${guarded.size}`);
+  assert.ok(
+    guarded.size >= 4,
+    `expected lint.yml to guard at least 4 commands, found ${guarded.size}`,
+  );
 });
 
 // ─── Conditional-surface sweep (review website__devops M-WEBSITE-02, r2) ─────────
@@ -323,7 +332,10 @@ test('every step-level if in pages.yml guards, never disables (M7 law)', () => {
   // cannot smuggle a disable inside a guard.
   const STEP_IF_ALLOWLIST = new Set(['', '!cancelled()']);
   for (const [jobId, job] of Object.entries(pagesDoc.jobs ?? {})) {
-    assert.ok(Array.isArray(job.steps) && job.steps.length > 0, `job \`${jobId}\` has no steps to sweep`);
+    assert.ok(
+      Array.isArray(job.steps) && job.steps.length > 0,
+      `job \`${jobId}\` has no steps to sweep`,
+    );
     for (const step of job.steps) {
       const expr = normalizedIf(step.if);
       assert.ok(
@@ -372,7 +384,10 @@ function runStepsOf(workflows) {
     for (const [jobId, job] of Object.entries(doc?.jobs ?? {})) {
       for (const step of job?.steps ?? []) {
         if (step && typeof step.run === 'string') {
-          out.push({ where: `${workflowId}.yml#${jobId}${step.name ? ` (${step.name})` : ''}`, step });
+          out.push({
+            where: `${workflowId}.yml#${jobId}${step.name ? ` (${step.name})` : ''}`,
+            step,
+          });
         }
       }
     }
@@ -381,13 +396,23 @@ function runStepsOf(workflows) {
 }
 
 test('every npm ci in all four workflows pins PUPPETEER_SKIP_DOWNLOAD, roster exact', () => {
-  const workflows = { lint: lintDoc, pages: pagesDoc, linkcheck: linkcheckDoc, lighthouse: lighthouseDoc };
+  const workflows = {
+    lint: lintDoc,
+    pages: pagesDoc,
+    linkcheck: linkcheckDoc,
+    lighthouse: lighthouseDoc,
+  };
   // Non-vacuity: a law over a file that parsed to nothing is theater.
   for (const [workflowId, doc] of Object.entries(workflows)) {
-    assert.ok(Object.keys(doc?.jobs ?? {}).length > 0, `${workflowId}.yml parsed to zero jobs — the pin law would pass on nothing`);
+    assert.ok(
+      Object.keys(doc?.jobs ?? {}).length > 0,
+      `${workflowId}.yml parsed to zero jobs — the pin law would pass on nothing`,
+    );
   }
 
-  const installs = runStepsOf(workflows).filter(({ step }) => /^npm ci(\s|$)/m.test(step.run.trim()));
+  const installs = runStepsOf(workflows).filter(({ step }) =>
+    /^npm ci(\s|$)/m.test(step.run.trim()),
+  );
 
   assert.ok(
     installs.length > 0,

@@ -487,7 +487,7 @@ test('law 9: the gallery build stays chunk-per-frame with batched scale measurem
   // must precede EVERY style write. The old per-card form wrote scale then
   // read the next card's geometry — first getBoundingClientRect came AFTER
   // first setProperty. Reformatting the file cannot route around this.
-  const scalesFn = /function applyAllPreviewScales\(\) \{[\s\S]*?\n  \}/.exec(renderer);
+  const scalesFn = /function applyAllPreviewScales\(\) \{[\s\S]*?\n {2}\}/.exec(renderer);
   assert.ok(scalesFn, 'applyAllPreviewScales body not found');
   const body = scalesFn[0];
   for (const read of ['clientWidth', 'getBoundingClientRect']) {

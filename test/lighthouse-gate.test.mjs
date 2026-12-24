@@ -227,8 +227,15 @@ test('both configs assert error-level budgets with teeth on every matrix row', (
       assert.ok(assertions, `${name} matrix row ${i} has no assertions`);
       for (const category of CATEGORIES) {
         const rule = assertions[`categories:${category}`];
-        assert.ok(Array.isArray(rule), `${name} row ${i} lost its error-level assertion for ${category}`);
-        assert.equal(rule[0], 'error', `${name} ${category} assertion is not error level (warning = theater)`);
+        assert.ok(
+          Array.isArray(rule),
+          `${name} row ${i} lost its error-level assertion for ${category}`,
+        );
+        assert.equal(
+          rule[0],
+          'error',
+          `${name} ${category} assertion is not error level (warning = theater)`,
+        );
         assert.ok(
           rule[1].minScore >= 0.8,
           `${name} ${category} floor ${rule[1].minScore} is below 0.8: that is a ` +

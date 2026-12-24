@@ -14,7 +14,17 @@
 // main.js runs to completion under a localStorage that throws.
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { readFileSync, readdirSync, existsSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  readFileSync,
+  readdirSync,
+  existsSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -208,17 +218,24 @@ test('selfcheck --site FAILS (exit nonzero) on a planted bare call and names it'
   const src = readFileSync(mainPath, 'utf8');
   writeFileSync(
     mainPath,
-    src.replace("'use strict';", "'use strict';\n  var planted = localStorage.getItem('phlix-planted');"),
+    src.replace(
+      "'use strict';",
+      "'use strict';\n  var planted = localStorage.getItem('phlix-planted');",
+    ),
   );
 
   let code = 0;
-  let out = '';
+  let out;
   try {
-    out = execFileSync(process.execPath, [join(root, 'tools', 'selfcheck.mjs'), '--site', 'night-hawk'], {
-      cwd: root,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    out = execFileSync(
+      process.execPath,
+      [join(root, 'tools', 'selfcheck.mjs'), '--site', 'night-hawk'],
+      {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
   } catch (err) {
     code = err.status ?? 1;
     out = String(err.stdout ?? '') + String(err.stderr ?? '');
@@ -231,18 +248,83 @@ test('selfcheck --site FAILS (exit nonzero) on a planted bare call and names it'
 /* ── 5. acceptance contract: throwing storage no longer kills the wiring ─ */
 
 function makeEl() {
-  const style = { setProperty() {}, removeProperty() { return ''; }, getPropertyValue() { return ''; } };
+  const style = {
+    setProperty() {},
+    removeProperty() {
+      return '';
+    },
+    getPropertyValue() {
+      return '';
+    },
+  };
   return {
     style,
-    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
-    setAttribute() {}, getAttribute() { return null; }, removeAttribute() {}, hasAttribute() { return false; },
-    addEventListener() {}, removeEventListener() {}, appendChild(c) { return c; }, removeChild(c) { return c; },
-    insertBefore(c) { return c; }, contains() { return false; }, focus() {}, blur() {}, click() {},
-    querySelector() { return null; }, querySelectorAll() { return []; }, insertAdjacentHTML() {},
-    textContent: '', innerHTML: '', children: [], dataset: {}, attributes: [],
-    getBoundingClientRect: () => ({ top: 0, left: 0, width: 100, height: 100, bottom: 100, right: 100 }),
-    scrollIntoView() {}, closest() { return null; }, remove() {}, dispatchEvent() { return true; },
-    offsetTop: 0, offsetHeight: 100, scrollHeight: 100, clientHeight: 100, scrollTop: 0,
+    classList: {
+      add() {},
+      remove() {},
+      toggle() {},
+      contains() {
+        return false;
+      },
+    },
+    setAttribute() {},
+    getAttribute() {
+      return null;
+    },
+    removeAttribute() {},
+    hasAttribute() {
+      return false;
+    },
+    addEventListener() {},
+    removeEventListener() {},
+    appendChild(c) {
+      return c;
+    },
+    removeChild(c) {
+      return c;
+    },
+    insertBefore(c) {
+      return c;
+    },
+    contains() {
+      return false;
+    },
+    focus() {},
+    blur() {},
+    click() {},
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+    insertAdjacentHTML() {},
+    textContent: '',
+    innerHTML: '',
+    children: [],
+    dataset: {},
+    attributes: [],
+    getBoundingClientRect: () => ({
+      top: 0,
+      left: 0,
+      width: 100,
+      height: 100,
+      bottom: 100,
+      right: 100,
+    }),
+    scrollIntoView() {},
+    closest() {
+      return null;
+    },
+    remove() {},
+    dispatchEvent() {
+      return true;
+    },
+    offsetTop: 0,
+    offsetHeight: 100,
+    scrollHeight: 100,
+    clientHeight: 100,
+    scrollTop: 0,
   };
 }
 
@@ -251,7 +333,14 @@ function storageThatThrows(name) {
     {},
     {
       get(_t, p) {
-        if (p === 'getItem' || p === 'setItem' || p === 'removeItem' || p === 'key' || p === 'clear' || p === 'length') {
+        if (
+          p === 'getItem' ||
+          p === 'setItem' ||
+          p === 'removeItem' ||
+          p === 'key' ||
+          p === 'clear' ||
+          p === 'length'
+        ) {
           throw new DOMException(`${name} access denied`, 'SecurityError');
         }
         return undefined;
@@ -263,54 +352,147 @@ function storageThatThrows(name) {
 function runWithThrowingStorage(slug) {
   const src = readFileSync(join(SITES, slug, 'js', 'main.js'), 'utf8');
   const doc = {
-    documentElement: makeEl(), body: makeEl(), head: makeEl(),
-    querySelector: () => null, querySelectorAll: () => [], getElementById: () => null,
-    getElementsByClassName: () => [], addEventListener() {}, removeEventListener() {},
-    createElement: () => makeEl(), createDocumentFragment: () => makeEl(), createTextNode: (t) => ({ textContent: t }),
-    readyState: 'complete', visibilityState: 'visible', title: '', cookie: '', activeElement: null,
+    documentElement: makeEl(),
+    body: makeEl(),
+    head: makeEl(),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    getElementsByClassName: () => [],
+    addEventListener() {},
+    removeEventListener() {},
+    createElement: () => makeEl(),
+    createDocumentFragment: () => makeEl(),
+    createTextNode: (t) => ({ textContent: t }),
+    readyState: 'complete',
+    visibilityState: 'visible',
+    title: '',
+    cookie: '',
+    activeElement: null,
   };
-  class IO { constructor() {} observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
-  class MO { constructor() {} observe() {} disconnect() {} }
-  class RO { constructor() {} observe() {} disconnect() {} }
+  class IO {
+    constructor() {}
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+  class MO {
+    constructor() {}
+    observe() {}
+    disconnect() {}
+  }
+  class RO {
+    constructor() {}
+    observe() {}
+    disconnect() {}
+  }
   // Kits schedule reveal loops and tip timers that never stop; unref each
   // handle so the harness cannot hold the test process open after the sync
   // wiring completes.
   const handles = [];
-  const timer = (spawn) => (fn, ms, ...a) => {
-    const h = spawn(fn, ms, ...a);
-    if (h && typeof h.unref === 'function') {
-      h.unref();
-      handles.push(h);
-    }
-    return h;
-  };
+  const timer =
+    (spawn) =>
+    (fn, ms, ...a) => {
+      const h = spawn(fn, ms, ...a);
+      if (h && typeof h.unref === 'function') {
+        h.unref();
+        handles.push(h);
+      }
+      return h;
+    };
   const setTimeoutU = timer(setTimeout);
   const setIntervalU = timer(setInterval);
   const win = {
     document: doc,
-    location: { pathname: `/${slug}/index.html`, href: `https://example.test/${slug}/`, search: '', hash: '', origin: 'https://example.test', assign() {}, replace() {} },
+    location: {
+      pathname: `/${slug}/index.html`,
+      href: `https://example.test/${slug}/`,
+      search: '',
+      hash: '',
+      origin: 'https://example.test',
+      assign() {},
+      replace() {},
+    },
     localStorage: storageThatThrows('localStorage'),
     sessionStorage: storageThatThrows('sessionStorage'),
-    matchMedia: () => ({ matches: false, media: '', onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return true; } }),
-    addEventListener() {}, removeEventListener() {}, setTimeout: setTimeoutU, clearTimeout, setInterval: setIntervalU, clearInterval,
-    requestAnimationFrame: (f) => setTimeoutU(() => f(1), 0), cancelAnimationFrame: clearTimeout,
-    innerWidth: 1280, innerHeight: 800, scrollY: 0, scrollTo() {},
-    navigator: { userAgent: 'node', clipboard: { writeText: () => Promise.resolve() }, maxTouchPoints: 0, language: 'en-US', platform: 'node' },
+    matchMedia: () => ({
+      matches: false,
+      media: '',
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent() {
+        return true;
+      },
+    }),
+    addEventListener() {},
+    removeEventListener() {},
+    setTimeout: setTimeoutU,
+    clearTimeout,
+    setInterval: setIntervalU,
+    clearInterval,
+    requestAnimationFrame: (f) => setTimeoutU(() => f(1), 0),
+    cancelAnimationFrame: clearTimeout,
+    innerWidth: 1280,
+    innerHeight: 800,
+    scrollY: 0,
+    scrollTo() {},
+    navigator: {
+      userAgent: 'node',
+      clipboard: { writeText: () => Promise.resolve() },
+      maxTouchPoints: 0,
+      language: 'en-US',
+      platform: 'node',
+    },
     history: { pushState() {}, replaceState() {}, scrollRestoration: '' },
     getComputedStyle: () => ({ getPropertyValue: () => '', setProperty() {} }),
-    DOMException, IntersectionObserver: IO, MutationObserver: MO, ResizeObserver: RO,
-    Image: function () { return makeEl(); }, performance: { now: () => 0 },
-    screen: { width: 1280, height: 800 }, devicePixelRatio: 1,
+    DOMException,
+    IntersectionObserver: IO,
+    MutationObserver: MO,
+    ResizeObserver: RO,
+    Image: function () {
+      return makeEl();
+    },
+    performance: { now: () => 0 },
+    screen: { width: 1280, height: 800 },
+    devicePixelRatio: 1,
   };
   const ctx = vm.createContext({
-    window: win, document: doc, localStorage: win.localStorage, sessionStorage: win.sessionStorage,
-    navigator: win.navigator, location: win.location, history: win.history, matchMedia: win.matchMedia,
-    addEventListener: win.addEventListener, removeEventListener: win.removeEventListener,
-    setTimeout: setTimeoutU, clearTimeout, setInterval: setIntervalU, clearInterval,
-    requestAnimationFrame: win.requestAnimationFrame, cancelAnimationFrame: win.cancelAnimationFrame,
-    getComputedStyle: win.getComputedStyle, DOMException, IntersectionObserver: IO, MutationObserver: MO,
-    ResizeObserver: RO, console, Image: win.Image, performance: win.performance, screen: win.screen,
-    devicePixelRatio: 1, innerWidth: 1280, innerHeight: 800, scrollY: 0, scrollTo() {},
+    window: win,
+    document: doc,
+    localStorage: win.localStorage,
+    sessionStorage: win.sessionStorage,
+    navigator: win.navigator,
+    location: win.location,
+    history: win.history,
+    matchMedia: win.matchMedia,
+    addEventListener: win.addEventListener,
+    removeEventListener: win.removeEventListener,
+    setTimeout: setTimeoutU,
+    clearTimeout,
+    setInterval: setIntervalU,
+    clearInterval,
+    requestAnimationFrame: win.requestAnimationFrame,
+    cancelAnimationFrame: win.cancelAnimationFrame,
+    getComputedStyle: win.getComputedStyle,
+    DOMException,
+    IntersectionObserver: IO,
+    MutationObserver: MO,
+    ResizeObserver: RO,
+    console,
+    Image: win.Image,
+    performance: win.performance,
+    screen: win.screen,
+    devicePixelRatio: 1,
+    innerWidth: 1280,
+    innerHeight: 800,
+    scrollY: 0,
+    scrollTo() {},
   });
   ctx.globalThis = ctx;
   try {

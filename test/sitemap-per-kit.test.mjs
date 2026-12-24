@@ -188,7 +188,11 @@ test('the census validator convicts a planted bad loc (non-vacuity of the pin ab
   assert.ok(anyReal, 'no committed per-kit sitemaps to plant against');
   const slug = anyReal.split('/')[1];
   const good = readFileSync(join(ROOT, anyReal), 'utf8');
-  assert.deepEqual(locViolations(good, slug), [], 'the real file the tooth plants into is not canonical');
+  assert.deepEqual(
+    locViolations(good, slug),
+    [],
+    'the real file the tooth plants into is not canonical',
+  );
   const planted = good.replace(/<loc>[^<]+<\/loc>/, `<loc>${SITE_URL}/planted-foreign-slug/</loc>`);
   const violations = locViolations(planted, slug);
   assert.ok(violations.length > 0, 'validator waved through a planted foreign-slug loc');
@@ -201,7 +205,11 @@ test('the census validator convicts a planted bad loc (non-vacuity of the pin ab
 });
 
 test('the build overwrites stale per-kit sitemaps with exact per-kit slices of the walker', () => {
-  const dir = makeFixture({ deployed: DEPLOYED, authoredOnly: AUTHORED_ONLY, staleSitemap: 'alpha-kit' });
+  const dir = makeFixture({
+    deployed: DEPLOYED,
+    authoredOnly: AUTHORED_ONLY,
+    staleSitemap: 'alpha-kit',
+  });
   const built = runBuild(dir);
   assert.equal(built.code, 0, `expected a clean build, got:\n${built.out}`);
 
@@ -215,8 +223,10 @@ test('the build overwrites stale per-kit sitemaps with exact per-kit slices of t
     [`${SITE_URL}/alpha-kit/`, `${SITE_URL}/alpha-kit/about.html`].sort(),
     'alpha-kit sitemap is not the exact slice of its own shipped pages',
   );
-  assert.ok(!alphaLocs.some((u) => u.includes('planted-foreign-slug') || u.includes('some-other-era')),
-    'the stale committed sitemap survived the build into dist/');
+  assert.ok(
+    !alphaLocs.some((u) => u.includes('planted-foreign-slug') || u.includes('some-other-era')),
+    'the stale committed sitemap survived the build into dist/',
+  );
 
   // Both kits slice independently: alpha's file must not carry beta's pages and
   // vice versa (a root-list copy into each kit would satisfy "a sitemap exists"

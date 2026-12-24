@@ -230,7 +230,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a failed-entry UnpackSync extraction ' +
         'that never completes (PEND/UNPEND imbalance)) only fires when node-tar ' +
@@ -248,10 +248,10 @@ export const ALLOWED_ADVISORIES = new Map([
         '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
         'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
         'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
-        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        "bars forcing node-tar 8's changed extraction semantics onto node-gyp " +
         '11/cacache 19 for an install-time code path that never handles hostile ' +
         'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
-        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        "node-gyp line that can take tar ^8 (or npm's own stack replaces the " +
         'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
         'family and ALL 22 tar entries — their justifications and their fixtures in ' +
         'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
@@ -266,7 +266,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (an uncapped linkpath driving quadratic ' +
         'async path-reservation (getDirs) into an uncatchable OOM) only fires when ' +
@@ -284,10 +284,10 @@ export const ALLOWED_ADVISORIES = new Map([
         '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
         'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
         'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
-        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        "bars forcing node-tar 8's changed extraction semantics onto node-gyp " +
         '11/cacache 19 for an install-time code path that never handles hostile ' +
         'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
-        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        "node-gyp line that can take tar ^8 (or npm's own stack replaces the " +
         'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
         'family and ALL 22 tar entries — their justifications and their fixtures in ' +
         'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
@@ -302,7 +302,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a symlink-containment bypass through ' +
         'chained symlinks letting tar.x() create links outside the extraction dir) only ' +
@@ -320,10 +320,10 @@ export const ALLOWED_ADVISORIES = new Map([
         'only behind make-fetch-happen 16 (also cross-major). A cross-major override to ' +
         'tar ^8 under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides ' +
         'only when a parent range blocks resolution, never majors", ' +
-        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        "deps-audit-floors.test.mjs header) bars forcing node-tar 8's changed " +
         'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
         'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
-        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        "ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm's own stack " +
         'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
         'id in this family and ALL 22 tar entries — their justifications and their ' +
         'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
@@ -338,7 +338,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a symlink target escaping the extraction ' +
         'dir through an in-archive symlink chain) only fires when node-tar EXTRACTS an ' +
@@ -356,10 +356,10 @@ export const ALLOWED_ADVISORIES = new Map([
         'cross-major). A cross-major override to tar ^8 under the ^7.4.3 declarations ' +
         'was REJECTED: S430 discipline ("overrides only when a parent range blocks ' +
         'resolution, never majors", deps-audit-floors.test.mjs header) bars forcing ' +
-        'node-tar 8\'s changed extraction semantics onto node-gyp 11/cacache 19 for an ' +
+        "node-tar 8's changed extraction semantics onto node-gyp 11/cacache 19 for an " +
         'install-time code path that never handles hostile archives. UPSTREAM WATCH ' +
         '(the removal plan): once ttf2woff2 moves to a node-gyp line that can take tar ' +
-        '^8 (or npm\'s own stack replaces the make-fetch-happen/cacache tar users), `npm ' +
+        "^8 (or npm's own stack replaces the make-fetch-happen/cacache tar users), `npm " +
         'update` clears every id in this family and ALL 22 tar entries — their ' +
         'justifications and their fixtures in test/audit-gate.test.mjs — leave together ' +
         'in one reviewed prune, no partial removal. Re-verify advisory status by ' +
@@ -374,7 +374,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a deep symlink linkpath reaching ' +
         'quadratic getDirs heap-exhaustion during async extraction) only fires when ' +
@@ -392,10 +392,10 @@ export const ALLOWED_ADVISORIES = new Map([
         '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
         'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
         'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
-        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        "bars forcing node-tar 8's changed extraction semantics onto node-gyp " +
         '11/cacache 19 for an install-time code path that never handles hostile ' +
         'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
-        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        "node-gyp line that can take tar ^8 (or npm's own stack replaces the " +
         'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
         'family and ALL 22 tar entries — their justifications and their fixtures in ' +
         'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
@@ -410,7 +410,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a nested symlink target escaping the ' +
         'node-tar extraction root) only fires when node-tar EXTRACTS an ' +
@@ -428,10 +428,10 @@ export const ALLOWED_ADVISORIES = new Map([
         'cross-major). A cross-major override to tar ^8 under the ^7.4.3 declarations ' +
         'was REJECTED: S430 discipline ("overrides only when a parent range blocks ' +
         'resolution, never majors", deps-audit-floors.test.mjs header) bars forcing ' +
-        'node-tar 8\'s changed extraction semantics onto node-gyp 11/cacache 19 for an ' +
+        "node-tar 8's changed extraction semantics onto node-gyp 11/cacache 19 for an " +
         'install-time code path that never handles hostile archives. UPSTREAM WATCH ' +
         '(the removal plan): once ttf2woff2 moves to a node-gyp line that can take tar ' +
-        '^8 (or npm\'s own stack replaces the make-fetch-happen/cacache tar users), `npm ' +
+        "^8 (or npm's own stack replaces the make-fetch-happen/cacache tar users), `npm " +
         'update` clears every id in this family and ALL 22 tar entries — their ' +
         'justifications and their fixtures in test/audit-gate.test.mjs — leave together ' +
         'in one reviewed prune, no partial removal. Re-verify advisory status by ' +
@@ -446,7 +446,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (an uncaught-exception process crash on a ' +
         '4-byte zstd magic header when the runtime lacks native zstd) only fires when ' +
@@ -464,10 +464,10 @@ export const ALLOWED_ADVISORIES = new Map([
         '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
         'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
         'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
-        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        "bars forcing node-tar 8's changed extraction semantics onto node-gyp " +
         '11/cacache 19 for an install-time code path that never handles hostile ' +
         'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
-        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        "node-gyp line that can take tar ^8 (or npm's own stack replaces the " +
         'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
         'family and ALL 22 tar entries — their justifications and their fixtures in ' +
         'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
@@ -482,7 +482,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a small archive exhausting memory or CPU ' +
         'through path-reservation bookkeeping) only fires when node-tar EXTRACTS an ' +
@@ -502,7 +502,7 @@ export const ALLOWED_ADVISORIES = new Map([
         'majors", deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
         'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
         'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
-        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        "ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm's own stack " +
         'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
         'id in this family and ALL 22 tar entries — their justifications and their ' +
         'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
@@ -517,7 +517,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (an unbounded memory allocation bypassing ' +
         'maxDecompressionRatio (DoS)) only fires when node-tar EXTRACTS an ' +
@@ -537,7 +537,7 @@ export const ALLOWED_ADVISORIES = new Map([
         'majors", deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
         'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
         'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
-        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        "ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm's own stack " +
         'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
         'id in this family and ALL 22 tar entries — their justifications and their ' +
         'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
@@ -552,7 +552,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a permanent async-extraction deadlock ' +
         'when an entry linkpath is a hierarchical relative of its own path) only fires ' +
@@ -570,10 +570,10 @@ export const ALLOWED_ADVISORIES = new Map([
         'only behind make-fetch-happen 16 (also cross-major). A cross-major override to ' +
         'tar ^8 under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides ' +
         'only when a parent range blocks resolution, never majors", ' +
-        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        "deps-audit-floors.test.mjs header) bars forcing node-tar 8's changed " +
         'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
         'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
-        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        "ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm's own stack " +
         'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
         'id in this family and ALL 22 tar entries — their justifications and their ' +
         'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
@@ -588,7 +588,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (in-ratio decompression buffered without ' +
         'backpressure plus zero-size entries queuing without bound) only fires when ' +
@@ -606,10 +606,10 @@ export const ALLOWED_ADVISORIES = new Map([
         '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
         'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
         'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
-        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        "bars forcing node-tar 8's changed extraction semantics onto node-gyp " +
         '11/cacache 19 for an install-time code path that never handles hostile ' +
         'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
-        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        "node-gyp line that can take tar ^8 (or npm's own stack replaces the " +
         'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
         'family and ALL 22 tar entries — their justifications and their fixtures in ' +
         'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
@@ -624,7 +624,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a global PAX extended header injecting ' +
         'an attacker-controlled linkpath past strict-mode validation) only fires when ' +
@@ -642,10 +642,10 @@ export const ALLOWED_ADVISORIES = new Map([
         '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
         'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
         'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
-        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        "bars forcing node-tar 8's changed extraction semantics onto node-gyp " +
         '11/cacache 19 for an install-time code path that never handles hostile ' +
         'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
-        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        "node-gyp line that can take tar ^8 (or npm's own stack replaces the " +
         'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
         'family and ALL 22 tar entries — their justifications and their fixtures in ' +
         'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
@@ -660,7 +660,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a lexical linkpath escape check letting ' +
         '".." after an in-archive symlink create links outside the extraction dir) only ' +
@@ -678,10 +678,10 @@ export const ALLOWED_ADVISORIES = new Map([
         'make-fetch-happen 16 (also cross-major). A cross-major override to tar ^8 ' +
         'under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides only ' +
         'when a parent range blocks resolution, never majors", ' +
-        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        "deps-audit-floors.test.mjs header) bars forcing node-tar 8's changed " +
         'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
         'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
-        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        "ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm's own stack " +
         'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
         'id in this family and ALL 22 tar entries — their justifications and their ' +
         'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
@@ -696,7 +696,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a SymbolicLink extraction escape on ' +
         'non-Windows hosts via a backslash separator differential) only fires when ' +
@@ -714,10 +714,10 @@ export const ALLOWED_ADVISORIES = new Map([
         '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
         'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
         'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
-        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        "bars forcing node-tar 8's changed extraction semantics onto node-gyp " +
         '11/cacache 19 for an install-time code path that never handles hostile ' +
         'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
-        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        "node-gyp line that can take tar ^8 (or npm's own stack replaces the " +
         'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
         'family and ALL 22 tar entries — their justifications and their fixtures in ' +
         'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
@@ -732,7 +732,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a symlink linkpath containment bypass ' +
         'through entry paths ending in "/.") only fires when node-tar EXTRACTS an ' +
@@ -750,10 +750,10 @@ export const ALLOWED_ADVISORIES = new Map([
         'cross-major). A cross-major override to tar ^8 under the ^7.4.3 declarations ' +
         'was REJECTED: S430 discipline ("overrides only when a parent range blocks ' +
         'resolution, never majors", deps-audit-floors.test.mjs header) bars forcing ' +
-        'node-tar 8\'s changed extraction semantics onto node-gyp 11/cacache 19 for an ' +
+        "node-tar 8's changed extraction semantics onto node-gyp 11/cacache 19 for an " +
         'install-time code path that never handles hostile archives. UPSTREAM WATCH ' +
         '(the removal plan): once ttf2woff2 moves to a node-gyp line that can take tar ' +
-        '^8 (or npm\'s own stack replaces the make-fetch-happen/cacache tar users), `npm ' +
+        "^8 (or npm's own stack replaces the make-fetch-happen/cacache tar users), `npm " +
         'update` clears every id in this family and ALL 22 tar entries — their ' +
         'justifications and their fixtures in test/audit-gate.test.mjs — leave together ' +
         'in one reviewed prune, no partial removal. Re-verify advisory status by ' +
@@ -768,7 +768,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a symlink containment bypass through ' +
         'nested symlink plus ".." against the lexical linkpath check) only fires when ' +
@@ -786,10 +786,10 @@ export const ALLOWED_ADVISORIES = new Map([
         '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
         'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
         'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
-        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        "bars forcing node-tar 8's changed extraction semantics onto node-gyp " +
         '11/cacache 19 for an install-time code path that never handles hostile ' +
         'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
-        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        "node-gyp line that can take tar ^8 (or npm's own stack replaces the " +
         'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
         'family and ALL 22 tar entries — their justifications and their fixtures in ' +
         'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
@@ -804,7 +804,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (newline injection in PAX extended-header ' +
         'records forging entry attributes (path overwrite, npm postinstall RCE vector ' +
@@ -822,10 +822,10 @@ export const ALLOWED_ADVISORIES = new Map([
         'only behind make-fetch-happen 16 (also cross-major). A cross-major override to ' +
         'tar ^8 under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides ' +
         'only when a parent range blocks resolution, never majors", ' +
-        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        "deps-audit-floors.test.mjs header) bars forcing node-tar 8's changed " +
         'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
         'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
-        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        "ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm's own stack " +
         'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
         'id in this family and ALL 22 tar entries — their justifications and their ' +
         'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
@@ -840,7 +840,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (a ReadEntry pending-PAX-size ' +
         'reapplication smuggling metadata into file bodies) only fires when node-tar ' +
@@ -858,10 +858,10 @@ export const ALLOWED_ADVISORIES = new Map([
         '(also cross-major). A cross-major override to tar ^8 under the ^7.4.3 ' +
         'declarations was REJECTED: S430 discipline ("overrides only when a parent ' +
         'range blocks resolution, never majors", deps-audit-floors.test.mjs header) ' +
-        'bars forcing node-tar 8\'s changed extraction semantics onto node-gyp ' +
+        "bars forcing node-tar 8's changed extraction semantics onto node-gyp " +
         '11/cacache 19 for an install-time code path that never handles hostile ' +
         'archives. UPSTREAM WATCH (the removal plan): once ttf2woff2 moves to a ' +
-        'node-gyp line that can take tar ^8 (or npm\'s own stack replaces the ' +
+        "node-gyp line that can take tar ^8 (or npm's own stack replaces the " +
         'make-fetch-happen/cacache tar users), `npm update` clears every id in this ' +
         'family and ALL 22 tar entries — their justifications and their fixtures in ' +
         'test/audit-gate.test.mjs — leave together in one reviewed prune, no partial ' +
@@ -876,7 +876,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (an archive framing differential from PAX ' +
         'size applied to GNU/PAX meta entries) only fires when node-tar EXTRACTS an ' +
@@ -896,7 +896,7 @@ export const ALLOWED_ADVISORIES = new Map([
         'majors", deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
         'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
         'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
-        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        "ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm's own stack " +
         'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
         'id in this family and ALL 22 tar entries — their justifications and their ' +
         'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
@@ -911,7 +911,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (PAX extended-header newline-splitting ' +
         'instead of length-delimiting, dropping records and injecting forged fields) ' +
@@ -929,10 +929,10 @@ export const ALLOWED_ADVISORIES = new Map([
         'only behind make-fetch-happen 16 (also cross-major). A cross-major override to ' +
         'tar ^8 under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides ' +
         'only when a parent range blocks resolution, never majors", ' +
-        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        "deps-audit-floors.test.mjs header) bars forcing node-tar 8's changed " +
         'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
         'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
-        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        "ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm's own stack " +
         'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
         'id in this family and ALL 22 tar entries — their justifications and their ' +
         'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
@@ -947,7 +947,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (incomplete NUL-byte truncation in ' +
         'ustar/GNU/PAX names causing name differentials and async crashes) only fires ' +
@@ -965,10 +965,10 @@ export const ALLOWED_ADVISORIES = new Map([
         'make-fetch-happen 16 (also cross-major). A cross-major override to tar ^8 ' +
         'under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides only ' +
         'when a parent range blocks resolution, never majors", ' +
-        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        "deps-audit-floors.test.mjs header) bars forcing node-tar 8's changed " +
         'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
         'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
-        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        "ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm's own stack " +
         'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
         'id in this family and ALL 22 tar entries — their justifications and their ' +
         'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
@@ -983,7 +983,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (ttf2woff2 8.0.1 -> node-gyp 11.5.0 -> tar 7.5.24, and node-gyp ' +
         '-> make-fetch-happen 14.0.3 -> cacache 19.0.1 -> tar 7.5.24; both parents ' +
-        'declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp\'s install-time ' +
+        "declare tar ^7.4.3 and ttf2woff2 embeds fonts through node-gyp's install-time " +
         'native build — site builds output static files, nothing in this chain is ' +
         'served to users, and this flaw class (quadratic PathReservations.getDirs() ' +
         'memory amplification via unbounded symlink linkpath depth (uncatchable OOM ' +
@@ -1001,10 +1001,10 @@ export const ALLOWED_ADVISORIES = new Map([
         'only behind make-fetch-happen 16 (also cross-major). A cross-major override to ' +
         'tar ^8 under the ^7.4.3 declarations was REJECTED: S430 discipline ("overrides ' +
         'only when a parent range blocks resolution, never majors", ' +
-        'deps-audit-floors.test.mjs header) bars forcing node-tar 8\'s changed ' +
+        "deps-audit-floors.test.mjs header) bars forcing node-tar 8's changed " +
         'extraction semantics onto node-gyp 11/cacache 19 for an install-time code path ' +
         'that never handles hostile archives. UPSTREAM WATCH (the removal plan): once ' +
-        'ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm\'s own stack ' +
+        "ttf2woff2 moves to a node-gyp line that can take tar ^8 (or npm's own stack " +
         'replaces the make-fetch-happen/cacache tar users), `npm update` clears every ' +
         'id in this family and ALL 22 tar entries — their justifications and their ' +
         'fixtures in test/audit-gate.test.mjs — leave together in one reviewed prune, ' +
@@ -1020,7 +1020,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (pa11y-ci 5.0.0 -> cheerio 1.2.0 -> cheerio-select 2.1.0 -> ' +
         'css-select 5.2.2 -> css-what 6.2.2; the accessibility harness parses selectors ' +
-        'drawn from this repo\'s OWN authored brand-kit stylesheets while scanning local ' +
+        "drawn from this repo's OWN authored brand-kit stylesheets while scanning local " +
         'dist — no untrusted selector string reaches the parser and nothing ships to ' +
         'users; the flaw here (a parser call-stack overflow on deeply nested selector ' +
         'input) needs hostile selector text the harness never sees); a patched release ' +
@@ -1052,7 +1052,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (pa11y-ci 5.0.0 -> cheerio 1.2.0 -> cheerio-select 2.1.0 -> ' +
         'css-select 5.2.2 -> css-what 6.2.2; the accessibility harness parses selectors ' +
-        'drawn from this repo\'s OWN authored brand-kit stylesheets while scanning local ' +
+        "drawn from this repo's OWN authored brand-kit stylesheets while scanning local " +
         'dist — no untrusted selector string reaches the parser and nothing ships to ' +
         'users; the flaw here (acceptance and re-emission of raw CSS structural ' +
         'delimiters enabling scope-escape/CSS injection in downstream consumers) needs ' +
@@ -1085,7 +1085,7 @@ export const ALLOWED_ADVISORIES = new Map([
       justification:
         'dev-chain-only (pa11y-ci 5.0.0 -> cheerio 1.2.0 -> cheerio-select 2.1.0 -> ' +
         'css-select 5.2.2 -> css-what 6.2.2; the accessibility harness parses selectors ' +
-        'drawn from this repo\'s OWN authored brand-kit stylesheets while scanning local ' +
+        "drawn from this repo's OWN authored brand-kit stylesheets while scanning local " +
         'dist — no untrusted selector string reaches the parser and nothing ships to ' +
         'users; the flaw here (a serializer call-stack exhaustion on deeply nested ' +
         'selector ASTs) needs hostile selector text the harness never sees); a patched ' +
@@ -1117,13 +1117,13 @@ export const ALLOWED_ADVISORIES = new Map([
       package: 'glob',
       justification:
         'the ONLY flagged node is the glob@7.2.3 NESTED under globby@7.1.1 (pa11y-ci ' +
-        '5.0.0 -> globby 7.1.1 -> glob ^7.1.2) — held there by this repo\'s DELIBERATE ' +
+        "5.0.0 -> globby 7.1.1 -> glob ^7.1.2) — held there by this repo's DELIBERATE " +
         'overrides carve-out ("globby": {"glob": "^7.2.3"}): the root "glob": "^14.0.6" ' +
         'override pushes every OTHER glob in the tree (the ^10/^11/^13/^14 consumers ' +
         'under cacache, htmlhint, linkinator and @sentry/bundler-plugins) onto the ' +
-        'deduped patched 14.0.7, while globby@7 predates glob\'s promise-API rewrite and ' +
+        "deduped patched 14.0.7, while globby@7 predates glob's promise-API rewrite and " +
         'calls callback signatures removed in v8+; dev-chain-only — globby enumerates ' +
-        'LOCAL dist files under this repo\'s own patterns inside the pa11y-ci harness, ' +
+        "LOCAL dist files under this repo's own patterns inside the pa11y-ci harness, " +
         'and the advisory (absolute ignore patterns silently bypassed when root/cwd ' +
         'contains brace characters, published 2026-12-04, not withdrawn as of ' +
         '2026-12-11) matters only for security-relevant ignore lists, which nothing in ' +

@@ -87,7 +87,13 @@ const TRACKED = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' 
 // Review archives quote cured claims as evidence and must not convict
 // (variant-copy-truth ships()/NOT_SHIPPED, same list, same reasons) —
 // measured today: no download.html sits under reviews/, the guard is law.
-const NOT_SHIPPED = new Set(['BUILD_LOG.md', 'SITE.md', 'PROMPTS.md', 'REGEN_PLAN.md', 'FINAL-REVIEW.md']);
+const NOT_SHIPPED = new Set([
+  'BUILD_LOG.md',
+  'SITE.md',
+  'PROMPTS.md',
+  'REGEN_PLAN.md',
+  'FINAL-REVIEW.md',
+]);
 function ships(relPath) {
   const segments = relPath.split('/');
   const base = segments[segments.length - 1];
@@ -99,9 +105,7 @@ function ships(relPath) {
   );
 }
 
-const DOWNLOAD_PAGES = TRACKED.filter(
-  (p) => /^sites\/[^/]+\/download\.html$/.test(p) && ships(p),
-);
+const DOWNLOAD_PAGES = TRACKED.filter((p) => /^sites\/[^/]+\/download\.html$/.test(p) && ships(p));
 
 // The S-website-28 install-pin relief, derived ENTIRELY from the SSOT — the
 // law never hard-codes a version. Two governed shapes carry the ref token:
@@ -175,7 +179,8 @@ test('version law 1: the download-page perimeter is real (a broken glob cannot p
   let withAcquisitionCopy = 0;
   for (const rel of DOWNLOAD_PAGES) {
     const html = readFileSync(join(ROOT, rel), 'utf8');
-    if (/GitHub Releases|\/releases|Get the build|Download \.exe/i.test(html)) withAcquisitionCopy += 1;
+    if (/GitHub Releases|\/releases|Get the build|Download \.exe/i.test(html))
+      withAcquisitionCopy += 1;
   }
   assert.ok(
     withAcquisitionCopy >= 130,
@@ -192,7 +197,9 @@ test('version law 2: no shipped download page badges a client with a hand-author
       0,
       `${rel}: ${hits
         .map((h) => `[${h.form}] "${h.match}" in "${h.context}"`)
-        .join(' ; ')} — client version claims have no SSOT and no release behind them; badge status words (Stable/Beta) or drop the numeral`,
+        .join(
+          ' ; ',
+        )} — client version claims have no SSOT and no release behind them; badge status words (Stable/Beta) or drop the numeral`,
     );
   }
 });
@@ -202,9 +209,14 @@ test('version law 2 (relief teeth): the install-pin acquits ONLY its SSOT shapes
     `<p>Pinned to server tag <code>${PIN_REF}</code> — check the download before you run it: ` +
     `<code>curl -fsSL ${PIN_URL} | sha256sum</code> must print <code>${PIN_SHA}</code>.</p>`;
   // The governed shapes acquit.
-  assert.equal(fabricatedIn(installPinRelief(sentence)).length, 0, 'governed pin sentence convicted');
   assert.equal(
-    fabricatedIn(installPinRelief(`<pre><code>curl -fsSL ${PIN_URL} | sudo bash</code></pre>`)).length,
+    fabricatedIn(installPinRelief(sentence)).length,
+    0,
+    'governed pin sentence convicted',
+  );
+  assert.equal(
+    fabricatedIn(installPinRelief(`<pre><code>curl -fsSL ${PIN_URL} | sudo bash</code></pre>`))
+      .length,
     0,
     'governed pinned command convicted',
   );
@@ -234,7 +246,8 @@ test('version law 3 (teeth): the five historical fictions convict in every carri
   const fictions = ['v2.1.0', 'v1.8.0', 'v3.0.0', 'v2.4.1', 'v1.2.4'];
   const shapes = [
     (v) => `<span>${v}</span>`,
-    (v) => `<span class="terminal-title">windows.exe</span>\n<span class="terminal-status">${v}</span>`,
+    (v) =>
+      `<span class="terminal-title">windows.exe</span>\n<span class="terminal-status">${v}</span>`,
     (v) => `<span class="badge badge--success" style="margin-top: 12px">${v}</span>`,
     (v) => `<p class="text-muted mb-4">${v} — Windows 10/11</p>`,
   ];
@@ -270,6 +283,10 @@ test('version law 3 (teeth): the honest cure shapes and lookalike decoys acquit'
   ];
   for (const html of honest) {
     const hits = fabricatedIn(html);
-    assert.equal(hits.length, 0, `teeth: honest/decoy shape convicted — ${html} matched ${JSON.stringify(hits)}`);
+    assert.equal(
+      hits.length,
+      0,
+      `teeth: honest/decoy shape convicted — ${html} matched ${JSON.stringify(hits)}`,
+    );
   }
 });

@@ -122,6 +122,16 @@ const LINKS_ARGS = [
     : []),
 ];
 
+// website-031 (step S-web-030): the gate/tooling surface — scripts/*.mjs (the
+// audit-gate, es-floor-gate and add-copyright CLIs) and test/*.mjs (the whole
+// tripwire suite, ~200KB in variant-copy-truth alone) — was formatted and
+// linted by NOTHING. A gate script that fails to parse, or a test file with a
+// stray `no-unused-vars` that later becomes an `error`, was invisible to every
+// leg here until the moment it broke a run. Both roots now enter the prettier
+// corpus AND the eslint `js` corpus below; the corpus was brought to zero
+// violations in the same commit that widened it (a format pass over
+// scripts/**/*.mjs + test/**/*.mjs, plus the 7 eslint errors those files
+// carried: 2 `no-regex-spaces`, 3 `no-useless-assignment`, 2 `no-useless-escape`).
 const PRETTIER_PATTERNS = [
   ...ROOT_HTML,
   'sites/**/*.html',
@@ -129,6 +139,8 @@ const PRETTIER_PATTERNS = [
   'sites/**/*.js',
   'shared/**/*.json',
   'docs/**/*.md',
+  'scripts/**/*.mjs',
+  'test/**/*.mjs',
 ];
 
 // `links` targets dist/, NOT sites/ — see the long note above `LINKS_ARGS`.
@@ -163,7 +175,16 @@ const targets = {
   // the S281 worklog; it is a separate change, not a rider on a bug fix.
   js:   {
     bin: 'eslint',
-    patterns: ['brand-kits/*.js', 'sites/**/*.js', 'tools/**/*.mjs'],
+    // website-031 (step S-web-030): `scripts/**/*.mjs` + `test/**/*.mjs` joined
+    // the corpus. The gate CLIs (audit-gate, es-floor-gate, add-copyright) and
+    // the whole tripwire suite were linted by nothing — a syntax slip or a
+    // rule that graduates from warn to error in a gate script was invisible
+    // here until it broke a run. The 7 eslint errors those files carried at
+    // inclusion (2 no-regex-spaces, 3 no-useless-assignment, 2 no-useless-
+    // escape) were fixed in the same commit, so this widened corpus is green
+    // from the day it lands. The 9 remaining findings are warnings only, and
+    // eslint exits 0 on warnings — same posture as the pre-existing corpus.
+    patterns: ['brand-kits/*.js', 'sites/**/*.js', 'tools/**/*.mjs', 'scripts/**/*.mjs', 'test/**/*.mjs'],
     // See `pinnedSubcorpus` below: 79 of those files are the brand kits, and
     // that 79 is asserted against a manifest rather than against the glob.
     //
@@ -182,6 +203,22 @@ const targets = {
     },
   },
   links:{ bin: 'linkinator', patterns: ['dist/**/*.html'], extraArgs: LINKS_ARGS, requiresFiles: true, emptyCorpusReason: 'this target checks the BUILT artifact; run `npm run build` first.' },
+  // website-031 (step S-web-030): a dist HTML-validity leg. The `html` target
+  // above lints the COMMITTED sources (root *.html + sites/**/*.html); this one
+  // runs the same htmlhint rules over dist/**/*.html — the artifact GitHub
+  // Pages actually publishes. The two corpora differ after build: dist carries
+  // the build-injected links, the base-path-rewritten 404 shim and the
+  // per-kit pages that never exist under sites/, so a template that renders
+  // invalid HTML only after injection was validated by nothing. `links` already
+  // proved dist/ is the right corpus for a shipped-artifact gate; this is the
+  // htmlhint twin of that decision. requiresFiles: an unbuilt dist/ is a fake
+  // green, exactly as for `links`.
+  'html-dist': {
+    bin: 'htmlhint',
+    patterns: ['dist/**/*.html'],
+    requiresFiles: true,
+    emptyCorpusReason: 'this target checks the BUILT artifact; run `npm run build` first.',
+  },
   'format-check': { bin: 'prettier', patterns: PRETTIER_PATTERNS, extraArgs: ['--check'] },
   format:         { bin: 'prettier', patterns: PRETTIER_PATTERNS, extraArgs: ['--write'] },
 };

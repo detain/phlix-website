@@ -11,7 +11,17 @@
 // site — so corpus-green cannot rot into a scanner that stopped matching.
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -43,7 +53,8 @@ function fixture(files) {
 
 test('convicts a CSS var() whose name the site never defines', () => {
   const dir = fixture({
-    'css/base.css': '/* @copyright t */\n:root { --space-4: 16px; }\n.a { padding: var(--space-5); }\n',
+    'css/base.css':
+      '/* @copyright t */\n:root { --space-4: 16px; }\n.a { padding: var(--space-5); }\n',
   });
   const found = danglingVarRefs(dir);
   assert.equal(found.length, 1, 'one undefined name, one issue');
@@ -54,7 +65,8 @@ test('convicts a CSS var() whose name the site never defines', () => {
 
 test('a var() WITH a fallback is silent — it resolves regardless', () => {
   const dir = fixture({
-    'css/base.css': ':root { --a: 1px; }\n.a { padding: var(--space-5, 20px); margin: var(--a); }\n',
+    'css/base.css':
+      ':root { --a: 1px; }\n.a { padding: var(--space-5, 20px); margin: var(--a); }\n',
   });
   assert.deepEqual(danglingVarRefs(dir), []);
 });
@@ -67,7 +79,11 @@ test('a definition in any cascade member counts: sibling CSS file, tokens.css, H
       '<html><head></head><body style="--from-theme: #fff">' +
       '<p style="color: var(--from-theme)">x</p></body></html>\n',
   });
-  assert.deepEqual(danglingVarRefs(dir), [], 'a name defined in a sibling file or a style attribute is not dangling');
+  assert.deepEqual(
+    danglingVarRefs(dir),
+    [],
+    'a name defined in a sibling file or a style attribute is not dangling',
+  );
 });
 
 test('convicts an HTML inline-style reference nothing defines', () => {
@@ -92,7 +108,8 @@ test('a var the site JS sets at runtime is not dangling (setProperty form)', () 
 test('a var the site JS defines in a cssText template is not dangling', () => {
   const dir = fixture({
     'css/base.css': '.b { transform: rotate(var(--angle)); }\n',
-    'js/main.js': 'el.style.cssText = `\n  --angle: 12deg;\n  transform: rotate(var(--angle));\n`;\n',
+    'js/main.js':
+      'el.style.cssText = `\n  --angle: 12deg;\n  transform: rotate(var(--angle));\n`;\n',
   });
   assert.deepEqual(danglingVarRefs(dir), []);
 });
@@ -116,7 +133,8 @@ test('a definition that exists ONLY inside a comment does not acquit a reference
 test('a var() mention inside an HTML comment is prose too', () => {
   const dir = fixture({
     'css/base.css': ':root { --a: 1px; }\n',
-    'index.html': '<html><body><!-- padding: var(--gone) --><p style="margin: var(--a)">x</p></body></html>\n',
+    'index.html':
+      '<html><body><!-- padding: var(--gone) --><p style="margin: var(--a)">x</p></body></html>\n',
   });
   assert.deepEqual(danglingVarRefs(dir), []);
 });
@@ -128,21 +146,32 @@ test('a nested var() inside another reference fallback is judged on its own', ()
   const names = danglingVarRefs(dir).map((f) => f.name);
   // --b has a fallback, so it resolves regardless and never convicts; the
   // fallback VALUE var(--c) has no fallback of its own and --c is undefined.
-  assert.deepEqual(names, ['--c'], 'the outer ref is acquitted by its fallback, the inner one convicts');
+  assert.deepEqual(
+    names,
+    ['--c'],
+    'the outer ref is acquitted by its fallback, the inner one convicts',
+  );
 });
 
 test('a var-chain definition (--x: var(--y)) acquits --x and still judges --y', () => {
   const dir = fixture({
-    'css/base.css': ':root { --color-bg: var(--color-background); }\n.a { color: var(--color-bg); }\n',
+    'css/base.css':
+      ':root { --color-bg: var(--color-background); }\n.a { color: var(--color-bg); }\n',
   });
   const names = danglingVarRefs(dir).map((f) => f.name);
-  assert.deepEqual(names, ['--color-background'], 'the alias resolves the ref but names its own target');
+  assert.deepEqual(
+    names,
+    ['--color-background'],
+    'the alias resolves the ref but names its own target',
+  );
 });
 
 /* ── 2. the real corpus: fully clean, and provably being scanned ────────── */
 
 function siteSlugs() {
-  return readdirSync(SITES).filter((s) => existsSync(join(SITES, s, 'css'))).sort();
+  return readdirSync(SITES)
+    .filter((s) => existsSync(join(SITES, s, 'css')))
+    .sort();
 }
 
 test('every shipped site has zero dangling var() references', () => {
@@ -188,7 +217,10 @@ test('the cures are present where the holes were (the sweep is not green by amne
     const declared = readdirSync(cssDir)
       .filter((f) => f.endsWith('.css'))
       .some((f) => new RegExp(`${name}\\s*:`).test(readFileSync(join(cssDir, f), 'utf8')));
-    assert.ok(declared, `${slug} must define ${name} (the reference site needs it in its own cascade)`);
+    assert.ok(
+      declared,
+      `${slug} must define ${name} (the reference site needs it in its own cascade)`,
+    );
   }
   assert.ok(
     !readFileSync(join(SITES, 'neural-link', 'hub.html'), 'utf8').includes('var(--space5)'),
@@ -220,8 +252,14 @@ test('planting a hole in a copy of a real site convicts it, naming file and name
   plantHole(join(dir, 'css', 'base.css'));
   const found = danglingVarRefs(dir);
   assert.ok(found.length >= 1, 'removing a definition must redden the sweep');
-  assert.ok(found.every((f) => f.name === '--text-sm'), 'only the orphaned name convicts');
-  assert.ok(found.some((f) => f.rel === 'css/components.css' && f.line > 0), 'the finding names file and line');
+  assert.ok(
+    found.every((f) => f.name === '--text-sm'),
+    'only the orphaned name convicts',
+  );
+  assert.ok(
+    found.some((f) => f.rel === 'css/components.css' && f.line > 0),
+    'the finding names file and line',
+  );
 });
 
 test('selfcheck --site prints the zero-dangling note on the clean tree', () => {
@@ -231,7 +269,10 @@ test('selfcheck --site prints the zero-dangling note on the clean tree', () => {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   assert.match(out, /0 dangling var\(\) refs/, 'the denominator must print on the happy path');
-  assert.ok(!/no definition in this site's cascade/.test(out), 'a clean site shows no dangling line');
+  assert.ok(
+    !/no definition in this site's cascade/.test(out),
+    'a clean site shows no dangling line',
+  );
 });
 
 test('selfcheck --site FAILS (exit nonzero) on a planted hole and names the var', () => {
@@ -254,13 +295,17 @@ test('selfcheck --site FAILS (exit nonzero) on a planted hole and names the var'
   plantHole(join(root, 'sites', 'night-hawk', 'css', 'base.css'));
 
   let code = 0;
-  let out = '';
+  let out;
   try {
-    out = execFileSync(process.execPath, [join(root, 'tools', 'selfcheck.mjs'), '--site', 'night-hawk'], {
-      cwd: root,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    out = execFileSync(
+      process.execPath,
+      [join(root, 'tools', 'selfcheck.mjs'), '--site', 'night-hawk'],
+      {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
   } catch (err) {
     code = err.status ?? 1;
     out = String(err.stdout ?? '') + String(err.stderr ?? '');

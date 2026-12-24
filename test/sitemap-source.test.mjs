@@ -212,7 +212,9 @@ test('a build aimed at a fixture describes the fixture, not this checkout', () =
   assert.equal(runBuild(dir).code, 0);
   const { slugs } = sitemapSlugs(dir);
 
-  const realSlugs = new Set(globSync('*/index.html', { cwd: join(ROOT, 'sites') }).map((r) => r.split('/')[0]));
+  const realSlugs = new Set(
+    globSync('*/index.html', { cwd: join(ROOT, 'sites') }).map((r) => r.split('/')[0]),
+  );
   assert.ok(realSlugs.size > 0, 'no real sites/ to contrast against');
   const leaked = [...slugs].filter((s) => realSlugs.has(s) && !DEPLOYED.includes(s));
   assert.deepEqual(leaked, [], `the fixture's sitemap leaked slugs from this checkout: ${leaked}`);

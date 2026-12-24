@@ -223,13 +223,19 @@ installs puppeteer's pinned chrome@152.0.7977.42 with its binary sha256-verified
 and points only the render-parity leg at it, so the ratchet measures against the
 browser build its floor was pinned on; every other leg keeps the runner's Chrome),
 `npm run format:check`, `npm run lint:html`, `npm run lint:css`,
-`npm run lint:js`, `npm run lint:es-floor`, `node scripts/audit-gate.mjs`,
+`npm run lint:js`, `node scripts/audit-gate.mjs`,
 `npm run meta`, `npm run near-dup`, `npm run build`, the "Build determinism (build x2, diff -r)"
-leg (website-027 — a second build must reproduce the first byte-for-byte), `npm run test:unit`, `npm run a11y`,
+leg (website-027 — a second build must reproduce the first byte-for-byte),
+`npm run lint:es-floor` (website-031 / step S-web-030 moved it below the build:
+its corpus now also covers the generated `dist/assets/js/*.js`, kit-manifest
+included, which exist only after `npm run build`), `npm run lint:html-dist`
+(website-031 — htmlhint over the shipped `dist/**/*.html`, the validity twin of
+`links`' dist scope), `npm run test:unit`, `npm run a11y`,
 `npm run selfcheck`, `npm run render-check:all`, and
 `npm run linkcheck:internal`; `build` runs with `needs: gates` and `deploy`
 with `needs: build`, so a red gate means no Pages artifact is ever produced.
-The three legs that run after `build` judge the freshly built `dist/` itself:
+The dist-judging legs that run after `build` (es-floor, html-dist, a11y,
+selfcheck, render-check) judge the freshly built `dist/` itself:
 pa11y-ci may report at most 464 failing pages across the whole shipped corpus
 (`A11Y_FAILING_PAGES_BUDGET`), selfcheck must find zero unreferenced artifacts,
 and render-check's shipped-surface probe may report at most 759 layout defects

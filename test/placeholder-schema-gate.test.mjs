@@ -88,7 +88,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 // The example corpus: shipped pages + the shared content SSOT. dist/ is build
 // output (regenerated from these sources) and is not edited by hand.
-const CORPUS = [...globSync('sites/**/*.html', { cwd: ROOT }), ...globSync('shared/**/*.json', { cwd: ROOT }), 'index.html'];
+const CORPUS = [
+  ...globSync('sites/**/*.html', { cwd: ROOT }),
+  ...globSync('shared/**/*.json', { cwd: ROOT }),
+  'index.html',
+];
 
 const PLACEHOLDER_HOST = 'phlix.example.com';
 const PLACEHOLDER_EMAIL = 'you@example.com';
@@ -97,7 +101,14 @@ const PLACEHOLDER_EMAIL = 'you@example.com';
 // r1 minor added `your-server`/`your-host`: invented hosts that are neither
 // RFC 2606 reserved (like phlix.example.com) nor the real loopback name (like
 // localhost), so they belong to the same deviant family as yourdomain.com.
-const DEVIANT_HOSTS = ['yourdomain.com', 'your-domain.com', 'admin@yourdomain.com', 'phlix.yourdomain.com', 'your-server', 'your-host'];
+const DEVIANT_HOSTS = [
+  'yourdomain.com',
+  'your-domain.com',
+  'admin@yourdomain.com',
+  'phlix.yourdomain.com',
+  'your-server',
+  'your-host',
+];
 
 /** Read a corpus file (relative to ROOT). */
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -122,15 +133,28 @@ function corpusMatches(re) {
 describe('placeholder host convention (website-034 / S-web-033)', () => {
   it('ships exactly one --domain placeholder value across the corpus', () => {
     const offenders = corpusMatches(DOMAIN_VALUE).filter(([, host]) => host !== PLACEHOLDER_HOST);
-    deepStrictEqual(offenders, [], `--domain values must all be ${PLACEHOLDER_HOST}: ${JSON.stringify(offenders)}`);
-    ok(corpusMatches(DOMAIN_VALUE).length >= 50, 'the arm must be scanning a populated corpus, not a vacuous one');
+    deepStrictEqual(
+      offenders,
+      [],
+      `--domain values must all be ${PLACEHOLDER_HOST}: ${JSON.stringify(offenders)}`,
+    );
+    ok(
+      corpusMatches(DOMAIN_VALUE).length >= 50,
+      'the arm must be scanning a populated corpus, not a vacuous one',
+    );
   });
 
   it('keeps the admin-email partner at the RFC 2606 reserved placeholder', () => {
     // Only email-shaped values count: prose mentions like "via --domain and
     // --admin-email." carry no value and must not match.
-    const offenders = corpusMatches(/--admin-email\s+([^\s<"]*@[^"\s<]+)/g).filter(([, email]) => email !== PLACEHOLDER_EMAIL);
-    deepStrictEqual(offenders, [], `--admin-email values must all be ${PLACEHOLDER_EMAIL}: ${JSON.stringify(offenders)}`);
+    const offenders = corpusMatches(/--admin-email\s+([^\s<"]*@[^"\s<]+)/g).filter(
+      ([, email]) => email !== PLACEHOLDER_EMAIL,
+    );
+    deepStrictEqual(
+      offenders,
+      [],
+      `--admin-email values must all be ${PLACEHOLDER_EMAIL}: ${JSON.stringify(offenders)}`,
+    );
   });
 
   it('nets every deviant host spelling, wherever it hides', () => {
@@ -150,11 +174,16 @@ describe('placeholder host convention (website-034 / S-web-033)', () => {
     ];
     for (const sample of cured) {
       const hosts = [...sample.matchAll(DOMAIN_VALUE)].map((m) => m[1]);
-      const convicted = hosts.length ? hosts.filter((h) => h !== PLACEHOLDER_HOST) : [sample.match(/phlix\.yourdomain\.com/) && 'phlix.yourdomain.com'].filter(Boolean);
+      const convicted = hosts.length
+        ? hosts.filter((h) => h !== PLACEHOLDER_HOST)
+        : [sample.match(/phlix\.yourdomain\.com/) && 'phlix.yourdomain.com'].filter(Boolean);
       ok(convicted.length >= 1, `the sweep must convict this pre-step carrier: ${sample}`);
     }
     const honest = '<code>--domain phlix.example.com --admin-email you@example.com</code>';
-    strictEqual([...honest.matchAll(DOMAIN_VALUE)].filter((m) => m[1] !== PLACEHOLDER_HOST).length, 0);
+    strictEqual(
+      [...honest.matchAll(DOMAIN_VALUE)].filter((m) => m[1] !== PLACEHOLDER_HOST).length,
+      0,
+    );
     // r1 minor: the netted-token arms must also have teeth for the hosts the
     // first round left unnetted — these pre-r1 strings must each contain a
     // token the net now carries.
@@ -163,7 +192,10 @@ describe('placeholder host convention (website-034 / S-web-033)', () => {
       'your server is at <code>http://your-host:8096</code>',
     ];
     for (const sample of netted) {
-      ok(DEVIANT_HOSTS.some((t) => sample.includes(t)), `the token net must convict this pre-r1 host: ${sample}`);
+      ok(
+        DEVIANT_HOSTS.some((t) => sample.includes(t)),
+        `the token net must convict this pre-r1 host: ${sample}`,
+      );
     }
   });
 });
@@ -173,9 +205,16 @@ describe('placeholder host convention (website-034 / S-web-033)', () => {
 describe('font-sources $schema is local-resolvable', () => {
   it('the committed registry refs a file that exists beside it', () => {
     const registry = JSON.parse(read('shared/data/font-sources.json'));
-    match(registry.$schema, /^\.\/[A-Za-z0-9._-]+\.json$/, '$schema must be a relative ref into the repo, not a hosted URL');
+    match(
+      registry.$schema,
+      /^\.\/[A-Za-z0-9._-]+\.json$/,
+      '$schema must be a relative ref into the repo, not a hosted URL',
+    );
     const target = resolve(ROOT, 'shared/data', registry.$schema);
-    ok(existsSync(target), `registry $schema resolves to ${registry.$schema}, which is not in shared/data/`);
+    ok(
+      existsSync(target),
+      `registry $schema resolves to ${registry.$schema}, which is not in shared/data/`,
+    );
   });
 
   it('the generator writes the same relative ref (--sources cannot regenerate the phantom URL)', () => {
@@ -196,9 +235,29 @@ describe('font-sources $schema is local-resolvable', () => {
 // the schema's prose would be the same "documented but unchecked" failure the
 // finding is about.
 const SUBSET_KEYWORDS = new Set([
-  '$schema', '$id', 'title', 'description', '$defs', '$ref', 'type', 'const', 'enum',
-  'required', 'properties', 'additionalProperties', 'propertyNames', 'patternProperties',
-  'minProperties', 'items', 'prefixItems', 'minItems', 'pattern', 'minLength', 'oneOf', 'anyOf', 'allOf',
+  '$schema',
+  '$id',
+  'title',
+  'description',
+  '$defs',
+  '$ref',
+  'type',
+  'const',
+  'enum',
+  'required',
+  'properties',
+  'additionalProperties',
+  'propertyNames',
+  'patternProperties',
+  'minProperties',
+  'items',
+  'prefixItems',
+  'minItems',
+  'pattern',
+  'minLength',
+  'oneOf',
+  'anyOf',
+  'allOf',
 ]);
 
 function resolveRef(ref, root) {
@@ -208,14 +267,22 @@ function resolveRef(ref, root) {
 
 function typeOk(t, data) {
   switch (t) {
-    case 'object': return typeof data === 'object' && data !== null && !Array.isArray(data);
-    case 'array': return Array.isArray(data);
-    case 'string': return typeof data === 'string';
-    case 'number': return typeof data === 'number' && Number.isFinite(data);
-    case 'integer': return Number.isInteger(data);
-    case 'boolean': return typeof data === 'boolean';
-    case 'null': return data === null;
-    default: throw new Error(`subset validator: unsupported type "${t}"`);
+    case 'object':
+      return typeof data === 'object' && data !== null && !Array.isArray(data);
+    case 'array':
+      return Array.isArray(data);
+    case 'string':
+      return typeof data === 'string';
+    case 'number':
+      return typeof data === 'number' && Number.isFinite(data);
+    case 'integer':
+      return Number.isInteger(data);
+    case 'boolean':
+      return typeof data === 'boolean';
+    case 'null':
+      return data === null;
+    default:
+      throw new Error(`subset validator: unsupported type "${t}"`);
   }
 }
 
@@ -223,7 +290,10 @@ function typeOk(t, data) {
 function validate(schema, data, root, at = '') {
   const errs = [];
   for (const key of Object.keys(schema)) {
-    if (!SUBSET_KEYWORDS.has(key)) throw new Error(`subset validator: unsupported keyword "${key}" — extend the validator, never skip the check`);
+    if (!SUBSET_KEYWORDS.has(key))
+      throw new Error(
+        `subset validator: unsupported keyword "${key}" — extend the validator, never skip the check`,
+      );
   }
   if (schema.$ref) return validate(resolveRef(schema.$ref, root), data, root, at);
 
@@ -231,34 +301,42 @@ function validate(schema, data, root, at = '') {
     const types = Array.isArray(schema.type) ? schema.type : [schema.type];
     if (!types.some((t) => typeOk(t, data))) errs.push(`${at}: type, expected ${types.join('|')}`);
   }
-  if (schema.const !== undefined && data !== schema.const) errs.push(`${at}: const ${JSON.stringify(schema.const)}`);
+  if (schema.const !== undefined && data !== schema.const)
+    errs.push(`${at}: const ${JSON.stringify(schema.const)}`);
   if (schema.enum && !schema.enum.includes(data)) errs.push(`${at}: not in enum`);
   if (typeof data === 'string') {
-    if (schema.pattern && !new RegExp(schema.pattern).test(data)) errs.push(`${at}: pattern ${schema.pattern}`);
+    if (schema.pattern && !new RegExp(schema.pattern).test(data))
+      errs.push(`${at}: pattern ${schema.pattern}`);
     if (schema.minLength != null && data.length < schema.minLength) errs.push(`${at}: minLength`);
   }
   if (Array.isArray(data)) {
     if (schema.minItems != null && data.length < schema.minItems) errs.push(`${at}: minItems`);
-    if (schema.items) data.forEach((el, i) => errs.push(...validate(schema.items, el, root, `${at}[${i}]`)));
+    if (schema.items)
+      data.forEach((el, i) => errs.push(...validate(schema.items, el, root, `${at}[${i}]`)));
   }
   if (typeOk('object', data)) {
     for (const req of schema.required ?? []) {
       if (!(req in data)) errs.push(`${at}: missing required "${req}"`);
     }
-    if (schema.minProperties != null && Object.keys(data).length < schema.minProperties) errs.push(`${at}: minProperties`);
+    if (schema.minProperties != null && Object.keys(data).length < schema.minProperties)
+      errs.push(`${at}: minProperties`);
     if (schema.propertyNames) {
-      for (const name of Object.keys(data)) errs.push(...validate(schema.propertyNames, name, root, `${at}.<name ${name}>`));
+      for (const name of Object.keys(data))
+        errs.push(...validate(schema.propertyNames, name, root, `${at}.<name ${name}>`));
     }
     const props = schema.properties ?? {};
     for (const [k, v] of Object.entries(data)) {
       if (props[k]) errs.push(...validate(props[k], v, root, `${at}.${k}`));
-      else if (schema.additionalProperties === false) errs.push(`${at}: additional property "${k}"`);
-      else if (typeof schema.additionalProperties === 'object') errs.push(...validate(schema.additionalProperties, v, root, `${at}.${k}`));
+      else if (schema.additionalProperties === false)
+        errs.push(`${at}: additional property "${k}"`);
+      else if (typeof schema.additionalProperties === 'object')
+        errs.push(...validate(schema.additionalProperties, v, root, `${at}.${k}`));
     }
   }
   if (schema.oneOf) {
     const hits = schema.oneOf.filter((branch) => validate(branch, data, root, at).length === 0);
-    if (hits.length !== 1) errs.push(`${at}: oneOf matched ${hits.length} branches, expected exactly 1`);
+    if (hits.length !== 1)
+      errs.push(`${at}: oneOf matched ${hits.length} branches, expected exactly 1`);
   }
   return errs;
 }
@@ -269,8 +347,15 @@ describe('font-sources schema is real and the registry obeys it', () => {
 
   it('the schema document is itself a draft 2020-12 schema', () => {
     strictEqual(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
-    ok(schema.$defs?.family && schema.$defs?.face, 'the family/face definitions the registry refs must exist');
-    strictEqual(registry.$schema, `./${schema.$id}`, '$id must equal the file name the registry ref resolves to');
+    ok(
+      schema.$defs?.family && schema.$defs?.face,
+      'the family/face definitions the registry refs must exist',
+    );
+    strictEqual(
+      registry.$schema,
+      `./${schema.$id}`,
+      '$id must equal the file name the registry ref resolves to',
+    );
   });
 
   it('the real registry validates clean against the shipped schema', () => {
@@ -279,17 +364,47 @@ describe('font-sources schema is real and the registry obeys it', () => {
 
   it('has teeth: four breaks of the registry each convict', () => {
     const cases = [
-      ['a hosted phantom ref', (r) => { r.$schema = 'https://phlix.dev/schema/font-sources-1.json'; }, /\$schema|pattern|const/],
-      ['a face with a truncated digest', (r) => { Object.values(r.families)[0].faces[Object.keys(Object.values(r.families)[0].faces)[0]].sha256 = 'deadbeef'; }, /sha256/],
-      ['an unknown top-level key', (r) => { r.extra = true; }, /additional property "extra"/],
-      ['a family missing its licence', (r) => { delete Object.values(r.families)[0].licence; }, /missing required "licence"/],
+      [
+        'a hosted phantom ref',
+        (r) => {
+          r.$schema = 'https://phlix.dev/schema/font-sources-1.json';
+        },
+        /\$schema|pattern|const/,
+      ],
+      [
+        'a face with a truncated digest',
+        (r) => {
+          Object.values(r.families)[0].faces[
+            Object.keys(Object.values(r.families)[0].faces)[0]
+          ].sha256 = 'deadbeef';
+        },
+        /sha256/,
+      ],
+      [
+        'an unknown top-level key',
+        (r) => {
+          r.extra = true;
+        },
+        /additional property "extra"/,
+      ],
+      [
+        'a family missing its licence',
+        (r) => {
+          delete Object.values(r.families)[0].licence;
+        },
+        /missing required "licence"/,
+      ],
     ];
     for (const [label, mutate, expect] of cases) {
       const broken = structuredClone(registry);
       mutate(broken);
       const errs = validate(schema, broken, schema);
       ok(errs.length >= 1, `conviction leg "${label}" caught nothing`);
-      match(errs.join('\n'), expect, `conviction leg "${label}" convicted for the wrong reason: ${errs[0]}`);
+      match(
+        errs.join('\n'),
+        expect,
+        `conviction leg "${label}" convicted for the wrong reason: ${errs[0]}`,
+      );
     }
   });
 });
@@ -305,7 +420,11 @@ describe('no shipped source points at the phantom phlix.dev host', () => {
       ...globSync('*.html', { cwd: ROOT }),
     ];
     const hits = corpus.filter((rel) => read(rel).includes('phlix.dev'));
-    deepStrictEqual(hits, [], 'phlix.dev is not a hosted property — no shipped file may direct a reader there');
+    deepStrictEqual(
+      hits,
+      [],
+      'phlix.dev is not a hosted property — no shipped file may direct a reader there',
+    );
   });
 });
 
@@ -339,30 +458,53 @@ describe('every github.com/detain ref in a shipped page names a branch that exis
       [],
       `github.com/detain/* has no "main" branch (only master); a blob/main URL is an unfetchable schema, the same defect website-034 is about: ${JSON.stringify(offenders)}`,
     );
-    ok(detainRefHits(BLOB_REF).length >= 100, 'the arm must be scanning a populated corpus, not a vacuous one');
+    ok(
+      detainRefHits(BLOB_REF).length >= 100,
+      'the arm must be scanning a populated corpus, not a vacuous one',
+    );
   });
 
   it('every raw.githubusercontent.com/detain ref is master or a v-pinned tag', () => {
-    const offenders = detainRefHits(RAW_DETAIN_REF).filter(([, ref]) => ref !== 'master' && !/^v[0-9]/.test(ref));
-    deepStrictEqual(offenders, [], `raw refs must be master or a v-pinned tag: ${JSON.stringify(offenders)}`);
+    const offenders = detainRefHits(RAW_DETAIN_REF).filter(
+      ([, ref]) => ref !== 'master' && !/^v[0-9]/.test(ref),
+    );
+    deepStrictEqual(
+      offenders,
+      [],
+      `raw refs must be master or a v-pinned tag: ${JSON.stringify(offenders)}`,
+    );
   });
 
   it('has teeth: the r1 landing blob/main URL and the original phlix.dev URL both convict', () => {
     // The exact string that landed in f93ee895 must convict this arm — that is
     // the regression it was written for.
-    const r1Landing = 'https://github.com/detain/phlix-shared/blob/main/schemas/manifest.schema.json';
+    const r1Landing =
+      'https://github.com/detain/phlix-shared/blob/main/schemas/manifest.schema.json';
     strictEqual([...r1Landing.matchAll(BLOB_REF)].filter((m) => m[1] !== 'master').length, 1);
     // The cure string must pass.
-    const cure = 'https://raw.githubusercontent.com/detain/phlix-shared/master/schemas/manifest.schema.json';
-    strictEqual([...cure.matchAll(RAW_DETAIN_REF)].filter((m) => m[1] !== 'master' && !/^v[0-9]/.test(m[1])).length, 0);
+    const cure =
+      'https://raw.githubusercontent.com/detain/phlix-shared/master/schemas/manifest.schema.json';
+    strictEqual(
+      [...cure.matchAll(RAW_DETAIN_REF)].filter((m) => m[1] !== 'master' && !/^v[0-9]/.test(m[1]))
+        .length,
+      0,
+    );
     // A tag-pinned installer URL (the install-command family) must pass too.
-    const tagPinned = 'https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh';
-    strictEqual([...tagPinned.matchAll(RAW_DETAIN_REF)].filter((m) => m[1] !== 'master' && !/^v[0-9]/.test(m[1])).length, 0);
+    const tagPinned =
+      'https://raw.githubusercontent.com/detain/phlix-server/v1.2.3/scripts/install.sh';
+    strictEqual(
+      [...tagPinned.matchAll(RAW_DETAIN_REF)].filter(
+        (m) => m[1] !== 'master' && !/^v[0-9]/.test(m[1]),
+      ).length,
+      0,
+    );
     // And the plugin card must now cite the machine-fetchable document, not a
     // GitHub HTML page: a $schema value must return JSON.
     const card = read('sites/pop-art-explosion/plugins.html');
     ok(
-      card.includes('raw.githubusercontent.com/detain/phlix-shared/master/schemas/manifest.schema.json'),
+      card.includes(
+        'raw.githubusercontent.com/detain/phlix-shared/master/schemas/manifest.schema.json',
+      ),
       'the plugin contract card must cite the raw (JSON-returning) manifest schema URL on master',
     );
     ok(!card.includes('blob/main'), 'the plugin contract card must not cite a blob/main URL');

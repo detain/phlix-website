@@ -134,8 +134,7 @@ function runBuild(cwd) {
   }
 }
 
-const sha8 = (abs) =>
-  createHash('sha256').update(readFileSync(abs)).digest('hex').slice(0, 8);
+const sha8 = (abs) => createHash('sha256').update(readFileSync(abs)).digest('hex').slice(0, 8);
 
 const REF_ATTR = /\b(?:href|src)="([^"]+)"/g;
 
@@ -268,11 +267,7 @@ test('law 3: mutating one asset moves its query and nobody else’s', () => {
   const before = pageStamps(join(dir, 'dist'), 'alpha-kit/index.html');
   assert.ok(before.get('css/theme.css') && before.get('js/main.js'), 'baseline stamps missing');
 
-  writeFileSync(
-    join(dir, 'sites', 'alpha-kit', 'js', 'main.js'),
-    'console.log("BETA");\n',
-    'utf8',
-  );
+  writeFileSync(join(dir, 'sites', 'alpha-kit', 'js', 'main.js'), 'console.log("BETA");\n', 'utf8');
   assert.equal(runBuild(dir).code, 0, 'rebuild after asset mutation failed');
   const after = pageStamps(join(dir, 'dist'), 'alpha-kit/index.html');
 

@@ -97,8 +97,11 @@ const NAMED_008 = BASELINE_FILES.filter(
     ].some((kit) => f === `sites/${kit}/js/main.js`),
 );
 
-/** es-check 9.9.1 report shape, exactly as the 2026-12-03 probe captured it. */
-function escheckReport(files, checked = 152) {
+/** es-check 9.9.1 report shape, exactly as the 2026-12-03 probe captured it.
+ *  Default checked count is the S-web-030-measured corpus (156: 152 shipped
+ *  source JS + the 4 generated dist/assets/js/*.js files) — any default below
+ *  MIN_CHECKED_FILES would make every PASS fixture a floor violation. */
+function escheckReport(files, checked = 156) {
   const lines = [`info: ES-Check: checking ${checked} files...`];
   if (files.length > 0) {
     lines.push(`error: ES-Check: there were ${files.length} ES version matching errors.`);
@@ -108,7 +111,7 @@ function escheckReport(files, checked = 152) {
         '      ES-Check Error:',
         '      ----',
         `      · erroring file: ${file} at ${file}:1:0`,
-        "      · error: SyntaxError: Unexpected token (1:0)",
+        '      · error: SyntaxError: Unexpected token (1:0)',
         '      · see the printed err.stack below for context',
         '      ----',
         '',
@@ -135,21 +138,49 @@ describe('baseline integrity (the scoreboard)', () => {
 
   it('every entry exists on disk, is classed honestly, and carries the serial pointer + escalation date', () => {
     for (const [file, entry] of BASELINE_PENDING_FIXES) {
-      assert.ok(existsSync(resolve(ROOT, file)), `baseline names ${file} which no longer exists — delete the row`);
-      assert.ok(['008', 'es2020', 'esm'].includes(entry.klass), `${file} class ${entry.klass} unknown`);
-      assert.match(entry.reason, /probe 2026-12-03|probe@|es2019 probe/, `${file} reason must date its measurement`);
-      assert.ok(entry.reason.includes(SERIAL_POINTER), `${file} reason must point at ${SERIAL_POINTER}`);
-      assert.ok(entry.reason.includes(ESCALATE_BY), `${file} reason must carry the ${ESCALATE_BY} escalation frame`);
-      assert.match(entry.reason, /DELETE this entry|DELETE|must go|removed/, `${file} reason must state the removal plan`);
+      assert.ok(
+        existsSync(resolve(ROOT, file)),
+        `baseline names ${file} which no longer exists — delete the row`,
+      );
+      assert.ok(
+        ['008', 'es2020', 'esm'].includes(entry.klass),
+        `${file} class ${entry.klass} unknown`,
+      );
+      assert.match(
+        entry.reason,
+        /probe 2026-12-03|probe@|es2019 probe/,
+        `${file} reason must date its measurement`,
+      );
+      assert.ok(
+        entry.reason.includes(SERIAL_POINTER),
+        `${file} reason must point at ${SERIAL_POINTER}`,
+      );
+      assert.ok(
+        entry.reason.includes(ESCALATE_BY),
+        `${file} reason must carry the ${ESCALATE_BY} escalation frame`,
+      );
+      assert.match(
+        entry.reason,
+        /DELETE this entry|DELETE|must go|removed/,
+        `${file} reason must state the removal plan`,
+      );
     }
   });
 
   it('target, patterns and corpus floor are the measured ones', () => {
     assert.equal(ES_TARGET, 'es2019');
-    assert.deepEqual(CHECK_PATTERNS, ['sites/*/js/*.js', 'shared/assets/js/*.js']);
+    // S-web-030 (website-031): the generated dist/assets/js/*.js — kit-manifest
+    // included — joined the corpus, so the floor scans the shipped artifact
+    // after generation, not just the sources that produced it. The CI legs
+    // moved BELOW the build step for that reason.
+    assert.deepEqual(CHECK_PATTERNS, [
+      'sites/*/js/*.js',
+      'shared/assets/js/*.js',
+      'dist/assets/js/*.js',
+    ]);
     assert.ok(
-      MIN_CHECKED_FILES >= 152,
-      'floor may only be raised from the measured corpus (175 at the 2026-12-03 probe; 152 re-anchored by S-website-29 after pruning 23 unreferenced JS files), never lowered',
+      MIN_CHECKED_FILES >= 156,
+      'floor may only be raised from the measured corpus (175 at the 2026-12-03 probe; 152 re-anchored by S-website-29 after pruning 23 unreferenced JS files; 156 re-anchored by S-web-030 when the 4 generated dist/assets/js/*.js files joined), never lowered',
     );
   });
 });
@@ -170,7 +201,7 @@ describe('decide() — warn-then-block semantics', () => {
   it('PASSES fully green only when nothing fails AND the baseline has been emptied', () => {
     // exit 0, zero failures, baseline FULL → every row is stale: warn-only debt
     // cannot persist silently once the floor would be fully enforceable.
-    const full = decide({ exitCode: 0, output: escheckReport([], 152) });
+    const full = decide({ exitCode: 0, output: escheckReport([], 156) });
     assert.equal(full.code, EXIT_VIOLATION);
     assert.deepEqual(full.stale, BASELINE_FILES);
 
@@ -226,7 +257,7 @@ describe('decide() — anti-neutering (structural errors are never green)', () =
   });
 
   it('nonzero exit naming zero files exits 2 (broken run, unread verdict)', () => {
-    const v = decide({ exitCode: 1, output: escheckReport([], 152) });
+    const v = decide({ exitCode: 1, output: escheckReport([], 156) });
     assert.equal(v.code, EXIT_STRUCTURE_ERROR);
     assert.match(v.problems.join('\n'), /while naming ZERO failing files/);
   });
@@ -238,7 +269,9 @@ describe('decide() — anti-neutering (structural errors are never green)', () =
   });
 
   it('collectReport extracts paths only from the pinned bullet shape', () => {
-    const { checked, files } = collectReport(escheckReport(['sites/a/js/x.js', 'sites/b/js/y.js'], 42));
+    const { checked, files } = collectReport(
+      escheckReport(['sites/a/js/x.js', 'sites/b/js/y.js'], 42),
+    );
     assert.equal(checked, 42);
     assert.deepEqual([...files].sort(), ['sites/a/js/x.js', 'sites/b/js/y.js']);
   });
@@ -258,14 +291,21 @@ describe('CI + deploy wiring', () => {
   it('the mirror legs exist on both workflows with the !cancelled() guard', () => {
     const lint = readFileSync(resolve(ROOT, '.github/workflows/lint.yml'), 'utf8');
     const pages = readFileSync(resolve(ROOT, '.github/workflows/pages.yml'), 'utf8');
-    for (const [name, body] of [['lint.yml', lint], ['pages.yml', pages]]) {
+    for (const [name, body] of [
+      ['lint.yml', lint],
+      ['pages.yml', pages],
+    ]) {
       assert.ok(
         body.includes('run: npm run lint:es-floor'),
         `${name} must run the ES floor leg (deploy-gate mirrors command sets — keep them equal)`,
       );
       const step = body.split('\n').findIndex((l) => l.trim() === 'run: npm run lint:es-floor');
       assert.ok(step > 0);
-      assert.match(body.split('\n')[step - 1], /if: \$\{\{ !cancelled\(\) \}\}/, `${name}: es-floor leg must carry !cancelled()`);
+      assert.match(
+        body.split('\n')[step - 1],
+        /if: \$\{\{ !cancelled\(\) \}\}/,
+        `${name}: es-floor leg must carry !cancelled()`,
+      );
     }
   });
 
@@ -281,7 +321,10 @@ describe('CI + deploy wiring', () => {
 
   it('the commands lint.yml already ran are byte-unchanged in spirit: lint:js body and aggregate lint untouched', () => {
     assert.equal(pkg.scripts['lint:js'], 'node tools/lint.mjs js');
-    assert.match(pkg.scripts.lint, /run-p --continue-on-error --aggregate-output --print-name lint:html lint:css lint:js/);
+    assert.match(
+      pkg.scripts.lint,
+      /run-p --continue-on-error --aggregate-output --print-name lint:html lint:css lint:js/,
+    );
   });
 });
 

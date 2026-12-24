@@ -47,7 +47,16 @@ import {
 // tools (tools/retired/, see its README); `reviews` is the phlix review scratch
 // tree; the rest are build output, dependencies or non-shipped assets.
 const EXCLUDE_DIRS = new Set([
-  'node_modules', 'dist', 'vendor', '.git', 'coverage', '.github', 'img', 'docs', 'reviews', 'retired',
+  'node_modules',
+  'dist',
+  'vendor',
+  '.git',
+  'coverage',
+  '.github',
+  'img',
+  'docs',
+  'reviews',
+  'retired',
 ]);
 const EXCLUDE_FILES = new Set([]);
 

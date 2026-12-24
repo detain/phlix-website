@@ -655,7 +655,7 @@ const FORBIDDEN = [
   ],
   [
     /\b(?:native\s+roku\s+channel|roku\s+channel|native\s+channel|roku\b)[a-z .,:—–"'()\n]{0,40}?(?<!\bno\s)(?<!\bnot\s)(?<!\bnever\s)\.(?:deb|rpm|flatpak|snap)(?![-\w])/i,
-    'the M12 Roku-side wrong-format claim of the non-dot-zip family (r9 ask-2 per review M-WEBSITE-12__r8 finding 2: a Roku card naming a dot-deb/dot-rpm/dot-flatpak/dot-snap deliverable — no estate artifact ships under those extensions, and the TRUE name cannot launder the FORMAT: phlix.dot-deb CONVICTS because the phlix lookbehind is .zip-only, since phlix.zip is the honest deliverable while no phlix.deb exists; negation-guarded like the store arms — the bare words apt/dpkg/rpm stay free, the DOT-EXTENSION form binds; the r12 move lands the r10 cure-spec artifact-end guard (?![-\w]) — the extension must END the token, so hyphen-suffixed identifiers like the shipped .rpm-gauge CSS family are outside the class by construction, not by pairing luck; same guard on the mirror, both TV-side arms, and both bridges)',
+    'the M12 Roku-side wrong-format claim of the non-dot-zip family (r9 ask-2 per review M-WEBSITE-12__r8 finding 2: a Roku card naming a dot-deb/dot-rpm/dot-flatpak/dot-snap deliverable — no estate artifact ships under those extensions, and the TRUE name cannot launder the FORMAT: phlix.dot-deb CONVICTS because the phlix lookbehind is .zip-only, since phlix.zip is the honest deliverable while no phlix.deb exists; negation-guarded like the store arms — the bare words apt/dpkg/rpm stay free, the DOT-EXTENSION form binds; the r12 move lands the r10 cure-spec artifact-end guard (?![-\\w]) — the extension must END the token, so hyphen-suffixed identifiers like the shipped .rpm-gauge CSS family are outside the class by construction, not by pairing luck; same guard on the mirror, both TV-side arms, and both bridges)',
   ],
   [
     /(?<!\bno\s)(?<!\bnot\s)(?<!\bnever\s)\.(?:deb|rpm|flatpak|snap)(?![-\w])[a-z .,:—–"'()\n]{0,40}?\b(?:native\s+roku\s+channel|roku\s+channel|native\s+channel|roku)\b/i,
@@ -2249,7 +2249,7 @@ function tizenDirectWhileAway(sents) {
       /\b(?:away|anywhere|out of the house)\b/i.test(s),
   );
 }
-const CENSUS_REPO_RE = /github\.com|phlix-tizen|tizen-client|[-_.\/"]tizen["'`._\/-]|keyword/i;
+const CENSUS_REPO_RE = /github\.com|phlix-tizen|tizen-client|[-_./"]tizen["'`._/-]|keyword/i;
 function censusRepoContext(line, col) {
   return CENSUS_REPO_RE.test(line.slice(Math.max(0, col - 50), col + 52));
 }

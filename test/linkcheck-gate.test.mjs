@@ -46,14 +46,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-} from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -87,10 +80,7 @@ test('the links target scans the built artifact, not the source tree', () => {
     /dist\/\*\*\/\*\.html/,
     'links must scan dist/**/*.html — sites/ contains 62 site directories that are never deployed, and every absolute self-reference in them is a guaranteed 404',
   );
-  assert.ok(
-    !/'sites\/\*\*\/\*\.html'/.test(linksLine),
-    'links must NOT scan sites/**/*.html',
-  );
+  assert.ok(!/'sites\/\*\*\/\*\.html'/.test(linksLine), 'links must NOT scan sites/**/*.html');
 });
 
 test('linkinator concurrency is capped far below its default of 100', () => {

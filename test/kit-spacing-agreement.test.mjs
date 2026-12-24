@@ -51,7 +51,11 @@ describe('spacing token naming + length normalization', () => {
     strictEqual(normalizeSpacingPx('24px'), 24);
     strictEqual(normalizeSpacingPx(' 1.5rem '), 24);
     strictEqual(normalizeSpacingPx('0'), 0);
-    strictEqual(normalizeSpacingPx('var(--gap)'), null, 'a chain is CSS-side business, not a literal');
+    strictEqual(
+      normalizeSpacingPx('var(--gap)'),
+      null,
+      'a chain is CSS-side business, not a literal',
+    );
     strictEqual(normalizeSpacingPx('calc(100% - 4px)'), null);
     strictEqual(normalizeSpacingPx('auto'), null);
   });
@@ -68,15 +72,24 @@ describe('spacingAgreementFindings: hand-layer agreement semantics', () => {
   it('convicts a divergent literal pair, naming both px values', () => {
     const r = spacingAgreementFindings(kit16, 'alpha', new Map([['--space-4', '20px']]));
     strictEqual(r.length, 1);
-    match(r[0], /kit alpha spacing_scale declares 16px \(--space-4\) but shipped --space-4 is 20px \(20px\)/);
+    match(
+      r[0],
+      /kit alpha spacing_scale declares 16px \(--space-4\) but shipped --space-4 is 20px \(20px\)/,
+    );
     match(r[0], /phlix-website-008/);
   });
 
   it('compares a rem hand value against the px ladder by its px head', () => {
     // 1rem == 16px at the root the corpus assumes: agreeing, so silent.
-    strictEqual(spacingAgreementFindings(kit16, 'alpha', new Map([['--space-4', '1rem']])).length, 0);
+    strictEqual(
+      spacingAgreementFindings(kit16, 'alpha', new Map([['--space-4', '1rem']])).length,
+      0,
+    );
     // 1.25rem == 20px != 16px: a real divergence, so it convicts.
-    strictEqual(spacingAgreementFindings(kit16, 'alpha', new Map([['--space-4', '1.25rem']])).length, 1);
+    strictEqual(
+      spacingAgreementFindings(kit16, 'alpha', new Map([['--space-4', '1.25rem']])).length,
+      1,
+    );
   });
 
   it('skips a hand value stated as a chain, not a literal (colours-fence law)', () => {
@@ -93,12 +106,20 @@ describe('spacingAgreementFindings: hand-layer agreement semantics', () => {
     // android-dreams names --space-5 by index (24px), not value/4 (20px): the
     // second vocabulary is documented, so the fence must not double-report it.
     ok(SPACING_DIALECTS.has('android-dreams'));
-    const r = spacingAgreementFindings({ spacing_scale: [20] }, 'android-dreams', new Map([['--space-5', '24px']]));
+    const r = spacingAgreementFindings(
+      { spacing_scale: [20] },
+      'android-dreams',
+      new Map([['--space-5', '24px']]),
+    );
     strictEqual(r.length, 0, 'a dialect slug is mute — the hand layer owns the vocabulary');
   });
 
   it('a kit that declares NO spacing_scale is itself a finding (website-008 returning)', () => {
-    const r = spacingAgreementFindings({ colors: { primary: '#112233' } }, 'alpha', new Map([['--space-4', '16px']]));
+    const r = spacingAgreementFindings(
+      { colors: { primary: '#112233' } },
+      'alpha',
+      new Map([['--space-4', '16px']]),
+    );
     strictEqual(r.length, 1);
     match(r[0], /declares no spacing_scale/);
   });
@@ -115,18 +136,29 @@ describe('spacingTokenEntries: the generated-layer emission semantics', () => {
     strictEqual(e[0].varName, '--space-1');
     strictEqual(e[0].value, '4px');
     strictEqual(e[2].varName, '--space-24');
-    ok(e[0].role.startsWith('spacing:'), 'entries carry a spacing: role the mirror compares as lengths');
+    ok(
+      e[0].role.startsWith('spacing:'),
+      'entries carry a spacing: role the mirror compares as lengths',
+    );
   });
 
   it('shadow-skips a name the hand layer owns with a DIFFERENT value (no generated contradiction)', () => {
     // The colour leg refuses to mint a shadow-divergence; so does spacing: the
     // hand value wins and the emitter stays silent on that name.
-    const e = spacingTokenEntries({ spacing_scale: [16] }, 'alpha', new Map([['--space-4', '20px']]));
+    const e = spacingTokenEntries(
+      { spacing_scale: [16] },
+      'alpha',
+      new Map([['--space-4', '20px']]),
+    );
     strictEqual(e.length, 0);
   });
 
   it('emits a name the hand layer already states identically (redundant, consistent)', () => {
-    const e = spacingTokenEntries({ spacing_scale: [16] }, 'alpha', new Map([['--space-4', '16px']]));
+    const e = spacingTokenEntries(
+      { spacing_scale: [16] },
+      'alpha',
+      new Map([['--space-4', '16px']]),
+    );
     strictEqual(e.length, 1);
   });
 
@@ -153,7 +185,9 @@ describe('spacingTokenEntries: the generated-layer emission semantics', () => {
 describe('the shipped corpus agrees with its declared spacing', () => {
   it('every kit declares a spacing_scale (the 8 keyless dialect kits are cured)', async () => {
     const missing = [];
-    for (const file of readdirSync(join(ROOT, 'brand-kits')).filter((n) => n.endsWith('.js')).sort()) {
+    for (const file of readdirSync(join(ROOT, 'brand-kits'))
+      .filter((n) => n.endsWith('.js'))
+      .sort()) {
       const mod = await import(pathToFileURL(join(ROOT, 'brand-kits', file)).href);
       const kit = mod.default ?? mod.brandKit;
       if (!kit) continue;
@@ -166,7 +200,9 @@ describe('the shipped corpus agrees with its declared spacing', () => {
     const findings = [];
     let compared = 0;
     let surface = 0;
-    for (const file of readdirSync(join(ROOT, 'brand-kits')).filter((n) => n.endsWith('.js')).sort()) {
+    for (const file of readdirSync(join(ROOT, 'brand-kits'))
+      .filter((n) => n.endsWith('.js'))
+      .sort()) {
       const mod = await import(pathToFileURL(join(ROOT, 'brand-kits', file)).href);
       const kit = mod.default ?? mod.brandKit;
       if (!kit) continue;
@@ -194,7 +230,9 @@ describe('the shipped corpus agrees with its declared spacing', () => {
     // Take a law-consistent non-dialect site, flip one shipped --space-* to a
     // value the kit does not declare, and prove check 24's own function convicts.
     let target = null;
-    for (const file of readdirSync(join(ROOT, 'brand-kits')).filter((n) => n.endsWith('.js')).sort()) {
+    for (const file of readdirSync(join(ROOT, 'brand-kits'))
+      .filter((n) => n.endsWith('.js'))
+      .sort()) {
       const mod = await import(pathToFileURL(join(ROOT, 'brand-kits', file)).href);
       const kit = mod.default ?? mod.brandKit;
       const slug = kit?.slug || basename(file, '.js');

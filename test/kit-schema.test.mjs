@@ -32,7 +32,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { after, describe, it } from 'node:test';
 
 import { SITE_URL } from '../tools/gen-sitemap.mjs';
-import { firstFamily, kitAccent, kitColorSource, kitColors, kitDesignTokenDivergences, kitDisplayName, kitFontsView, kitMetaProblems } from '../tools/kit-schema.mjs';
+import {
+  firstFamily,
+  kitAccent,
+  kitColorSource,
+  kitColors,
+  kitDesignTokenDivergences,
+  kitDisplayName,
+  kitFontsView,
+  kitMetaProblems,
+} from '../tools/kit-schema.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KITS_DIR = join(ROOT, 'brand-kits');
@@ -96,7 +105,11 @@ describe('kit-schema: colours', () => {
   it('colors BEATS palette where a kit carries both (stellar-command, terraform)', async () => {
     for (const slug of ['stellar-command', 'terraform']) {
       const kit = await realKit(slug);
-      strictEqual(kitColorSource(kit, slug), kit.colors, `${slug}: colors is the canonical spelling`);
+      strictEqual(
+        kitColorSource(kit, slug),
+        kit.colors,
+        `${slug}: colors is the canonical spelling`,
+      );
     }
   });
 
@@ -104,7 +117,10 @@ describe('kit-schema: colours', () => {
     match(String(throws(() => kitColors({}, 'ghost'))), /no colour group/);
     match(String(throws(() => kitColors({ colors: '#112233' }, 'ghost'))), /no colour group/);
     match(String(throws(() => kitColors({ colors: {} }, 'ghost'))), /no usable hex/);
-    match(String(throws(() => kitColors({ palette: { bg: 'rgba(0,0,0,.5)' } }, 'ghost'))), /no usable hex/);
+    match(
+      String(throws(() => kitColors({ palette: { bg: 'rgba(0,0,0,.5)' } }, 'ghost'))),
+      /no usable hex/,
+    );
     // accent reaches the same wall as colors (it is derived from the same source)
     match(String(throws(() => kitAccent({}, 'ghost'))), /no colour group/);
   });
@@ -177,7 +193,10 @@ describe('kit-schema: type', () => {
       String(throws(() => kitFontsView({ typography: { scale: { base: '16px' } } }, 'ghost'))),
       /no usable font role/,
     );
-    match(String(throws(() => kitFontsView({ typography: { displayLetterSpacing: '1px' } }, 'ghost'))), /no usable font role/);
+    match(
+      String(throws(() => kitFontsView({ typography: { displayLetterSpacing: '1px' } }, 'ghost'))),
+      /no usable font role/,
+    );
     match(String(throws(() => kitFontsView({}, 'ghost'))), /no type declaration/);
     match(
       String(throws(() => kitFontsView({ fonts: { scale: { base: '1rem' } } }, 'ghost'))),
@@ -199,8 +218,14 @@ describe('kit-schema: every shipped kit maps through the normalizer', () => {
 
   it('the pin is the denominator (>= 79 kits, each normalized four ways)', async () => {
     ok(pin.count >= 79, `expected at least the 79 shipped kits, pin says ${pin.count}`);
-    const files = readdirSync(KITS_DIR).filter((f) => f.endsWith('.js') && !f.endsWith('.worklog.js'));
-    strictEqual(files.length, pin.count, 'pin and directory must agree before normalizing anything');
+    const files = readdirSync(KITS_DIR).filter(
+      (f) => f.endsWith('.js') && !f.endsWith('.worklog.js'),
+    );
+    strictEqual(
+      files.length,
+      pin.count,
+      'pin and directory must agree before normalizing anything',
+    );
 
     const broken = [];
     for (const slug of pin.kits.map((f) => f.replace(/\.js$/, ''))) {
@@ -210,7 +235,9 @@ describe('kit-schema: every shipped kit maps through the normalizer', () => {
         ok(kitAccent(kit, slug), 'accent');
         notStrictEqual(kitDisplayName(kit, slug), slug, 'display name must differ from slug');
         ok(
-          Object.values(kitFontsView(kit, slug)).some((v) => v && typeof v === 'object' && v.family),
+          Object.values(kitFontsView(kit, slug)).some(
+            (v) => v && typeof v === 'object' && v.family,
+          ),
           'at least one family-bearing font role',
         );
       } catch (err) {
@@ -239,7 +266,11 @@ function makeFixture(kits, { pinFiles = null } = {}) {
     writeFileSync(join(dir, 'brand-kits', name), body, 'utf8');
     const slug = name.replace(/\.js$/, '');
     mkdirSync(join(dir, 'sites', slug), { recursive: true });
-    writeFileSync(join(dir, 'sites', slug, 'index.html'), '<html><head></head><body>x</body></html>', 'utf8');
+    writeFileSync(
+      join(dir, 'sites', slug, 'index.html'),
+      '<html><head></head><body>x</body></html>',
+      'utf8',
+    );
     mkdirSync(join(dir, 'sites', slug, 'img'), { recursive: true });
     writeFileSync(join(dir, 'sites', slug, 'img', 'og.png'), 'png', 'utf8');
   }
@@ -284,7 +315,7 @@ describe('tools/build.mjs through the normalizer', () => {
       'ghost-palette.js':
         "export default { slug: 'ghost-palette', meta: { name: 'Ghost Palette' }, " +
         "palette: { secondary: '#223344', primary: '#112233' }, " +
-        "typography: { display: \"'Ghost Serif', serif\" } };\n",
+        'typography: { display: "\'Ghost Serif\', serif" } };\n',
     });
     const { code, stderr } = runBuild(dir);
     strictEqual(code, 0, `expected a clean build, got:\n${stderr}`);
@@ -296,7 +327,8 @@ describe('tools/build.mjs through the normalizer', () => {
 
   it('reds on an unknown colour shape, naming the kit (THE MUTATION PROOF)', () => {
     const dir = makeFixture({
-      'alpha.js': "export default { slug: 'alpha', name: 'Alpha', colors: { primary: '#112233' } };\n",
+      'alpha.js':
+        "export default { slug: 'alpha', name: 'Alpha', colors: { primary: '#112233' } };\n",
       'unknown-shape.js':
         "export default { slug: 'unknown-shape', name: 'Unknown', hues: { primary: '#112233' } };\n",
     });
@@ -378,7 +410,11 @@ describe('kit-schema: design_tokens-vs-roles agreement (phlix-website-001)', () 
           slug: 'extras',
           colors: { primary: { hex: '#EB0043' } },
           design_tokens: {
-            color: { '--color-primary': '#EB0043', '--color-focus': '#C70039', '--color-glow': '#FF8800' },
+            color: {
+              '--color-primary': '#EB0043',
+              '--color-focus': '#C70039',
+              '--color-glow': '#FF8800',
+            },
           },
         },
         'extras',
@@ -401,22 +437,38 @@ describe('kit-schema: design_tokens-vs-roles agreement (phlix-website-001)', () 
   });
 
   it('no design_tokens block acquits (the block is optional); a non-object color THROWS', () => {
-    deepStrictEqual(kitDesignTokenDivergences({ slug: 'bare', colors: { primary: '#112233' } }, 'bare'), []);
     deepStrictEqual(
-      kitDesignTokenDivergences({ slug: 'nocolor', colors: { primary: '#112233' }, design_tokens: { spacing: {} } }, 'nocolor'),
+      kitDesignTokenDivergences({ slug: 'bare', colors: { primary: '#112233' } }, 'bare'),
+      [],
+    );
+    deepStrictEqual(
+      kitDesignTokenDivergences(
+        { slug: 'nocolor', colors: { primary: '#112233' }, design_tokens: { spacing: {} } },
+        'nocolor',
+      ),
       [],
     );
     match(
-      String(throws(() => kitDesignTokenDivergences(
-        { slug: 'bad', colors: { primary: '#112233' }, design_tokens: { color: '#AABBCC' } }, 'bad',
-      ))),
+      String(
+        throws(() =>
+          kitDesignTokenDivergences(
+            { slug: 'bad', colors: { primary: '#112233' }, design_tokens: { color: '#AABBCC' } },
+            'bad',
+          ),
+        ),
+      ),
       /not an object/,
     );
     // tokens present but no mappable colour group — the fail-loud wall of this file
     match(
-      String(throws(() => kitDesignTokenDivergences(
-        { slug: 'ghost', design_tokens: { color: { '--color-primary': '#112233' } } }, 'ghost',
-      ))),
+      String(
+        throws(() =>
+          kitDesignTokenDivergences(
+            { slug: 'ghost', design_tokens: { color: { '--color-primary': '#112233' } } },
+            'ghost',
+          ),
+        ),
+      ),
       /no colour group/,
     );
   });
@@ -425,7 +477,9 @@ describe('kit-schema: design_tokens-vs-roles agreement (phlix-website-001)', () 
     const findings = kitDesignTokenDivergences(await realKit('apex-predator'), 'apex-predator');
     ok(findings.length >= 1, 'apex-predator ships the documented divergence');
     ok(
-      findings.some((f) => f.includes('--color-primary') && f.includes('#C70039') && f.includes('#EB0043')),
+      findings.some(
+        (f) => f.includes('--color-primary') && f.includes('#C70039') && f.includes('#EB0043'),
+      ),
       `the primary contradiction must be named, got:\n${findings.join('\n')}`,
     );
   });
@@ -439,7 +493,14 @@ describe('kit-schema: design_tokens-vs-roles agreement (phlix-website-001)', () 
     const SELFCHECK = join(ROOT, 'tools', 'selfcheck.mjs');
     const run = (slug) => {
       try {
-        return { code: 0, out: execFileSync(process.execPath, [SELFCHECK, '--site', slug], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) };
+        return {
+          code: 0,
+          out: execFileSync(process.execPath, [SELFCHECK, '--site', slug], {
+            cwd: ROOT,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+          }),
+        };
       } catch (err) {
         return { code: err.status ?? 1, out: String(err.stdout ?? '') + String(err.stderr ?? '') };
       }
@@ -483,7 +544,13 @@ describe('kit-schema: required meta + enums (phlix-website-021)', () => {
       [],
     );
     // depth is optional — seven kits ship none and pass
-    deepStrictEqual(kitMetaProblems({ slug: 'y', metadata: { schema_version: '1.0', kit_type: 'variation' } }, 'y'), []);
+    deepStrictEqual(
+      kitMetaProblems(
+        { slug: 'y', metadata: { schema_version: '1.0', kit_type: 'variation' } },
+        'y',
+      ),
+      [],
+    );
   });
 
   it('a planted MISSING schema_version or kit_type convicts by name', () => {
@@ -500,8 +567,18 @@ describe('kit-schema: required meta + enums (phlix-website-021)', () => {
     strictEqual(neither.length, 2, 'both keys missing must report both findings');
 
     // empty / wrong-typed stamps are as unstamped as absent ones
-    match(String(kitMetaProblems(stamped({ metadata: { schema_version: '  ', kit_type: 'base' } }), 'ok')[0]), /non-empty string/);
-    match(String(kitMetaProblems(stamped({ metadata: { schema_version: 2, kit_type: 'base' } }), 'ok')[0]), /non-empty string/);
+    match(
+      String(
+        kitMetaProblems(stamped({ metadata: { schema_version: '  ', kit_type: 'base' } }), 'ok')[0],
+      ),
+      /non-empty string/,
+    );
+    match(
+      String(
+        kitMetaProblems(stamped({ metadata: { schema_version: 2, kit_type: 'base' } }), 'ok')[0],
+      ),
+      /non-empty string/,
+    );
   });
 
   it('an off-enum depth convicts; every accepted dialect acquits', () => {
@@ -559,7 +636,11 @@ describe('kit-schema: required meta + enums (phlix-website-021)', () => {
       const sv = meta.schema_version ?? kit.schema_version;
       const kt = meta.kit_type ?? kit.kit_type;
       ok(typeof sv === 'string' && sv.trim(), `${slug}: stamped`);
-      strictEqual(kt, 'base', `${slug}: every shipped kit is a base parent (zero variations exist)`);
+      strictEqual(
+        kt,
+        'base',
+        `${slug}: every shipped kit is a base parent (zero variations exist)`,
+      );
     }
   });
 

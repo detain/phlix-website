@@ -91,8 +91,17 @@ test('the declared budget constants are the seat numbers', () => {
   assert.equal(BODY_NEAR_DUP_PAIR_BUDGET, 12711, 'measured 2026-12-24 at tip ea50cd1e');
   assert.deepEqual(
     [...NEAR_DUP_FAMILIES],
-    ['index.html', 'features.html', 'clients.html', 'download.html', 'plugins.html',
-      'docs.html', 'hub.html', 'about.html', '404.html'],
+    [
+      'index.html',
+      'features.html',
+      'clients.html',
+      'download.html',
+      'plugins.html',
+      'docs.html',
+      'hub.html',
+      'about.html',
+      '404.html',
+    ],
   );
 });
 
@@ -207,14 +216,17 @@ test('evaluate: budget rise convicts, equal or lower acquits', () => {
 
 test('evaluate: vacuity and family-vanish laws fire', () => {
   const empty = evaluateNearDup({
-    sites: 0, perFamily: [], pairs: [], totalPairs: 0, hardClones: [], worst: null,
+    sites: 0,
+    perFamily: [],
+    pairs: [],
+    totalPairs: 0,
+    hardClones: [],
+    worst: null,
   });
   assert.equal(empty.ok, false);
   assert.match(empty.errors.join('\n'), /green by silence/);
 
-  const scan = syntheticScan([
-    { family: 'index.html', a: 'p', b: 'q', sim: SIMILARITY_THRESHOLD },
-  ]);
+  const scan = syntheticScan([{ family: 'index.html', a: 'p', b: 'q', sim: SIMILARITY_THRESHOLD }]);
   // syntheticScan carries all families; drop one to plant the vanish shape.
   scan.perFamily = scan.perFamily.filter((r) => r.family !== 'features.html');
   const missing = evaluateNearDup(scan);

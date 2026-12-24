@@ -91,12 +91,20 @@ test('every sites/*/js/main.js that builds an IntersectionObserver feature-detec
     if (!/new\s+IntersectionObserver\s*\(/.test(src)) continue;
     if (!src.includes(IO_TOKEN)) offenders.push(slug);
   }
-  assert.deepEqual(offenders, [], `kits building IntersectionObserver without the token: ${offenders.join(', ')}`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `kits building IntersectionObserver without the token: ${offenders.join(', ')}`,
+  );
 });
 
 test('the shared root gallery.js feature-detects its IntersectionObservers', () => {
   const src = readFileSync(join(ROOT, 'shared', 'assets', 'js', 'gallery.js'), 'utf8');
-  assert.match(src, /new\s+IntersectionObserver\s*\(/, 'gallery still uses IO (guards, not removal)');
+  assert.match(
+    src,
+    /new\s+IntersectionObserver\s*\(/,
+    'gallery still uses IO (guards, not removal)',
+  );
   assert.ok(src.includes(IO_TOKEN), 'gallery.js carries the feature-detect token');
 });
 

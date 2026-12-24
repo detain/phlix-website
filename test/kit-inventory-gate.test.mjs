@@ -87,7 +87,11 @@ function makeFixture(kits, { pinFiles = null, pinCount = null, sites = true } = 
     if (!sites) continue;
     const slug = name.replace(/\.js$/, '');
     mkdirSync(join(dir, 'sites', slug), { recursive: true });
-    writeFileSync(join(dir, 'sites', slug, 'index.html'), '<html><head></head><body>x</body></html>', 'utf8');
+    writeFileSync(
+      join(dir, 'sites', slug, 'index.html'),
+      '<html><head></head><body>x</body></html>',
+      'utf8',
+    );
     mkdirSync(join(dir, 'sites', slug, 'img'), { recursive: true });
     writeFileSync(join(dir, 'sites', slug, 'img', 'og.png'), 'png', 'utf8');
   }
@@ -114,7 +118,11 @@ function makeFixture(kits, { pinFiles = null, pinCount = null, sites = true } = 
 /** Never throws; always reports code + both streams. */
 function run(cmd, args, cwd) {
   try {
-    const stdout = execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const stdout = execFileSync(cmd, args, {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     return { code: 0, stdout, stderr: '' };
   } catch (err) {
     return { code: err.status ?? 1, stdout: err.stdout ?? '', stderr: err.stderr ?? '' };
@@ -151,7 +159,10 @@ for (const tool of TOOLS) {
     // THE CONTROL ARM. Without a green from the same code path, every red below
     // is consistent with a tool that has simply been broken outright.
     it('exits 0 on a complete corpus and PRINTS ITS DENOMINATOR', () => {
-      const dir = makeFixture({ 'alpha.js': validKit('alpha', 'Alpha'), 'beta.js': validKit('beta', 'Beta') });
+      const dir = makeFixture({
+        'alpha.js': validKit('alpha', 'Alpha'),
+        'beta.js': validKit('beta', 'Beta'),
+      });
       const { code, stdout, stderr } = tool.run(dir);
       strictEqual(code, 0, `expected a clean run, got:\n${stderr}`);
       match(
@@ -247,7 +258,11 @@ for (const tool of TOOLS) {
       const dir = makeFixture({ 'alpha.js': validKit('alpha', 'Alpha') }, { pinCount: 7 });
       const { code, stdout, stderr } = tool.run(dir);
       notStrictEqual(code, 0, 'an internally inconsistent pin must be fatal');
-      match(stdout + stderr, /internally inconsistent/, 'the failure must say the pin disagrees with itself');
+      match(
+        stdout + stderr,
+        /internally inconsistent/,
+        'the failure must say the pin disagrees with itself',
+      );
     });
   });
 }
@@ -258,14 +273,31 @@ for (const tool of TOOLS) {
 // through both and the verdicts compared.
 describe('tools/build.mjs and tools/kit-inventory.mjs agree', () => {
   const cases = [
-    ['complete corpus', () => makeFixture({ 'alpha.js': validKit('alpha', 'A'), 'beta.js': validKit('beta', 'B') }), 0],
-    ['syntax error', () => makeFixture({ 'alpha.js': validKit('alpha', 'A'), 'broken.js': 'export default { bad key: 1 };\n' }), 1],
     [
-      'deleted kit',
-      () => makeFixture({ 'alpha.js': validKit('alpha', 'A') }, { pinFiles: ['alpha.js', 'gamma.js'] }),
+      'complete corpus',
+      () => makeFixture({ 'alpha.js': validKit('alpha', 'A'), 'beta.js': validKit('beta', 'B') }),
+      0,
+    ],
+    [
+      'syntax error',
+      () =>
+        makeFixture({
+          'alpha.js': validKit('alpha', 'A'),
+          'broken.js': 'export default { bad key: 1 };\n',
+        }),
       1,
     ],
-    ['unpinned kit', () => makeFixture({ 'alpha.js': validKit('alpha', 'A') }, { pinFiles: [] }), 1],
+    [
+      'deleted kit',
+      () =>
+        makeFixture({ 'alpha.js': validKit('alpha', 'A') }, { pinFiles: ['alpha.js', 'gamma.js'] }),
+      1,
+    ],
+    [
+      'unpinned kit',
+      () => makeFixture({ 'alpha.js': validKit('alpha', 'A') }, { pinFiles: [] }),
+      1,
+    ],
   ];
 
   for (const [label, mk, expectZero] of cases) {
@@ -347,7 +379,11 @@ describe('tools/lint.mjs pins the brand-kits sub-corpus independently', () => {
   it('reds when the brand-kit slice SHRINKS below the pin', () => {
     const { code, stdout, stderr } = runLintJs(lintFixture({ kitCount: 2, pinCount: 3 }));
     notStrictEqual(code, 0, 'a shrunken sub-corpus must red lint:js');
-    match(stdout + stderr, /contributed 2 file\(s\) to the lint corpus but .*pins 3/, `got:\n${stdout}\n${stderr}`);
+    match(
+      stdout + stderr,
+      /contributed 2 file\(s\) to the lint corpus but .*pins 3/,
+      `got:\n${stdout}\n${stderr}`,
+    );
   });
 
   // ⚠ THE ANTI-VACUITY CASE for the LINT gate. Zero brand kits leaves the other
@@ -360,7 +396,11 @@ describe('tools/lint.mjs pins the brand-kits sub-corpus independently', () => {
     writeFileSync(join(dir, 'tools', 'filler.mjs'), 'export const x = 1;\n', 'utf8');
     const { code, stdout, stderr } = runLintJs(dir);
     notStrictEqual(code, 0, 'an empty brand-kit slice must red lint:js');
-    match(stdout + stderr, /contributed 0 file\(s\) to the lint corpus but .*pins 3/, `got:\n${stdout}\n${stderr}`);
+    match(
+      stdout + stderr,
+      /contributed 0 file\(s\) to the lint corpus but .*pins 3/,
+      `got:\n${stdout}\n${stderr}`,
+    );
   });
 
   // ⚠ THE MUTATION THAT SURVIVED THE FIRST VERSION OF THIS CHECK, and the
@@ -377,12 +417,20 @@ describe('tools/lint.mjs pins the brand-kits sub-corpus independently', () => {
     const neutered = src.replace("patterns: ['brand-kits/*.js',", "patterns: ['brand-kits/*.jsx',");
     // Non-vacuity: a replace that matched nothing would leave the tool intact
     // and this test would assert a red that never had a cause.
-    notStrictEqual(neutered, src, 'the glob mutation did not apply — this test would prove nothing');
+    notStrictEqual(
+      neutered,
+      src,
+      'the glob mutation did not apply — this test would prove nothing',
+    );
     writeFileSync(join(dir, 'tools', 'lint.mjs'), neutered, 'utf8');
 
     const { code, stdout, stderr } = runLintJs(dir);
     notStrictEqual(code, 0, 'a glob that no longer reaches the kits must red lint:js');
-    match(stdout + stderr, /contributed 0 file\(s\) to the lint corpus but .*pins 3/, `got:\n${stdout}\n${stderr}`);
+    match(
+      stdout + stderr,
+      /contributed 0 file\(s\) to the lint corpus but .*pins 3/,
+      `got:\n${stdout}\n${stderr}`,
+    );
   });
 
   it('reds on a pin of zero — a pin that pins nothing', () => {

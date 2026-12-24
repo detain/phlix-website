@@ -53,7 +53,10 @@ function expectedMenu() {
     .map((s) => {
       const run = s.run.trim();
       if (run.includes('\n')) {
-        assert.ok(s.name, `multi-line run step has no name to pin: ${JSON.stringify(run.slice(0, 40))}...`);
+        assert.ok(
+          s.name,
+          `multi-line run step has no name to pin: ${JSON.stringify(run.slice(0, 40))}...`,
+        );
         return { kind: 'step name', value: s.name };
       }
       return { kind: 'command', value: run };
@@ -116,7 +119,10 @@ test('the README menu names no gate the workflow does not run (README -> workflo
     ...readmeSection().matchAll(/npm run [a-z][a-z0-9:-]*/g),
     ...readmeSection().matchAll(/node (?:scripts|tools)\/[a-z-]+\.mjs/g),
   ].map((m) => m[0]);
-  assert.ok(claimed.length > 0, 'the README menu contains no commands at all — vacuous ghost check');
+  assert.ok(
+    claimed.length > 0,
+    'the README menu contains no commands at all — vacuous ghost check',
+  );
   for (const cmd of claimed) {
     assert.ok(
       realCommands.has(cmd),

@@ -65,18 +65,31 @@ export const ES_TARGET = 'es2019';
  * these unexpanded; es-check globs internally — same shape as the 2026-12-03
  * probe that measured the baseline). Any pattern change must keep the floor
  * below honest, or the gate reddens on checked < MIN_CHECKED_FILES.
+ *
+ * `dist/assets/js/*.js` added by website-031 (step S-web-030): the generated
+ * kit-manifest.js (plus gallery.js, error-shim.js, error-manifest.js copies)
+ * was invisible to this floor — the scan ran BEFORE the build emitted it, so
+ * the single largest shipped JS file (27KB of build-generated JSON-as-JS)
+ * could ship ES2020+ syntax past every es-check leg. The gate legs in
+ * lint.yml/pages.yml now run AFTER `npm run build` for exactly this reason.
+ * Anti-vacuity is free here: es-check 9.9.2 exits nonzero with NO
+ * `checking N files` summary when any pattern matches nothing (measured), so
+ * an unbuilt dist/ lands in EXIT_STRUCTURE_ERROR (2), never a green — the
+ * leg cannot silently check less than it claims.
  */
-export const CHECK_PATTERNS = ['sites/*/js/*.js', 'shared/assets/js/*.js'];
+export const CHECK_PATTERNS = ['sites/*/js/*.js', 'shared/assets/js/*.js', 'dist/assets/js/*.js'];
 
 /**
  * Corpus floor from the 2026-12-03 probe (175 files), re-anchored to 152 the
- * same day by S-website-29: its dist sweep pruned 23 unreferenced shipped JS
- * files (8 of them baselined rows below), 175→152, measured at red rather
- * than guessed. File counts only grow as kits are added; a drop below 152
+ * same day by S-website-29 (its dist sweep pruned 23 unreferenced shipped JS
+ * files, 175→152), and raised to 156 by S-web-030 when the four generated
+ * dist/assets/js/*.js files (kit-manifest.js, gallery.js, error-shim.js,
+ * error-manifest.js) joined the corpus — 156 measured at the widened tip,
+ * not guessed. File counts only grow as kits are added; a drop below 156
  * means the patterns stopped matching shipped JS, which is a vacuous-green
  * vector, not a win.
  */
-export const MIN_CHECKED_FILES = 152;
+export const MIN_CHECKED_FILES = 156;
 
 /** Fix lanes that must delete entries as they clear, and the escalation frame. */
 export const SERIAL_POINTER = 'S-website-20/33';
@@ -146,7 +159,10 @@ function baselineReason(file, klass, loc) {
 
 /** Exact GHSA-style discipline: every tolerated failure is listed by name. */
 export const BASELINE_PENDING_FIXES = new Map(
-  BASELINE_ROWS.map(([file, klass, loc]) => [file, { klass, loc, reason: baselineReason(file, klass, loc) }]),
+  BASELINE_ROWS.map(([file, klass, loc]) => [
+    file,
+    { klass, loc, reason: baselineReason(file, klass, loc) },
+  ]),
 );
 
 const MAX_BUFFER_BYTES = 32 * 1024 * 1024;
@@ -218,7 +234,9 @@ export function decide({ exitCode, output, spawnError = null }) {
       unknown: [],
       stale: [],
       problems: [
-        error instanceof EsFloorGateError ? error.message : `es-check parse failed: ${error.message}`,
+        error instanceof EsFloorGateError
+          ? error.message
+          : `es-check parse failed: ${error.message}`,
       ],
     };
   }
@@ -277,7 +295,9 @@ export function main() {
     console.log(`::warning file=${file}::es-floor: ${BASELINE_PENDING_FIXES.get(file).reason}`);
   }
   for (const file of verdict.unknown) {
-    console.error(`::error file=${file}::es-floor: fails ${ES_TARGET} and is not baselined — old engines parse-die on this file`);
+    console.error(
+      `::error file=${file}::es-floor: fails ${ES_TARGET} and is not baselined — old engines parse-die on this file`,
+    );
   }
   for (const problem of verdict.problems) {
     console.error(`es-floor-gate: ${problem}`);
@@ -287,7 +307,7 @@ export function main() {
       verdict.warn.length === 0
         ? `es-floor-gate: PASS — ${verdict.checked} shipped JS file(s) parse at ${ES_TARGET}; floor fully enforced`
         : `es-floor-gate: PASS (warn) — ${verdict.warn.length}/${BASELINE_PENDING_FIXES.size} baseline file(s) still ` +
-          `fail ${ES_TARGET} (warnings above; ${SERIAL_POINTER} owns clearing them), 0 new failures`,
+            `fail ${ES_TARGET} (warnings above; ${SERIAL_POINTER} owns clearing them), 0 new failures`,
     );
   }
   return verdict.code;

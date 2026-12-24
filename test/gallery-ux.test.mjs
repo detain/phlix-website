@@ -382,8 +382,8 @@ test('law 6: static enhancement survives WITHOUT IntersectionObserver (no previe
   assert.equal(dom.staticGrid.children.length, 12, 'static grid lost its rows');
   assert.equal(dom.count.textContent, '12 brand kits · 12 live', 'no-IO run skipped the count');
   assert.equal(dom.subtitle.textContent, 'INSTRUCTION');
-  const withIframes = dom.staticGrid.children.filter(
-    (li) => li.children.some((c) => c.tagName === 'IFRAME'),
+  const withIframes = dom.staticGrid.children.filter((li) =>
+    li.children.some((c) => c.tagName === 'IFRAME'),
   );
   assert.equal(withIframes.length, 0, 'a preview iframe was created without IntersectionObserver');
 });

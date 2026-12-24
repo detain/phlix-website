@@ -100,9 +100,7 @@ function ships(relPath) {
   );
 }
 
-const DOWNLOAD_PAGES = TRACKED.filter(
-  (p) => /^sites\/[^/]+\/download\.html$/.test(p) && ships(p),
-);
+const DOWNLOAD_PAGES = TRACKED.filter((p) => /^sites\/[^/]+\/download\.html$/.test(p) && ships(p));
 
 // The client roster: shared/content.json clients[] models five native clients;
 // mobile is the protected party, the others are TRIGGERS. github.com/detain is
@@ -128,9 +126,7 @@ const TERMINAL_ANCHOR = /href="clients\.html#(roku|tizen|windows|mobile|dlna)"/g
 function structureFindings(html) {
   const findings = [];
   if (otherClientHref(html) && !mobileHref(html)) {
-    const linked = OTHER_CLIENTS.filter((k) =>
-      html.includes(`href="${CLIENT}${k}-client`),
-    );
+    const linked = OTHER_CLIENTS.filter((k) => html.includes(`href="${CLIENT}${k}-client`));
     findings.push(
       `arm A: page href-links ${linked.join('+')}-client but leaves phlix-mobile-client unlinked ` +
         `(the M-WEBSITE-08 "no mobile link" class — restore the mobile card/button riding the sibling idiom)`,
@@ -208,9 +204,7 @@ test('structure law 3: the M-WEBSITE-08 structural cures stay cured (named pins)
 
   // Disposition 2 — cyber-pursuit's added mobile card keeps its /releases link.
   assert.ok(
-    read('cyber-pursuit/download.html').includes(
-      `href="${CLIENT}mobile-client/releases"`,
-    ),
+    read('cyber-pursuit/download.html').includes(`href="${CLIENT}mobile-client/releases"`),
     'sites/cyber-pursuit/download.html lost the mobile card link added by M-WEBSITE-08',
   );
 
@@ -259,15 +253,15 @@ test('structure law 4 (teeth): planted amputations convict in every trigger idio
   }
   // Two clients linked, mobile dropped from an otherwise-full page: still one
   // clean conviction, and the message names the survivors.
-  const survivors = structureFindings(
-    SINGLE_CLIENT('windows') + SINGLE_CLIENT('roku'),
-  );
+  const survivors = structureFindings(SINGLE_CLIENT('windows') + SINGLE_CLIENT('roku'));
   assert.equal(survivors.length, 1);
   assert.match(survivors[0], /windows\+roku-client/);
 
   // The roster idiom: the #mobile row dropped from a full portal-mini chain.
   const roster = (terms) =>
-    terms.map((t) => `<a href="clients.html#${t}" class="portal-mini" role="listitem">x</a>`).join('\n');
+    terms
+      .map((t) => `<a href="clients.html#${t}" class="portal-mini" role="listitem">x</a>`)
+      .join('\n');
   const gutted = structureFindings(roster(['roku', 'tizen', 'windows', 'dlna']));
   assert.equal(gutted.length, 1, 'teeth: a #mobile-less terminal roster escaped arm B');
   assert.match(gutted[0], /^arm B:/);

@@ -79,7 +79,11 @@ function makeRoot(css) {
     JSON.stringify({ count: 1, kits: ['probe.js'] }, null, 2),
     'utf8',
   );
-  writeFileSync(join(dir, 'sites', 'probe', 'index.html'), '<html><head></head><body>x</body></html>', 'utf8');
+  writeFileSync(
+    join(dir, 'sites', 'probe', 'index.html'),
+    '<html><head></head><body>x</body></html>',
+    'utf8',
+  );
   writeFileSync(join(dir, 'sites', 'probe', 'img', 'og.png'), 'png', 'utf8');
   // One real pool file to aim good refs at.
   writeFileSync(join(dir, 'shared', 'assets', 'fonts', 'good-400-latin.woff2'), 'wOF2fake', 'utf8');

@@ -140,10 +140,14 @@ function git(cwd, args, env = {}) {
   return execFileSync(
     'git',
     [
-      '-c', 'user.name=Fixture Person',
-      '-c', 'user.email=fixture@example.invalid',
-      '-c', 'commit.gpgsign=false',
-      '-c', `core.hooksPath=${join(cwd, '.no-such-hooks')}`,
+      '-c',
+      'user.name=Fixture Person',
+      '-c',
+      'user.email=fixture@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
+      '-c',
+      `core.hooksPath=${join(cwd, '.no-such-hooks')}`,
       ...args,
     ],
     {
@@ -223,7 +227,11 @@ function shallowState(dir) {
 // --------------------------------------------------------------------------
 test('a non-git fixture build emits ZERO <lastmod> — not one leaked from this checkout', () => {
   const dir = makeFixture();
-  assert.equal(shallowState(dir), null, 'fixture unexpectedly sits in a git checkout — arm is vacuous');
+  assert.equal(
+    shallowState(dir),
+    null,
+    'fixture unexpectedly sits in a git checkout — arm is vacuous',
+  );
 
   const built = runBuild(dir);
   assert.equal(built.code, 0, `expected a clean build, got:\n${built.out}`);
@@ -324,8 +332,16 @@ test('a shallow clone emits ZERO <lastmod> — a graft date is a deploy stamp, n
   assert.equal(built.code, 0, `expected a clean build, got:\n${built.out}`);
 
   const root = readSitemap(shallow);
-  assert.equal(root.mods, 0, 'shallow build shipped <lastmod>: every page would claim the graft (deploy) date');
-  assert.equal(root.entries.get(`${SITE_URL}/`), null, 'root gallery entry carries a shallow-graft lastmod');
+  assert.equal(
+    root.mods,
+    0,
+    'shallow build shipped <lastmod>: every page would claim the graft (deploy) date',
+  );
+  assert.equal(
+    root.entries.get(`${SITE_URL}/`),
+    null,
+    'root gallery entry carries a shallow-graft lastmod',
+  );
   for (const slug of DEPLOYED) {
     const kit = readSitemap(shallow, `${slug}/sitemap.xml`);
     assert.equal(kit.mods, 0, `per-kit sitemap for ${slug} shipped <lastmod> from a shallow graft`);
@@ -341,7 +357,11 @@ test('this checkout answers for its own root entry — byte-equal to git log or 
   if (state === false) {
     assert.equal(root.mods, 1, 'full-history checkout: the root entry must carry a <lastmod>');
     const truth = git(ROOT, ['log', '-1', '--format=%cI', '--', 'index.html']);
-    assert.equal(root.entries.get(`${SITE_URL}/`), truth, 'root entry disagrees with git log -1 %cI -- index.html');
+    assert.equal(
+      root.entries.get(`${SITE_URL}/`),
+      truth,
+      'root entry disagrees with git log -1 %cI -- index.html',
+    );
   } else {
     assert.equal(
       root.mods,

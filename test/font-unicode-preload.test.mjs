@@ -148,17 +148,25 @@ describe('the shipped corpus declares the latin slice on every pool face', () =>
     const managed = sheets.filter((s) => readFileSync(s, 'utf8').includes('vendor-fonts:begin'));
     assert.ok(managed.length > 10, `expected managed sites, measured ${managed.length}`);
     const out = runPrettierCheck(managed);
-    assert.equal(out.status, 0, `prettier would rewrap the generated block:\n${out.stdout}${out.stderr}`);
+    assert.equal(
+      out.status,
+      0,
+      `prettier would rewrap the generated block:\n${out.stdout}${out.stderr}`,
+    );
   });
 });
 
 function runPrettierCheck(files) {
   try {
-    const stdout = execFileSync(join(ROOT, 'node_modules', '.bin', 'prettier'), ['--check', ...files], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const stdout = execFileSync(
+      join(ROOT, 'node_modules', '.bin', 'prettier'),
+      ['--check', ...files],
+      {
+        cwd: ROOT,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
     return { status: 0, stdout, stderr: '' };
   } catch (err) {
     return { status: err.status ?? 1, stdout: err.stdout ?? '', stderr: err.stderr ?? '' };
@@ -235,7 +243,9 @@ describe('vendor-fonts --emit preserves the unicode-range slice', () => {
           licence: { spdx: 'OFL-1.1', name: 'OFL', url: 'https://example.invalid/OFL.txt' },
           substitution: null,
           weights: ['400'],
-          faces: { 400: { ...face('anton-400-latin.woff2'), unicodeRange: 'U+0000-00FF, U+0152-0153' } },
+          faces: {
+            400: { ...face('anton-400-latin.woff2'), unicodeRange: 'U+0000-00FF, U+0152-0153' },
+          },
           usedBy: ['alpha-kit:headline'],
         },
         'Bebas Neue': {
@@ -250,7 +260,11 @@ describe('vendor-fonts --emit preserves the unicode-range slice', () => {
         },
       },
     };
-    writeFileSync(join(dir, 'shared', 'data', 'font-sources.json'), JSON.stringify(registry, null, 2), 'utf8');
+    writeFileSync(
+      join(dir, 'shared', 'data', 'font-sources.json'),
+      JSON.stringify(registry, null, 2),
+      'utf8',
+    );
     for (const f of ['anton-400-latin.woff2', 'bebas-neue-400-latin.woff2']) {
       writeFileSync(join(dir, 'shared', 'assets', 'fonts', f), 'wOF2-fixture');
     }
@@ -259,11 +273,15 @@ describe('vendor-fonts --emit preserves the unicode-range slice', () => {
 
   it('law 3: a captured range rides verbatim; a face predating the capture gets the latin constant', () => {
     const dir = makeEmitFixture();
-    execFileSync(process.execPath, [join(dir, 'tools', 'vendor-fonts.mjs'), '--emit', '--site', 'alpha-kit'], {
-      cwd: dir,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    execFileSync(
+      process.execPath,
+      [join(dir, 'tools', 'vendor-fonts.mjs'), '--emit', '--site', 'alpha-kit'],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
     const css = readFileSync(join(dir, 'sites', 'alpha-kit', 'css', 'base.css'), 'utf8');
     // The wrapped declaration is prettier's multi-line shape; compare the
     // VALUE with its line-wrapping folded away.
@@ -275,14 +293,26 @@ describe('vendor-fonts --emit preserves the unicode-range slice', () => {
         rangeOf(f.body),
       ]),
     );
-    assert.equal(byFamily['Anton'], 'U+0000-00FF, U+0152-0153', 'captured range did not ride verbatim');
-    assert.equal(byFamily['Bebas Neue'], LATIN_RANGE, 'uncaptured face did not get the latin constant');
+    assert.equal(
+      byFamily['Anton'],
+      'U+0000-00FF, U+0152-0153',
+      'captured range did not ride verbatim',
+    );
+    assert.equal(
+      byFamily['Bebas Neue'],
+      LATIN_RANGE,
+      'uncaptured face did not get the latin constant',
+    );
     // The wrapped declaration must be exactly what prettier prints — the
     // emitter's own assertPrettierStable ran during --emit, and it throws
     // rather than writing, so reaching here already proves the shape; this
     // re-proves it from the outside.
     const check = runPrettierCheck([join(dir, 'sites', 'alpha-kit', 'css', 'base.css')]);
-    assert.equal(check.status, 0, `emitted block is not prettier-stable:\n${check.stdout}${check.stderr}`);
+    assert.equal(
+      check.status,
+      0,
+      `emitted block is not prettier-stable:\n${check.stdout}${check.stderr}`,
+    );
   });
 });
 
@@ -320,8 +350,16 @@ describe('build stamps the hero-face preload', () => {
       JSON.stringify({ count: 1, kits: ['alpha-kit.js'] }),
       'utf8',
     );
-    writeFileSync(join(dir, 'sites', 'alpha-kit', 'css', 'theme.css'), 'body{color:#112233}\n', 'utf8');
-    writeFileSync(join(dir, 'sites', 'alpha-kit', 'js', 'main.js'), 'console.log("alpha");\n', 'utf8');
+    writeFileSync(
+      join(dir, 'sites', 'alpha-kit', 'css', 'theme.css'),
+      'body{color:#112233}\n',
+      'utf8',
+    );
+    writeFileSync(
+      join(dir, 'sites', 'alpha-kit', 'js', 'main.js'),
+      'console.log("alpha");\n',
+      'utf8',
+    );
     writeFileSync(join(dir, 'sites', 'alpha-kit', 'img', 'og.png'), 'png', 'utf8');
     writeFileSync(
       join(dir, 'sites', 'alpha-kit', 'css', 'base.css'),
@@ -331,7 +369,11 @@ describe('build stamps the hero-face preload', () => {
           `@font-face {\n  font-family: 'Anton';\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  src: url('../../assets/fonts/anton-400-latin.woff2') format('woff2');\n}\n`,
       'utf8',
     );
-    writeFileSync(join(dir, 'shared', 'assets', 'fonts', 'anton-400-latin.woff2'), 'wOF2-fixture', 'utf8');
+    writeFileSync(
+      join(dir, 'shared', 'assets', 'fonts', 'anton-400-latin.woff2'),
+      'wOF2-fixture',
+      'utf8',
+    );
 
     const page = (title) =>
       `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title>${extraHead}` +
@@ -361,7 +403,14 @@ describe('build stamps the hero-face preload', () => {
 
   function runBuild(cwd) {
     try {
-      return { code: 0, out: execFileSync(process.execPath, [BUILD], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) };
+      return {
+        code: 0,
+        out: execFileSync(process.execPath, [BUILD], {
+          cwd,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }),
+      };
     } catch (err) {
       return { code: err.status ?? 1, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };
     }
@@ -376,7 +425,11 @@ describe('build stamps the hero-face preload', () => {
     for (const page of ['index.html', 'features.html', '404.html']) {
       const html = readFileSync(join(dir, 'dist', 'alpha-kit', page), 'utf8');
       const hits = [...html.matchAll(PRELOAD)];
-      assert.equal(hits.length, 1, `${page}: expected exactly one font preload, found ${hits.length}`);
+      assert.equal(
+        hits.length,
+        1,
+        `${page}: expected exactly one font preload, found ${hits.length}`,
+      );
       assert.equal(hits[0][1], '../assets/fonts/anton-400-latin.woff2', `${page}: wrong hero file`);
       assert.ok(
         existsSync(resolve(join(dir, 'dist', 'alpha-kit'), hits[0][1])),
@@ -405,7 +458,11 @@ describe('build stamps the hero-face preload', () => {
     const r = runBuild(dir);
     assert.equal(r.code, 0, r.out);
     const html = readFileSync(join(dir, 'dist', 'alpha-kit', 'index.html'), 'utf8');
-    assert.equal([...html.matchAll(PRELOAD)].length, 0, 'stamped a face the site CSS does not declare');
+    assert.equal(
+      [...html.matchAll(PRELOAD)].length,
+      0,
+      'stamped a face the site CSS does not declare',
+    );
     assert.match(r.out, /hero font preload: 0 face\(s\) preloaded on 0 kit page\(s\)/);
   });
 
@@ -457,7 +514,11 @@ describe('build stamps the hero-face preload', () => {
     for (const page of ['index.html', 'features.html', '404.html']) {
       const html = readFileSync(join(dir, 'dist', 'alpha-kit', page), 'utf8');
       const hits = [...html.matchAll(PRELOAD)];
-      assert.equal(hits.length, 1, `${page}: expected exactly one font preload, found ${hits.length}`);
+      assert.equal(
+        hits.length,
+        1,
+        `${page}: expected exactly one font preload, found ${hits.length}`,
+      );
       assert.equal(
         hits[0][1],
         '../assets/fonts/anton-400-latin.woff2',

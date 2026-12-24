@@ -50,9 +50,26 @@
 //           proved by a fixture whose file count differs from the count in the
 //           original repo — see the comment on that test.
 
-import { deepStrictEqual, doesNotMatch, match, notStrictEqual, ok, strictEqual, throws } from 'node:assert/strict';
+import {
+  deepStrictEqual,
+  doesNotMatch,
+  match,
+  notStrictEqual,
+  ok,
+  strictEqual,
+  throws,
+} from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -114,7 +131,11 @@ function makeFixture(kits, { pinFiles = null } = {}) {
     writeFileSync(join(dir, 'brand-kits', name), body, 'utf8');
     const slug = name.replace(/\.js$/, '');
     mkdirSync(join(dir, 'sites', slug), { recursive: true });
-    writeFileSync(join(dir, 'sites', slug, 'index.html'), '<html><head></head><body>x</body></html>', 'utf8');
+    writeFileSync(
+      join(dir, 'sites', slug, 'index.html'),
+      '<html><head></head><body>x</body></html>',
+      'utf8',
+    );
     mkdirSync(join(dir, 'sites', slug, 'img'), { recursive: true });
     writeFileSync(join(dir, 'sites', slug, 'img', 'og.png'), 'png', 'utf8');
   }
@@ -182,7 +203,9 @@ describe('brand kits: every kit in the repo actually loads', () => {
         continue;
       }
       if (!kit || typeof kit !== 'object') {
-        failures.push(`${file}: no brand kit export (module.exports/window do not export under ESM)`);
+        failures.push(
+          `${file}: no brand kit export (module.exports/window do not export under ESM)`,
+        );
       }
     }
     deepStrictEqual(
@@ -203,8 +226,16 @@ describe('brand kits: the pin is the denominator', () => {
   it('expected-kits.json matches the directory exactly, both directions', () => {
     const missing = pin.kits.filter((f) => !kitFilesOnDisk.includes(f));
     const unpinned = kitFilesOnDisk.filter((f) => !pin.kits.includes(f));
-    deepStrictEqual(missing, [], 'pinned kits that are not on disk (deleted without updating the pin)');
-    deepStrictEqual(unpinned, [], 'kits on disk that are not pinned (added without updating the pin)');
+    deepStrictEqual(
+      missing,
+      [],
+      'pinned kits that are not on disk (deleted without updating the pin)',
+    );
+    deepStrictEqual(
+      unpinned,
+      [],
+      'kits on disk that are not pinned (added without updating the pin)',
+    );
   });
 });
 
@@ -223,7 +254,8 @@ describe('tools/build.mjs fails on a kit it cannot use', () => {
     const dir = makeFixture({
       'alpha.js': validKit('alpha', 'Alpha'),
       // Byte-for-byte the shape stellar-command.js and terraform.js shipped.
-      'silent.js': 'const k = { name: "Silent" };\nif (typeof module !== "undefined" && module.exports) {\n  module.exports = k;\n}\n',
+      'silent.js':
+        'const k = { name: "Silent" };\nif (typeof module !== "undefined" && module.exports) {\n  module.exports = k;\n}\n',
     });
     const { code, stderr } = runBuild(dir);
     notStrictEqual(code, 0, 'a kit that exports nothing must red the build');
@@ -330,7 +362,11 @@ describe('sites/<slug>/css/tokens.css: the kit-emitted base layer (S-website-06,
   // real repo's steady state under that fence.
   function withHandTokens(dir) {
     mkdirSync(join(dir, 'sites/alpha/css'), { recursive: true });
-    writeFileSync(join(dir, 'sites/alpha/css/base.css'), ':root {\n  --color-primary: #112233;\n}\n', 'utf8');
+    writeFileSync(
+      join(dir, 'sites/alpha/css/base.css'),
+      ':root {\n  --color-primary: #112233;\n}\n',
+      'utf8',
+    );
   }
 
   it('the committed generated layer mirrors every built kit, both directions', async () => {
@@ -357,9 +393,16 @@ describe('sites/<slug>/css/tokens.css: the kit-emitted base layer (S-website-06,
     const { code, stdout, stderr } = runBuild(dir);
     strictEqual(code, 0, `fixture build failed:\n${stderr}`);
     const src = readFileSync(join(dir, 'sites/alpha/css/tokens.css'), 'utf8');
-    match(src, /--color-primary: #123;/, "validKit's #112233 must emit shortened (stylelint color-hex-length)");
+    match(
+      src,
+      /--color-primary: #123;/,
+      "validKit's #112233 must emit shortened (stylelint color-hex-length)",
+    );
     match(src, /@copyright 2026 Joe Huss/);
-    ok(existsSync(join(dir, 'dist/alpha/css/tokens.css')), 'generated layer must ride the copy into dist/');
+    ok(
+      existsSync(join(dir, 'dist/alpha/css/tokens.css')),
+      'generated layer must ride the copy into dist/',
+    );
     const page = readFileSync(join(dir, 'dist/alpha/index.html'), 'utf8');
     // S-web-013 (finding phlix-website-014): the layer is INLINED, not
     // requested — the marker block carries the minified :root (this fixture
@@ -375,8 +418,14 @@ describe('sites/<slug>/css/tokens.css: the kit-emitted base layer (S-website-06,
       /<link\b[^>]*href=["']css\/tokens\.css/,
       'a blocking css/tokens.css request must not survive into dist bytes',
     );
-    match(stdout, /kit tokens: 1 sites\/<slug>\/css\/tokens\.css emitted \(1 new, 0 rewritten, 0 unchanged, 0 skipped\)/);
-    match(stdout, /token links: 1 injected \/ 0 pre-inlined \/ 0 blocking link\(s\) retired across 1 page\(s\)/);
+    match(
+      stdout,
+      /kit tokens: 1 sites\/<slug>\/css\/tokens\.css emitted \(1 new, 0 rewritten, 0 unchanged, 0 skipped\)/,
+    );
+    match(
+      stdout,
+      /token links: 1 injected \/ 0 pre-inlined \/ 0 blocking link\(s\) retired across 1 page\(s\)/,
+    );
   });
 
   it('the mirror reds on a planted mismatch, and on a stale declaration', async () => {
@@ -410,7 +459,11 @@ describe('sites/<slug>/css/tokens.css: the kit-emitted base layer (S-website-06,
       'utf8',
     );
     strictEqual(runBuild(dir).code, 0, 'a rebuild must not choke on a tampered base layer');
-    strictEqual(readFileSync(file, 'utf8'), canonical, 'rebuild must restore the exact canonical bytes');
+    strictEqual(
+      readFileSync(file, 'utf8'),
+      canonical,
+      'rebuild must restore the exact canonical bytes',
+    );
     strictEqual(runBuild(dir).code, 0);
     strictEqual(readFileSync(file, 'utf8'), canonical, 'emission must be idempotent across runs');
   });
@@ -418,7 +471,11 @@ describe('sites/<slug>/css/tokens.css: the kit-emitted base layer (S-website-06,
   it('two roles resolving to one token name is a fail-loud collision, never a silent drop', () => {
     throws(
       () =>
-        kitTokenEntries({ slug: 'x', name: 'X', colors: { background: '#0d1b2a', bg: '#112233' } }, 'x', null),
+        kitTokenEntries(
+          { slug: 'x', name: 'X', colors: { background: '#0d1b2a', bg: '#112233' } },
+          'x',
+          null,
+        ),
       /already claimed by/,
     );
   });
@@ -428,7 +485,11 @@ describe('sites/<slug>/css/tokens.css: the kit-emitted base layer (S-website-06,
     tempRoots.push(dir);
     mkdirSync(join(dir, 'site/css'), { recursive: true });
     writeFileSync(join(dir, 'site/index.html'), '<html><head></head><body>x</body></html>', 'utf8');
-    writeFileSync(join(dir, 'site/css/tokens.css'), ':root {\n  --color-primary: #123;\n}\n', 'utf8');
+    writeFileSync(
+      join(dir, 'site/css/tokens.css'),
+      ':root {\n  --color-primary: #123;\n}\n',
+      'utf8',
+    );
     throws(() => checkTokensLinks(dir, ['site']), /no inline tokens\.css layer/);
     // The S-web-013 accepted form: the inline marker, stamped link or not —
     // a page that still REQUESTS the file is now the violation, whichever

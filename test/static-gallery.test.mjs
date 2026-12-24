@@ -74,7 +74,10 @@ test('law 1: the built root ships a static grid with one card item per kit', () 
 
 test('law 2: every built kit is a canonical no-JS link in the shipped markup', () => {
   const built = MANIFEST.filter((k) => k.built);
-  assert.ok(built.length >= 3, `only ${built.length} built kit(s) in the manifest — is dist stale?`);
+  assert.ok(
+    built.length >= 3,
+    `only ${built.length} built kit(s) in the manifest — is dist stale?`,
+  );
   for (const kit of built) {
     assert.ok(
       ROOT_HTML.includes(`href="./${kit.slug}/"`),
@@ -110,7 +113,9 @@ test('law 3: nothing in the gallery path uses the non-canonical index.html form'
 
 test('law 4: template anchor + renderer contract — build owns static, JS enhances or falls back', () => {
   assert.ok(
-    TEMPLATE.includes('<!-- The build replaces this comment with static kit cards; gallery.js enhances. -->'),
+    TEMPLATE.includes(
+      '<!-- The build replaces this comment with static kit cards; gallery.js enhances. -->',
+    ),
     'the repo template lost the static-gallery anchor — injectStaticGallery would fail loud at build, keep template and builder in step (phlix-website-023)',
   );
   assert.doesNotMatch(
