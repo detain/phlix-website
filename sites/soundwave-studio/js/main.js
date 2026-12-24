@@ -10,6 +10,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ── Reduced motion ─────────────────────────────────────────────────── */
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -77,11 +100,11 @@
   if (intensityToggle) {
     intensityToggle.addEventListener('change', () => {
       document.body.classList.toggle('intensity-reduced', intensityToggle.checked);
-      localStorage.setItem('soundwave-intensity', intensityToggle.checked ? 'reduced' : 'full');
+      store.set('soundwave-intensity', intensityToggle.checked ? 'reduced' : 'full');
     });
 
     // Restore preference
-    if (localStorage.getItem('soundwave-intensity') === 'reduced') {
+    if (store.get('soundwave-intensity') === 'reduced') {
       intensityToggle.checked = true;
       document.body.classList.add('intensity-reduced');
     }
@@ -200,7 +223,7 @@
 
   if (mascotFigure && !prefersReducedMotion) {
     // Check dismissal preference
-    const isDismissed = localStorage.getItem('soundwave-mascot-dismissed') === 'true';
+    const isDismissed = store.get('soundwave-mascot-dismissed') === 'true';
 
     if (!isDismissed) {
       const mascotContainer = document.querySelector('.mascot');
@@ -258,7 +281,7 @@
           dismissBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             mascotContainer.style.display = 'none';
-            localStorage.setItem('soundwave-mascot-dismissed', 'true');
+            store.set('soundwave-mascot-dismissed', 'true');
           });
         }
       }

@@ -9,6 +9,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var session = safeStore('sessionStorage');
+
   /* --------------------------------------------------------------------------
      Mobile Navigation Toggle
      -------------------------------------------------------------------------- */
@@ -306,12 +329,12 @@
       dismissBtn.addEventListener('click', function () {
         container.classList.remove('visible', 'easter-active');
         // Remember dismissal in sessionStorage
-        sessionStorage.setItem('gilda-dismissed', 'true');
+        session.set('gilda-dismissed', 'true');
       });
     }
 
     // Check if previously dismissed
-    if (sessionStorage.getItem('gilda-dismissed')) {
+    if (session.get('gilda-dismissed')) {
       container.classList.add('dismissed');
     }
 
@@ -323,7 +346,7 @@
     const mascotPages = ['index', 'download', 'about'];
     const currentPage = document.body.dataset.page;
 
-    if (mascotPages.includes(currentPage) && !sessionStorage.getItem('gilda-dismissed')) {
+    if (mascotPages.includes(currentPage) && !session.get('gilda-dismissed')) {
       let mascot = document.querySelector('.mascot-container');
       if (!mascot) {
         mascot = createMascotElement();
@@ -367,7 +390,7 @@
 
   if (intensityToggle) {
     // Read initial state
-    if (sessionStorage.getItem('dimmed-lights') === 'true') {
+    if (session.get('dimmed-lights') === 'true') {
       intensityToggle.checked = true;
       document.documentElement.classList.add('dimmed');
     }
@@ -375,7 +398,7 @@
     intensityToggle.addEventListener('change', function () {
       const dimmed = intensityToggle.checked;
       document.documentElement.classList.toggle('dimmed', dimmed);
-      sessionStorage.setItem('dimmed-lights', String(dimmed));
+      session.set('dimmed-lights', String(dimmed));
     });
   }
 

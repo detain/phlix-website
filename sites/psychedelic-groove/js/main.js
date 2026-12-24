@@ -6,6 +6,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ── Reduced motion guard ─────────────────────────────────── */
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -230,7 +253,7 @@
     if (!mascot) return;
 
     /* Respect prior dismissal */
-    if (localStorage.getItem(STORAGE_KEY) === '1') {
+    if (store.get(STORAGE_KEY) === '1') {
       mascot.classList.add('mascot-dismissed');
       return;
     }
@@ -245,14 +268,14 @@
     if (dismissBtn) {
       dismissBtn.addEventListener('click', function () {
         mascot.classList.add('mascot-dismissed');
-        localStorage.setItem(STORAGE_KEY, '1');
+        store.set(STORAGE_KEY, '1');
         if (tipEl) tipEl.style.display = 'none';
       });
     }
 
     /* Show tip after 3s */
     setTimeout(function () {
-      if (localStorage.getItem(STORAGE_KEY) !== '1' && tipEl) {
+      if (store.get(STORAGE_KEY) !== '1' && tipEl) {
         tipEl.style.display = 'block';
       }
     }, 3000);

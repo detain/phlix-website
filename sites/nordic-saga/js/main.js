@@ -9,6 +9,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ── Reduced Motion ────────────────────────────────────────────────────── */
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let motionEnabled = !prefersReducedMotion.matches;
@@ -213,7 +236,7 @@
   const pageKey = Object.keys(tips).find((k) => path.includes(k)) || 'home';
 
   // Show tip after delay if not dismissed
-  const dismissed = localStorage.getItem('huginn-dismissed');
+  const dismissed = store.get('huginn-dismissed');
   if (!dismissed) {
     setTimeout(() => {
       showMascotTip(tips[pageKey] || tips['home']);
@@ -223,7 +246,7 @@
   // Dismiss persistent companion
   if (dismissBtn && mascot) {
     dismissBtn.addEventListener('click', () => {
-      localStorage.setItem('huginn-dismissed', '1');
+      store.set('huginn-dismissed', '1');
       mascot.style.display = 'none';
     });
   }

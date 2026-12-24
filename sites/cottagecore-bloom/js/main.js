@@ -11,6 +11,29 @@
 
 'use strict';
 
+/* Wrapped because private mode / disabled storage throws on access
+   (website-011): every storage read and write goes through this. */
+function safeStore(which) {
+  return {
+    get: function (k) {
+      try {
+        return window[which].getItem(k);
+      } catch {
+        return null;
+      }
+    },
+    set: function (k, v) {
+      try {
+        window[which].setItem(k, v);
+      } catch {
+        /* nothing to do: the feature is simply not persisted */
+      }
+    },
+  };
+}
+
+var store = safeStore('localStorage');
+
 /* ---- Seasonal variant activation ---- */
 (function seasonalActivator() {
   const now = new Date();
@@ -105,7 +128,7 @@ const isQuietMode = () => document.body.classList.contains('quiet-mode') || pref
   if (!toggle) return;
 
   // Restore preference
-  if (localStorage.getItem('cottagecore-bloom-quiet') === 'true' || prefersReducedMotion) {
+  if (store.get('cottagecore-bloom-quiet') === 'true' || prefersReducedMotion) {
     document.body.classList.add('quiet-mode');
     toggle.checked = true;
   }
@@ -113,7 +136,7 @@ const isQuietMode = () => document.body.classList.contains('quiet-mode') || pref
   toggle.addEventListener('change', () => {
     const quiet = toggle.checked;
     document.body.classList.toggle('quiet-mode', quiet);
-    localStorage.setItem('cottagecore-bloom-quiet', String(quiet));
+    store.set('cottagecore-bloom-quiet', String(quiet));
   });
 })();
 
@@ -234,14 +257,14 @@ const isQuietMode = () => document.body.classList.contains('quiet-mode') || pref
   });
 
   // Persist dismissal
-  if (localStorage.getItem('cottagecore-bloom-mascot-dismissed') === 'true') {
+  if (store.get('cottagecore-bloom-mascot-dismissed') === 'true') {
     mascot.classList.add('dismissed');
   }
 
   if (tipClose) {
     tipClose.addEventListener('click', () => {
       mascot.classList.add('dismissed');
-      localStorage.setItem('cottagecore-bloom-mascot-dismissed', 'true');
+      store.set('cottagecore-bloom-mascot-dismissed', 'true');
     });
   }
 })();

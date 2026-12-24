@@ -30,6 +30,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { globSync } from 'glob';
 import { featureDetectIssues } from './feature-detect.mjs';
+import { safeStorageIssues } from './safe-storage.mjs';
 import { danglingVarRefs } from './dangling-var.mjs';
 import { kitDesignTokenDivergences } from './kit-schema.mjs';
 import { cssRootTokens } from './kit-css-agreement.mjs';
@@ -578,6 +579,24 @@ function checkSite(slug) {
   //     stays mute — the emitter shadow-skips those names, so nothing ships a
   //     generated declaration contradicting what the page renders.
   for (const f of KIT_SPACING.get(slug) ?? []) fail(f);
+
+  // 25. Guarded storage access (website-011, step phlix-website::S-web-010).
+  //
+  //     Private-browsing and storage-disabled engines throw a SecurityError on
+  //     the `localStorage`/`sessionStorage` access itself, so a bare
+  //     `localStorage.getItem(...)` at module top level kills every subsequent
+  //     wiring in the file — nav, reveals, toggles, all of it. The authoring
+  //     pass shipped 38 files with such calls (113 of them outside a try). The
+  //     cure is the in-house `sites/abstract-canvas/js/main.js` `safeStore()`
+  //     idiom: get/set closures whose bodies wrap the real access in try/catch.
+  //     Pure rule in safeStorageIssues(); teeth pinned by
+  //     test/safe-storage-gate.test.mjs.
+  for (const rel of assetFiles) {
+    if (!rel.endsWith('.js')) continue;
+    for (const issue of safeStorageIssues(readFileSync(join(dir, rel), 'utf8'))) {
+      fail(`${rel}:${issue.line} ${issue.kind} (website-011)`);
+    }
+  }
 
   return { slug, fails, warns, notes };
 }

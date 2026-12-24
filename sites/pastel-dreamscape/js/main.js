@@ -12,6 +12,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ── Reduced motion ─────────────────────────────────────────────────────── */
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -40,7 +63,7 @@
   function initSparkleMode() {
     const toggle = document.getElementById('sparkle-toggle');
     if (!toggle) return;
-    const stored = localStorage.getItem('phlix-sparkle-mode');
+    const stored = store.get('phlix-sparkle-mode');
     const enabled = stored !== 'off';
     if (!enabled) {
       document.documentElement.setAttribute('data-sparkle', 'off');
@@ -49,7 +72,7 @@
     toggle.addEventListener('change', function () {
       const off = !this.querySelector('input').checked;
       document.documentElement.setAttribute('data-sparkle', off ? 'off' : 'on');
-      localStorage.setItem('phlix-sparkle-mode', off ? 'off' : 'on');
+      store.set('phlix-sparkle-mode', off ? 'off' : 'on');
     });
   }
   initSparkleMode();
@@ -153,7 +176,7 @@
     if (!mascot) return;
 
     // Check dismissed state
-    const dismissed = localStorage.getItem('phlix-dreamscape-mascot-dismissed');
+    const dismissed = store.get('phlix-dreamscape-mascot-dismissed');
     if (dismissed === 'true') {
       mascot.style.display = 'none';
       return;
@@ -214,7 +237,7 @@
     if (dismissBtn) {
       dismissBtn.addEventListener('click', function () {
         mascot.style.display = 'none';
-        localStorage.setItem('phlix-dreamscape-mascot-dismissed', 'true');
+        store.set('phlix-dreamscape-mascot-dismissed', 'true');
       });
     }
 

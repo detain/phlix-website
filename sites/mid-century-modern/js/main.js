@@ -10,6 +10,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* -------------------------------------------------------------------------
      UTILITIES
      ----------------------------------------------------------------------- */
@@ -167,7 +190,7 @@
     if (!mascot) return;
 
     const LS_KEY = 'phlix-orbit-dismissed';
-    if (localStorage.getItem(LS_KEY) === '1') {
+    if (store.get(LS_KEY) === '1') {
       mascot.classList.add('is-dismissed');
       return;
     }
@@ -177,7 +200,7 @@
     if (dismissBtn) {
       dismissBtn.addEventListener('click', () => {
         mascot.classList.add('is-dismissed');
-        localStorage.setItem(LS_KEY, '1');
+        store.set(LS_KEY, '1');
       });
     }
 

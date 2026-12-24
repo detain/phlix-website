@@ -9,6 +9,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ─────────────────────────────────────────────────────────────────────────
      NAV TOGGLE (mobile hamburger)
   ───────────────────────────────────────────────────────────────────────── */
@@ -222,7 +245,7 @@
   var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (toggleBtn) {
-    var stored = localStorage.getItem('phlix-intensity');
+    var stored = store.get('phlix-intensity');
     var isActive = stored === 'calm';
 
     function applyMode(calm) {
@@ -264,7 +287,7 @@
 
     toggleBtn.addEventListener('click', function () {
       var nowActive = !toggleBtn.classList.contains('is-active');
-      localStorage.setItem('phlix-intensity', nowActive ? 'calm' : 'full');
+      store.set('phlix-intensity', nowActive ? 'calm' : 'full');
       applyMode(nowActive);
     });
   }
@@ -286,7 +309,7 @@
     var closeBtn = mascot.querySelector('.mascot-close');
     var dismissedKey = 'phlix-lux-dismissed';
 
-    if (localStorage.getItem(dismissedKey) === '1') {
+    if (store.get(dismissedKey) === '1') {
       mascot.classList.add('is-hidden');
       return;
     }
@@ -317,7 +340,7 @@
     // Dismiss
     if (closeBtn) {
       closeBtn.addEventListener('click', function () {
-        localStorage.setItem(dismissedKey, '1');
+        store.set(dismissedKey, '1');
         mascot.classList.add('is-hidden');
         clearTimeout(tipTimer);
       });

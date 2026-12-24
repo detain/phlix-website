@@ -10,6 +10,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ---------------------------------------------------------------------------
    * Navigation — mobile toggle
    * --------------------------------------------------------------------------- */
@@ -113,7 +136,7 @@
     var dismissedKey = 'phlix-retro-groove-dismissed';
 
     // Check if previously dismissed
-    if (localStorage.getItem(dismissedKey) === 'true') {
+    if (store.get(dismissedKey) === 'true') {
       mascot.classList.add('mascot--hidden');
       return;
     }
@@ -129,7 +152,7 @@
         e.stopPropagation();
         mascot.classList.remove('mascot--visible');
         mascot.classList.add('mascot--hidden');
-        localStorage.setItem(dismissedKey, 'true');
+        store.set(dismissedKey, 'true');
       });
     }
 

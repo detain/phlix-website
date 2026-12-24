@@ -9,6 +9,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /* ── Mobile nav toggle ── */
@@ -224,7 +247,7 @@
     var currentPage = window.location.pathname.split('/').pop() || './';
     if (!pagesWithMascot.includes(currentPage)) return;
 
-    var mascotDismissed = localStorage.getItem('pixel-dismissed') === 'true';
+    var mascotDismissed = store.get('pixel-dismissed') === 'true';
     if (mascotDismissed) return;
 
     var _isMobile = window.innerWidth < 768;
@@ -336,7 +359,7 @@
     dismissBtn.title = 'Dismiss Pixel';
     dismissBtn.addEventListener('click', function (e) {
       e.stopPropagation();
-      localStorage.setItem('pixel-dismissed', 'true');
+      store.set('pixel-dismissed', 'true');
       mascot.classList.add('dismissed');
     });
     mascot.appendChild(dismissBtn);

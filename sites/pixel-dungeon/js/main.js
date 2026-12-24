@@ -10,6 +10,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* -----------------------------------------------------------------------
      0. REDUCED MOTION — re-read on change (§19.20)
      ----------------------------------------------------------------------- */
@@ -29,7 +52,7 @@
   const intensityToggle = document.getElementById('intensity-toggle');
   if (intensityToggle) {
     // Restore preference
-    if (localStorage.getItem('pixel-dungeon-calm') === 'true' || reduceMotion.matches) {
+    if (store.get('pixel-dungeon-calm') === 'true' || reduceMotion.matches) {
       intensityToggle.checked = true;
       document.body.classList.add('intensity-reduced');
     }

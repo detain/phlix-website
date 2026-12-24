@@ -8,6 +8,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ─────────────────────────────────────────────────────────────────────────
      NAV TOGGLE (mobile hamburger)
   ───────────────────────────────────────────────────────────────────────── */
@@ -145,7 +168,7 @@
   var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (toggleBtn) {
-    var stored = localStorage.getItem('phlix-combat-intensity');
+    var stored = store.get('phlix-combat-intensity');
     var isActive = stored === 'calm';
 
     function applyMode(calm) {
@@ -187,7 +210,7 @@
 
     toggleBtn.addEventListener('click', function () {
       var nowActive = !toggleBtn.classList.contains('is-active');
-      localStorage.setItem('phlix-combat-intensity', nowActive ? 'calm' : 'full');
+      store.set('phlix-combat-intensity', nowActive ? 'calm' : 'full');
       applyMode(nowActive);
     });
   }

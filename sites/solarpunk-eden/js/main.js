@@ -7,6 +7,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ─── Nav toggle (mobile) ───────────────────────────────────────────── */
   var navToggle = document.querySelector('.nav-toggle');
   var navMenu = document.querySelector('.nav-menu');
@@ -75,7 +98,7 @@
 
   if (intensityToggle) {
     // Load saved state
-    var savedIntensity = localStorage.getItem('phlix-intensity');
+    var savedIntensity = store.get('phlix-intensity');
     if (savedIntensity === 'dim') {
       applyDimMode(true);
     }
@@ -83,7 +106,7 @@
     intensityToggle.addEventListener('click', function () {
       var isDim = intensityToggle.getAttribute('aria-pressed') === 'true';
       applyDimMode(!isDim);
-      localStorage.setItem('phlix-intensity', !isDim ? 'dim' : 'full');
+      store.set('phlix-intensity', !isDim ? 'dim' : 'full');
     });
   }
 
@@ -170,7 +193,7 @@
 
   function initMascot(pageKey) {
     // Check dismissal
-    var dismissed = localStorage.getItem('phlix-frond-dismissed');
+    var dismissed = store.get('phlix-frond-dismissed');
     if (dismissed === 'true') return;
 
     var mascotContainer = document.createElement('div');
@@ -286,7 +309,7 @@
       '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg> Frond, take a rest';
     dismissBtn.addEventListener('click', function (e) {
       e.stopPropagation();
-      localStorage.setItem('phlix-frond-dismissed', 'true');
+      store.set('phlix-frond-dismissed', 'true');
       mascotContainer.remove();
     });
 

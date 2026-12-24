@@ -5,6 +5,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ── Reduced Motion Guard ──────────────────────────────────────────── */
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -94,7 +117,7 @@
     if (!COMPANION_PAGES.includes(pageId)) return;
 
     // Check dismissed state
-    if (localStorage.getItem(STORAGE_KEY) === 'true') return;
+    if (store.get(STORAGE_KEY) === 'true') return;
 
     // Tips keyed by section anchor
     const tips = [
@@ -177,7 +200,7 @@
     // Dismiss
     dismissBtn.addEventListener('click', () => {
       companion.classList.add('is-dismissed');
-      localStorage.setItem(STORAGE_KEY, 'true');
+      store.set(STORAGE_KEY, 'true');
     });
 
     // Section-aware tips via IntersectionObserver

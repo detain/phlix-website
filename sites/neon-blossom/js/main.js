@@ -9,6 +9,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* --------------------------------------------------------------------------
      Utilities
      -------------------------------------------------------------------------- */
@@ -49,7 +72,7 @@
 
   function checkMotionPreference() {
     var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    var stored = localStorage.getItem('phlix-reduce-motion');
+    var stored = store.get('phlix-reduce-motion');
     if (stored !== null) {
       applyReducedMotion(stored === 'true');
       if (motionInput) motionInput.checked = stored === 'true';
@@ -63,12 +86,12 @@
 
   on(motionInput, 'change', function () {
     var reduce = motionInput.checked;
-    localStorage.setItem('phlix-reduce-motion', reduce);
+    store.set('phlix-reduce-motion', reduce);
     applyReducedMotion(reduce);
   });
 
   on(window.matchMedia('(prefers-reduced-motion: reduce)'), 'change', function (e) {
-    if (localStorage.getItem('phlix-reduce-motion') === null) {
+    if (store.get('phlix-reduce-motion') === null) {
       applyReducedMotion(e.matches);
       if (motionInput) motionInput.checked = e.matches;
     }
@@ -122,7 +145,7 @@
 
     function dismissMascot() {
       mascot.classList.add('mascot--hidden');
-      localStorage.setItem(dismissedKey, '1');
+      store.set(dismissedKey, '1');
     }
 
     function restoreMascot() {
@@ -131,7 +154,7 @@
     }
 
     // Check stored dismissal
-    if (localStorage.getItem(dismissedKey) === '1') {
+    if (store.get(dismissedKey) === '1') {
       mascot.classList.add('mascot--hidden');
     }
 

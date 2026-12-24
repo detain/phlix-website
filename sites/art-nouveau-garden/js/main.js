@@ -15,6 +15,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ── Utilities ─────────────────────────────────────────────────────────── */
   function isInputFocus() {
     return (
@@ -233,11 +256,11 @@
       if (intensityToggle) intensityToggle.setAttribute('aria-pressed', 'false');
       if (calmToggleLink) calmToggleLink.setAttribute('aria-pressed', 'false');
     }
-    localStorage.setItem('phlix-calm', active ? '1' : '0');
+    store.set('phlix-calm', active ? '1' : '0');
   }
 
   // Restore saved preference
-  var savedCalm = localStorage.getItem('phlix-calm');
+  var savedCalm = store.get('phlix-calm');
   if (savedCalm === '1') {
     applyCalmMode(true);
   }
@@ -308,7 +331,7 @@
   var mascot = document.getElementById('mascot-lily');
   if (mascot) {
     // Restore dismissal
-    if (localStorage.getItem('phlix-lily-dismissed') === '1') {
+    if (store.get('phlix-lily-dismissed') === '1') {
       mascot.classList.add('dismissed');
     }
 
@@ -318,7 +341,7 @@
       dismissBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         mascot.classList.add('dismissed');
-        localStorage.setItem('phlix-lily-dismissed', '1');
+        store.set('phlix-lily-dismissed', '1');
       });
     }
 

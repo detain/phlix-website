@@ -8,6 +8,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ─── Mobile nav toggle ─────────────────────────────────────────────── */
   var toggle = document.querySelector('.nav-toggle');
   var menu = document.querySelector('.nav-menu');
@@ -85,7 +108,7 @@
   }
 
   // Restore dismissed state
-  if (mabelEl && localStorage.getItem('mabel-dismissed') === 'true') {
+  if (mabelEl && store.get('mabel-dismissed') === 'true') {
     mabelEl.classList.add('mabel--hidden');
   }
 
@@ -93,7 +116,7 @@
   if (mabelDismiss && mabelEl) {
     mabelDismiss.addEventListener('click', function () {
       mabelEl.classList.add('mabel--hidden');
-      localStorage.setItem('mabel-dismissed', 'true');
+      store.set('mabel-dismissed', 'true');
     });
   }
 

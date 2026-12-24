@@ -10,6 +10,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ── Helpers ─────────────────────────────────────────────────────────────── */
   var $ = function (selector, context) {
     return (context || document).querySelector(selector);
@@ -269,7 +292,7 @@
     var DISMISSED_KEY = 'ice-cathedral-crystal-dismissed';
 
     // Check persistent dismissal
-    if (localStorage.getItem(DISMISSED_KEY) === 'true') {
+    if (store.get(DISMISSED_KEY) === 'true') {
       companion.classList.add('mascot-companion--dismissed');
       return;
     }
@@ -319,7 +342,7 @@
     // Dismiss
     if (dismissBtn) {
       dismissBtn.addEventListener('click', function () {
-        localStorage.setItem(DISMISSED_KEY, 'true');
+        store.set(DISMISSED_KEY, 'true');
         companion.classList.add('mascot-companion--dismissed');
         clearTimeout(showTimer);
       });

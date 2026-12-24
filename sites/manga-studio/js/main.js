@@ -6,6 +6,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ═══════════════════════════════════════════════════════════════
      REDUCED MOTION — must watch for changes, not just read once (§19.20)
      ═══════════════════════════════════════════════════════════════ */
@@ -18,7 +41,7 @@
     } else {
       document.documentElement.classList.remove('reduce-motion');
       // Restore previous intensity state or default to 'full'
-      var savedIntensity = localStorage.getItem('phlix-intensity');
+      var savedIntensity = store.get('phlix-intensity');
       document.documentElement.setAttribute('data-intensity', savedIntensity || 'full');
     }
   }
@@ -129,7 +152,7 @@
   var intensityToggle = document.querySelector('.intensity-toggle button');
   if (intensityToggle) {
     // Restore saved state
-    var savedIntensity = localStorage.getItem('phlix-intensity');
+    var savedIntensity = store.get('phlix-intensity');
     if (savedIntensity) {
       document.documentElement.setAttribute('data-intensity', savedIntensity);
       if (savedIntensity === 'calm') {
@@ -142,7 +165,7 @@
       var current = document.documentElement.getAttribute('data-intensity');
       var next = current === 'calm' ? 'full' : 'calm';
       document.documentElement.setAttribute('data-intensity', next);
-      localStorage.setItem('phlix-intensity', next);
+      store.set('phlix-intensity', next);
       intensityToggle.setAttribute('aria-pressed', String(next === 'calm'));
       intensityToggle.textContent = next === 'calm' ? 'Full Intensity' : 'White Space (Calm Mode)';
     });
@@ -258,7 +281,7 @@
     if (mascotPages.indexOf(pageName) === -1) return;
 
     // Check dismissal
-    var dismissed = localStorage.getItem('phlix-sen-dismissed');
+    var dismissed = store.get('phlix-sen-dismissed');
     if (dismissed === 'true') return;
 
     var mascot = document.querySelector('.mascot-companion');
@@ -279,7 +302,7 @@
     if (dismissBtn) {
       dismissBtn.addEventListener('click', function () {
         mascot.classList.add('is-hidden');
-        localStorage.setItem('phlix-sen-dismissed', 'true');
+        store.set('phlix-sen-dismissed', 'true');
       });
     }
 

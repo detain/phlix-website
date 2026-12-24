@@ -6,6 +6,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ── Matrix Rain Canvas ─────────────────────────────────────────────────── */
 
   const matrixCanvas = document.getElementById('matrix-rain');
@@ -133,7 +156,7 @@
 
   const intensityToggle = document.querySelector('.intensity-toggle');
   if (intensityToggle) {
-    const savedState = localStorage.getItem('phlix-stealth-mode');
+    const savedState = store.get('phlix-stealth-mode');
     if (savedState === 'true') {
       intensityToggle.setAttribute('aria-pressed', 'true');
       applyStealthMode(true);
@@ -143,7 +166,7 @@
       const isPressed = intensityToggle.getAttribute('aria-pressed') === 'true';
       const newState = !isPressed;
       intensityToggle.setAttribute('aria-pressed', newState);
-      localStorage.setItem('phlix-stealth-mode', newState);
+      store.set('phlix-stealth-mode', newState);
       applyStealthMode(newState);
     });
   }
@@ -171,13 +194,13 @@
 
   if (mascotClose && mascotGhost) {
     // Check if dismissed
-    if (localStorage.getItem('phlix-ghost-dismissed') === 'true') {
+    if (store.get('phlix-ghost-dismissed') === 'true') {
       mascotGhost.style.display = 'none';
     }
 
     mascotClose.addEventListener('click', function () {
       mascotGhost.style.display = 'none';
-      localStorage.setItem('phlix-ghost-dismissed', 'true');
+      store.set('phlix-ghost-dismissed', 'true');
     });
   }
 
@@ -284,7 +307,7 @@
   if (seasonSlot) {
     // Check if seasonal mode is enabled
     // This is a simple implementation - in production you'd check dates
-    const seasonalBanner = localStorage.getItem('phlix-seasonal-banner');
+    const seasonalBanner = store.get('phlix-seasonal-banner');
     if (seasonalBanner) {
       seasonSlot.hidden = false;
       seasonSlot.innerHTML = `<div class="season-banner">${seasonalBanner}</div>`;

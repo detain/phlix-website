@@ -7,6 +7,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var session = safeStore('sessionStorage');
+
   /* ── Seasonal activation (live-js) ──────────────────────────────────── */
   (function seasonalGate() {
     var today = new Date();
@@ -145,7 +168,7 @@
     var hoverTimer = null;
 
     // Check dismissal state (sessionStorage — §19.21)
-    var dismissed = sessionStorage.getItem('amir-dismissed');
+    var dismissed = session.get('amir-dismissed');
     if (dismissed === 'true') {
       amir.style.display = 'none';
       return;
@@ -220,7 +243,7 @@
         setTimeout(function () {
           amir.style.display = 'none';
         }, 400);
-        sessionStorage.setItem('amir-dismissed', 'true');
+        session.set('amir-dismissed', 'true');
       });
     }
   })();

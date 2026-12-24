@@ -10,6 +10,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* --------------------------------------------------------------------------
      0. Reduced motion — also kills transitions (not just animations) §19.2
      Attach a change listener so a mid-session toggle is honoured.
@@ -165,7 +188,7 @@
 
   if (mascot) {
     const STORAGE_KEY = 'kheper-dismissed';
-    const DISMISSED = localStorage.getItem(STORAGE_KEY) === 'true';
+    const DISMISSED = store.get(STORAGE_KEY) === 'true';
 
     // Check if mobile
     const isMobile = window.innerWidth < 768;
@@ -316,7 +339,7 @@
     if (mascotDismiss) {
       mascotDismiss.addEventListener('click', function () {
         dismissed = true;
-        localStorage.setItem(STORAGE_KEY, 'true');
+        store.set(STORAGE_KEY, 'true');
         mascot.style.transition = 'opacity 400ms ease';
         mascot.style.opacity = '0';
         setTimeout(function () {

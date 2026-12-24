@@ -14,6 +14,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* -----------------------------------------------------------------------
      Helpers
      ----------------------------------------------------------------------- */
@@ -147,7 +170,7 @@
     if (!toggle) return;
 
     // Restore persisted state
-    const stored = localStorage.getItem('phlix-intensity');
+    const stored = store.get('phlix-intensity');
     if (stored === 'reduced') {
       applyIntensityReduced(true);
       toggle.setAttribute('aria-pressed', 'true');
@@ -158,7 +181,7 @@
       const next = !isReduced;
       toggle.setAttribute('aria-pressed', next ? 'true' : 'false');
       applyIntensityReduced(next);
-      localStorage.setItem('phlix-intensity', next ? 'reduced' : 'full');
+      store.set('phlix-intensity', next ? 'reduced' : 'full');
     });
 
     // Also react to system reduced-motion changes
@@ -166,7 +189,7 @@
       if (reduced) {
         applyIntensityReduced(true);
         toggle.setAttribute('aria-pressed', 'true');
-      } else if (localStorage.getItem('phlix-intensity') !== 'reduced') {
+      } else if (store.get('phlix-intensity') !== 'reduced') {
         applyIntensityReduced(false);
         toggle.setAttribute('aria-pressed', 'false');
       }
@@ -235,7 +258,7 @@
       if (!this.el || !this.orb) return;
 
       // Respect persisted dismissal
-      if (localStorage.getItem('phlix-catrina') === 'dismissed') {
+      if (store.get('phlix-catrina') === 'dismissed') {
         this.el.hidden = true;
         this.dismissed = true;
         return;
@@ -349,7 +372,7 @@
     dismiss: function () {
       this.el.hidden = true;
       this.dismissed = true;
-      localStorage.setItem('phlix-catrina', 'dismissed');
+      store.set('phlix-catrina', 'dismissed');
     },
 
     dance: function () {

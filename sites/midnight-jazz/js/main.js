@@ -7,17 +7,40 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ========================================================================
      STATE
      ======================================================================== */
 
   const state = {
     navOpen: false,
-    mascotDismissed: localStorage.getItem('miles-dismissed') === 'true',
+    mascotDismissed: store.get('miles-dismissed') === 'true',
     mascotVisible: false,
     logoClickCount: 0,
     typedBuffer: '',
-    calmMode: localStorage.getItem('intensity-calm') === 'true',
+    calmMode: store.get('intensity-calm') === 'true',
   };
 
   /* ========================================================================
@@ -155,7 +178,7 @@
       state.calmMode = !state.calmMode;
       toggle.classList.toggle('is-active', state.calmMode);
       document.body.classList.toggle('intensity-calm', state.calmMode);
-      localStorage.setItem('intensity-calm', state.calmMode ? 'true' : 'false');
+      store.set('intensity-calm', state.calmMode ? 'true' : 'false');
     });
   }
 
@@ -352,7 +375,7 @@
     if (mascot) mascot.style.display = 'none';
     state.mascotDismissed = true;
     state.mascotVisible = false;
-    localStorage.setItem('miles-dismissed', 'true');
+    store.set('miles-dismissed', 'true');
   }
 
   /* ========================================================================

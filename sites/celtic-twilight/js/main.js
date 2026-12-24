@@ -7,6 +7,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ---------------------------------------------------------------------
      1. Mobile Nav Toggle
      --------------------------------------------------------------------- */
@@ -117,7 +140,7 @@
 
   if (mascot && mascotBody) {
     // Check dismissal persisted from a previous session
-    var dismissed = localStorage.getItem('sidhe-dismissed');
+    var dismissed = store.get('sidhe-dismissed');
 
     // Mobile: show in-flow version only
     if (window.innerWidth < 768) {
@@ -182,7 +205,7 @@
     if (mascotDismiss) {
       mascotDismiss.addEventListener('click', function () {
         mascot.classList.add('hidden');
-        localStorage.setItem('sidhe-dismissed', '1');
+        store.set('sidhe-dismissed', '1');
         hideTip();
       });
     }

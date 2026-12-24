@@ -7,6 +7,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ========================================================================
    * NAV — mark active link
    * ======================================================================== */
@@ -73,7 +96,7 @@
     if (!mascotEl) return;
 
     // Respect dismiss state
-    if (localStorage.getItem(MASCOT_KEY) === 'true') {
+    if (store.get(MASCOT_KEY) === 'true') {
       mascotEl.style.display = 'none';
       return;
     }
@@ -165,7 +188,7 @@
     // Dismiss — hides for the session (localStorage)
     if (dismissBtn) {
       dismissBtn.addEventListener('click', function () {
-        localStorage.setItem(MASCOT_KEY, 'true');
+        store.set(MASCOT_KEY, 'true');
         mascotEl.style.display = 'none';
       });
     }

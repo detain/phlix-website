@@ -7,6 +7,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ── Reduced Motion listener ──────────────────────────────────────────── */
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   function handleReducedMotion() {
@@ -71,7 +94,7 @@
   const intensityToggle = document.getElementById('intensity-toggle');
   if (intensityToggle) {
     // Read persisted preference
-    const saved = localStorage.getItem('wt-intensity');
+    const saved = store.get('wt-intensity');
     if (saved === 'dim') {
       intensityToggle.checked = true;
       document.documentElement.dataset.intensity = 'dim';

@@ -7,6 +7,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ── Reduced motion helper ──────────────────────────────────────────────── */
   function prefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -80,7 +103,7 @@
   var intensityToggle = document.getElementById('intensity-toggle');
   if (intensityToggle) {
     // Read saved preference
-    var savedIntensity = localStorage.getItem('phlix-intensity');
+    var savedIntensity = store.get('phlix-intensity');
     if (savedIntensity === 'dim') {
       document.documentElement.setAttribute('data-intensity', 'dim');
       intensityToggle.setAttribute('aria-pressed', 'true');
@@ -92,7 +115,7 @@
       intensityToggle.setAttribute('aria-pressed', String(!isDim));
       if (!isDim) {
         document.documentElement.setAttribute('data-intensity', 'dim');
-        localStorage.setItem('phlix-intensity', 'dim');
+        store.set('phlix-intensity', 'dim');
       } else {
         document.documentElement.removeAttribute('data-intensity');
         localStorage.removeItem('phlix-intensity');
@@ -196,7 +219,7 @@
 
   if (orishaCompanion && showOrisha) {
     // Check localStorage
-    var orishaDismissed = localStorage.getItem('phlix-orisha-dismissed');
+    var orishaDismissed = store.get('phlix-orisha-dismissed');
 
     if (!orishaDismissed) {
       // Position: fixed on desktop, in-flow on mobile
@@ -249,7 +272,7 @@
     if (orishaClose) {
       orishaClose.addEventListener('click', function () {
         orishaCompanion.setAttribute('hidden', '');
-        localStorage.setItem('phlix-orisha-dismissed', 'true');
+        store.set('phlix-orisha-dismissed', 'true');
       });
     }
   }

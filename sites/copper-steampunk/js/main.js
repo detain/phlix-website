@@ -8,6 +8,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ---------------------------------------------------------------------
      SEASONAL ACTIVATION — live-js date gate
      --------------------------------------------------------------------- */
@@ -40,7 +63,7 @@
     if (!btn) return;
 
     // Restore preference
-    if (localStorage.getItem('phlix-intensity') === 'calm') {
+    if (store.get('phlix-intensity') === 'calm') {
       document.body.classList.add('intensity-calm');
       btn.setAttribute('aria-pressed', 'true');
     }
@@ -48,7 +71,7 @@
     btn.addEventListener('click', function () {
       const isCalm = document.body.classList.toggle('intensity-calm');
       btn.setAttribute('aria-pressed', String(isCalm));
-      localStorage.setItem('phlix-intensity', isCalm ? 'calm' : 'full');
+      store.set('phlix-intensity', isCalm ? 'calm' : 'full');
     });
   })();
 
@@ -344,7 +367,7 @@
     if (!validPages.includes(page)) return;
 
     // Check dismissal
-    if (localStorage.getItem('cogsworth-dismissed')) return;
+    if (store.get('cogsworth-dismissed')) return;
 
     // SVG avatar inline
     var avatarHTML = [
@@ -435,7 +458,7 @@
 
     // Dismiss
     dismissBtn.addEventListener('click', function () {
-      localStorage.setItem('cogsworth-dismissed', 'session');
+      store.set('cogsworth-dismissed', 'session');
       container.remove();
     });
 

@@ -7,6 +7,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ─── Reduced motion — listen for changes, not just read once ─────────── */
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -29,7 +52,7 @@
   var toggleBtn = document.getElementById('intensity-toggle');
   if (toggleBtn) {
     // Restore persisted state
-    var savedIntensity = localStorage.getItem('phlix-intensity');
+    var savedIntensity = store.get('phlix-intensity');
     if (savedIntensity === 'calm') {
       document.body.classList.add('intensity-calm');
       toggleBtn.setAttribute('aria-pressed', 'true');

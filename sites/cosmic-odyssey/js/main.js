@@ -10,6 +10,30 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+  var session = safeStore('sessionStorage');
+
   /* --------------------------------------------------------------------------
      Utilities
      -------------------------------------------------------------------------- */
@@ -113,17 +137,17 @@
     if (!toggle) return;
 
     // Restore saved preference
-    if (localStorage.getItem('cosmic-intensity') === 'reduced') {
+    if (store.get('cosmic-intensity') === 'reduced') {
       toggle.checked = true;
       applyReducedIntensity();
     }
 
     toggle.addEventListener('change', () => {
       if (toggle.checked) {
-        localStorage.setItem('cosmic-intensity', 'reduced');
+        store.set('cosmic-intensity', 'reduced');
         applyReducedIntensity();
       } else {
-        localStorage.setItem('cosmic-intensity', 'full');
+        store.set('cosmic-intensity', 'full');
         removeReducedIntensity();
       }
     });
@@ -218,7 +242,7 @@
     const reward = mascot.querySelector('.mascot__reward');
 
     // Check dismissed state
-    if (sessionStorage.getItem('vela-dismissed') === '1') {
+    if (session.get('vela-dismissed') === '1') {
       mascot.style.display = 'none';
       return;
     }
@@ -284,7 +308,7 @@
     if (dismissBtn) {
       dismissBtn.addEventListener('click', () => {
         mascot.style.display = 'none';
-        sessionStorage.setItem('vela-dismissed', '1');
+        session.set('vela-dismissed', '1');
       });
     }
 

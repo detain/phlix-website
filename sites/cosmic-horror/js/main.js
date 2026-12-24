@@ -13,6 +13,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ─── Reduced Motion ──────────────────────────────────────────────────── */
   /**
    * Trap 2: "reduce motion" toggle must switch off `transition`, not only
@@ -226,7 +249,7 @@
           : 'home';
 
     // Check if dismissed
-    if (localStorage.getItem(STORAGE_KEY) === 'true') return;
+    if (store.get(STORAGE_KEY) === 'true') return;
 
     // Build mascot DOM
     const mascotHTML = `
@@ -281,7 +304,7 @@
 
     // Dismiss
     dismissBtn.addEventListener('click', function () {
-      localStorage.setItem(STORAGE_KEY, 'true');
+      store.set(STORAGE_KEY, 'true');
       mascotFigure.closest('.mascot-companion').style.display = 'none';
     });
   })();

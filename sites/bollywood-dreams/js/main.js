@@ -10,6 +10,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* ─────────────────────────────────────────────────────────────────────────
      SEASONAL ACTIVATION — date-gate for live-js mode
      Checks which seasonal_variants active_range today falls inside and
@@ -194,7 +217,7 @@
   var intensityToggle = document.getElementById('intensity-toggle');
   if (intensityToggle) {
     // Restore persisted state
-    if (localStorage.getItem('phlix-intensity') === 'dim') {
+    if (store.get('phlix-intensity') === 'dim') {
       document.documentElement.dataset.intensity = 'dim';
       intensityToggle.setAttribute('aria-pressed', 'true');
       intensityToggle.textContent = 'Restore full lights';
@@ -206,12 +229,12 @@
         document.documentElement.dataset.intensity = 'full';
         intensityToggle.setAttribute('aria-pressed', 'false');
         intensityToggle.textContent = 'Dim the house lights';
-        localStorage.setItem('phlix-intensity', 'full');
+        store.set('phlix-intensity', 'full');
       } else {
         document.documentElement.dataset.intensity = 'dim';
         intensityToggle.setAttribute('aria-pressed', 'true');
         intensityToggle.textContent = 'Restore full lights';
-        localStorage.setItem('phlix-intensity', 'dim');
+        store.set('phlix-intensity', 'dim');
       }
     });
   }
@@ -228,7 +251,7 @@
     var priyaFigure = priya.querySelector('.priya-figure');
     var priyaTip = priya.querySelector('.priya-tip');
     var priyaClose = priya.querySelector('.priya-close');
-    var priyaDismissed = localStorage.getItem('phlix-priya-dismissed') === '1';
+    var priyaDismissed = store.get('phlix-priya-dismissed') === '1';
 
     // Tips keyed by anchor → message
     var tips = [
@@ -279,7 +302,7 @@
     if (priyaClose) {
       priyaClose.addEventListener('click', function () {
         priya.setAttribute('hidden', '');
-        localStorage.setItem('phlix-priya-dismissed', '1');
+        store.set('phlix-priya-dismissed', '1');
       });
     }
 

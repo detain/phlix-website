@@ -9,6 +9,29 @@
 
 'use strict';
 
+/* Wrapped because private mode / disabled storage throws on access
+   (website-011): every storage read and write goes through this. */
+function safeStore(which) {
+  return {
+    get: function (k) {
+      try {
+        return window[which].getItem(k);
+      } catch {
+        return null;
+      }
+    },
+    set: function (k, v) {
+      try {
+        window[which].setItem(k, v);
+      } catch {
+        /* nothing to do: the feature is simply not persisted */
+      }
+    },
+  };
+}
+
+var store = safeStore('localStorage');
+
 /* ─── Nav toggle ─────────────────────────────────────────────────────────── */
 const navToggle = document.querySelector('.nav-toggle');
 const navMenu = document.querySelector('.nav-menu');
@@ -149,7 +172,7 @@ if (intensityToggle) {
   if (!['home', 'features', 'download'].includes(page)) return;
 
   // Check if dismissed
-  if (localStorage.getItem('abyss-dismissed') === 'true') return;
+  if (store.get('abyss-dismissed') === 'true') return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const container = document.createElement('aside');
@@ -217,7 +240,7 @@ if (intensityToggle) {
   dismissBtn.addEventListener('click', () => {
     clearTimeout(tipTimer);
     container.classList.add('is-hidden');
-    localStorage.setItem('abyss-dismissed', 'true');
+    store.set('abyss-dismissed', 'true');
   });
 
   // Logo clicks counter for easter egg

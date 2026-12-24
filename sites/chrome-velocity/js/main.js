@@ -9,6 +9,29 @@
 (function () {
   'use strict';
 
+  /* Wrapped because private mode / disabled storage throws on access
+     (website-011): every storage read and write goes through this. */
+  function safeStore(which) {
+    return {
+      get: function (k) {
+        try {
+          return window[which].getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: function (k, v) {
+        try {
+          window[which].setItem(k, v);
+        } catch {
+          /* nothing to do: the feature is simply not persisted */
+        }
+      },
+    };
+  }
+
+  var store = safeStore('localStorage');
+
   /* --------------------------------------------------------------------------
      Configuration
      -------------------------------------------------------------------------- */
@@ -192,7 +215,7 @@
     if (!mascot) return;
 
     // Check if dismissed
-    if (localStorage.getItem(CONFIG.mascotDismissKey) === 'true') {
+    if (store.get(CONFIG.mascotDismissKey) === 'true') {
       mascot.style.display = 'none';
       return;
     }
@@ -219,7 +242,7 @@
       dismissBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         mascot.style.display = 'none';
-        localStorage.setItem(CONFIG.mascotDismissKey, 'true');
+        store.set(CONFIG.mascotDismissKey, 'true');
       });
     }
 
