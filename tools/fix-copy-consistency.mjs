@@ -207,6 +207,29 @@
  *     client already prints at least as many SSOT digests as it carries
  *     anchors is a fixed point.
  *
+ *  P22 ld+json normalization (website-028, S-web-027): the shipped JSON-LD
+ *     spoke 11 distinct SoftwareApplication `description` strings and four
+ *     license URL forms (plus license-less nodes) for ONE product, and this
+ *     tool had zero ld+json handling, so no sweep could catch it. The arm
+ *     parses every application/ld+json block in the swept HTML, walks it at any
+ *     nesting (top-level, @graph, foreign arrays), and normalizes every
+ *     SoftwareApplication node to the SSOT: `description` := shared/content.json
+ *     meta.description — the same string the meta ceremony ships, the "(beta)"
+ *     mobile fact included, read at run time like P21's release_assets so the
+ *     mirrors and the source move together (a tree whose SSOT carries no
+ *     meta.description is inert on this key — the pass never invents a
+ *     description from a hand-typed literal); `license` := the SPDX canon
+ *     tools/build.mjs already folds the dist onto (ORG_LICENSE_SPDX — source
+ *     and dist must speak ONE URL or the sweep is only a fixed point of the
+ *     source). A license-less SoftwareApplication node gains the canon; every
+ *     other @type keeps its own description (those nodes describe their own
+ *     entities) but an existing license on any node folds too, mirroring the
+ *     build fold's key-based rule 1. Touched blocks re-emit via JSON round-trip
+ *     (author key order preserved — the build's top-off idiom); a block that
+ *     fails to parse is reported (ldJsonMisses), never rewritten. Idempotent:
+ *     canonical values cannot re-match, and an untouched block is returned
+ *     byte-identical.
+ *
  * House doctrine (carved by tools/fix-license-facts.mjs PASS 2): matching is
  * whitespace-tolerant because Prettier owns wrapping and mid-sentence breaks
  * silently defeat single-line literals; every pass is idempotent; --dry-run
@@ -1544,6 +1567,86 @@ function sweepReleaseDigests(t) {
   return [t, jobs.length, miss];
 }
 
+// P22 (website-028, S-web-027) — normalize the JSON-LD entity graph. The
+// block regex and the license canon mirror tools/build.mjs (LD_BLOCK_RE,
+// ORG_LICENSE_SPDX) so source and dist fold onto the same URL; the
+// description canon is read from shared/content.json meta.description at run
+// time, P21's release_assets idiom — a tree whose SSOT carries no
+// meta.description is inert on that key, so the pass never invents copy from
+// a hand-typed literal. Nodes are walked at any nesting (top-level, @graph,
+// foreign arrays); a touched block re-emits via JSON round-trip (author key
+// order preserved — the build's top-off idiom) and an untouched block is
+// returned byte-identical, so prettier's own re-indentation of the body can
+// never re-trigger a rewrite. An unparseable block is reported
+// (ldJsonMisses), never rewritten.
+const LD_JSON_BLOCK_RE = /(<script\b[^>]*application\/ld\+json[^>]*>)([\s\S]*?)(<\/script>)/gi;
+const LD_APP_TYPE = 'SoftwareApplication';
+const LD_LICENSE_SPDX = 'https://spdx.org/licenses/MPL-2.0.html';
+function ldDescriptionCanon() {
+  let ssot;
+  try {
+    ssot = JSON.parse(readFileSync('shared/content.json', 'utf8'));
+  } catch {
+    return null;
+  }
+  const d = ssot?.meta?.description;
+  return typeof d === 'string' && d ? d : null;
+}
+const LD_DESC_CANON = ldDescriptionCanon();
+function isLdSoftwareApplication(node) {
+  const ty = node['@type'];
+  return Array.isArray(ty) ? ty.includes(LD_APP_TYPE) : ty === LD_APP_TYPE;
+}
+function walkLdNodes(n, cb) {
+  if (Array.isArray(n)) {
+    for (const x of n) walkLdNodes(x, cb);
+    return;
+  }
+  if (n && typeof n === 'object') {
+    cb(n);
+    for (const k of Object.keys(n)) walkLdNodes(n[k], cb);
+  }
+}
+function sweepLdJson(t) {
+  if (!t.includes('application/ld+json')) return [t, 0, false];
+  let n = 0;
+  let miss = false;
+  const out = t.replace(LD_JSON_BLOCK_RE, (match, open, body, close) => {
+    let data;
+    try {
+      data = JSON.parse(body);
+    } catch {
+      miss = true; // report, never rewrite an unparseable entity block
+      return match;
+    }
+    let touched = 0;
+    walkLdNodes(data, (node) => {
+      if (isLdSoftwareApplication(node)) {
+        if (LD_DESC_CANON && node.description !== LD_DESC_CANON) {
+          node.description = LD_DESC_CANON;
+          touched++;
+        }
+        if (node.license !== LD_LICENSE_SPDX) {
+          node.license = LD_LICENSE_SPDX;
+          touched++;
+        }
+        return;
+      }
+      // The build's rule-1 fold is key-based, not type-based: any node that
+      // already speaks `license` folds too (measured corpus: none but
+      // SoftwareApplication nodes carry one — this arm is drift insurance).
+      if (node.license !== undefined && node.license !== LD_LICENSE_SPDX) {
+        node.license = LD_LICENSE_SPDX;
+        touched++;
+      }
+    });
+    if (!touched) return match;
+    n += touched;
+    return open + JSON.stringify(data, null, 2) + close;
+  });
+  return [out, n, miss];
+}
+
 let files = [
   ...globSync('sites/**/*.html', { ignore: 'sites/*/reviews/**' }),
   ...globSync('sites/**/*.js'),
@@ -1585,6 +1688,8 @@ const counts = {
   installChecksumMiss: [],
   releaseDigests: 0,
   releaseDigestMiss: [],
+  ldJsonCured: 0,
+  ldJsonMiss: [],
 };
 for (const f of files) {
   let t = readFileSync(f, 'utf8');
@@ -1709,6 +1814,15 @@ for (const f of files) {
     [t, o] = sweepClipboardVoices(t);
     counts.clipboardCured += o;
   }
+  // P22 — ld+json description/license normalization on the shipped HTML
+  // surfaces only (the entity graph lives in the pages); unparseable blocks
+  // are reported, never rewritten.
+  if (f.endsWith('.html')) {
+    let ldMiss;
+    [t, o, ldMiss] = sweepLdJson(t);
+    counts.ldJsonCured += o;
+    if (ldMiss) counts.ldJsonMiss.push(f);
+  }
   if (t !== orig && !DRY) writeFileSync(f, t);
 }
 
@@ -1777,6 +1891,8 @@ console.log(
       installChecksumMisses: counts.installChecksumMiss,
       releaseDigestsInserted: counts.releaseDigests,
       releaseDigestMisses: counts.releaseDigestMiss,
+      ldJsonCured: counts.ldJsonCured,
+      ldJsonMisses: counts.ldJsonMiss,
       httpsResiduals: counts.httpsResidual,
     },
     null,

@@ -100,6 +100,14 @@
 //        in the SSOT, and the swap keeps its teeth: a Prettier-wrapped plant of
 //        the pre-fix list is counted once, cured to the GitHub form by a live
 //        run, and stays cured; the SSOT tail block moves with the mirrors.
+//   LAW 12 (P22 ld+json normalization — website-028, S-web-027) — REGRESSION.
+//        Every shipped SoftwareApplication JSON-LD node speaks the
+//        shared/content.json meta.description (the "(beta)" fact included) and
+//        the one SPDX license canon tools/build.mjs folds the dist onto; the
+//        arm keeps its teeth on planted drift (divergent description, four
+//        license spellings, a license-less node, an @graph-nested node, a
+//        non-app node carrying a license), reports an unparseable block without
+//        rewriting it, and a re-run is a no-op.
 //
 // STATED BOUNDARIES (disclosed, not hidden): law 1 proves zero-COUNTER
 // stability; laws 2/4 prove zero-WRITE stability on copies. A counter that
@@ -171,6 +179,9 @@ const MUTATING_COUNTERS = [
   // P21 (website-035, S-web-034): the rolling-release digest stamp — non-zero
   // means a live run would still insert a digest paragraph.
   'releaseDigestsInserted',
+  // P22 (website-028, S-web-027): the ld+json normalization arm — non-zero
+  // means a live run would still rewrite a JSON-LD description or license.
+  'ldJsonCured',
 ];
 
 function runTool(cwd, extraArgs) {
@@ -1125,6 +1136,176 @@ test('law 11: a release digest inside a whole-card <a> never carries a nested an
 
     const again = runTool(dir, ['--dry-run']);
     assert.equal(again.releaseDigestsInserted, 0, 'the digest cure is not idempotent');
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+});
+
+// ── LAW 12 ────────────────────────────────────────────────────────────────────
+// P22 (website-028, S-web-027) — the ld+json arm. The finding measured the
+// shipped entity graph speaking 11 distinct SoftwareApplication descriptions
+// (only 20 of 122 nodes carrying the SSOT "(beta)" fact) and four license URL
+// spellings, with zero ld+json handling in this tool to catch it. The arm
+// normalizes both keys onto the two canons the repo already states elsewhere:
+// shared/content.json meta.description (the meta ceremony's own string) and
+// tools/build.mjs ORG_LICENSE_SPDX (the dist fold's target).
+const LD_APP = 'SoftwareApplication';
+const LD_SPDX = 'https://spdx.org/licenses/MPL-2.0.html';
+const LD_BLOCK = /<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi;
+const ldWalk = (n, cb) => {
+  if (Array.isArray(n)) return n.forEach((x) => ldWalk(x, cb));
+  if (n && typeof n === 'object') {
+    cb(n);
+    for (const k of Object.keys(n)) ldWalk(n[k], cb);
+  }
+};
+const ldIsApp = (n) =>
+  Array.isArray(n['@type']) ? n['@type'].includes(LD_APP) : n['@type'] === LD_APP;
+
+test('law 12: every shipped SoftwareApplication node speaks the SSOT description and one license URL (S-web-027)', () => {
+  const descCanon = JSON.parse(readFileSync(join(ROOT, 'shared', 'content.json'), 'utf8')).meta
+    .description;
+  assert.ok(
+    /\(beta\)/.test(descCanon),
+    'the description SSOT lost its "(beta)" mobile fact — the finding named it',
+  );
+
+  // Corpus pin — REGRESSION. One SoftwareApplication description and one
+  // license URL across the whole shipped entity graph, non-vacuously.
+  const pages = globSync('sites/**/*.html', { ignore: 'sites/*/reviews/**', cwd: ROOT });
+  let apps = 0;
+  const badDesc = [];
+  const badLic = [];
+  for (const rel of pages) {
+    const t = readFileSync(join(ROOT, rel), 'utf8');
+    for (const m of t.matchAll(LD_BLOCK)) {
+      let data;
+      try {
+        data = JSON.parse(m[1]);
+      } catch {
+        assert.fail(`${rel}: an unparseable application/ld+json block shipped`);
+      }
+      ldWalk(data, (node) => {
+        if (!ldIsApp(node)) return;
+        apps++;
+        if (node.description !== descCanon) badDesc.push(`${rel}: ${node.description}`);
+        if (node.license !== LD_SPDX) badLic.push(`${rel}: ${JSON.stringify(node.license)}`);
+      });
+    }
+  }
+  assert.ok(
+    apps >= 122,
+    `only ${apps} SoftwareApplication nodes found — the pin is vacuous (finding measured 122; census 150 at this tip)`,
+  );
+  assert.deepEqual(badDesc, [], `drifted ld+json descriptions shipped:\n${badDesc.join('\n')}`);
+  assert.deepEqual(badLic, [], `non-canonical ld+json licenses shipped:\n${badLic.join('\n')}`);
+
+  // One well — REGRESSION. The sweep's license canon must be the SAME string
+  // the build's Organization fold emits, or the two fixers fight across the
+  // source/dist boundary (the -051 fragmentation this arm closes).
+  const buildSrc = readFileSync(join(ROOT, 'tools', 'build.mjs'), 'utf8');
+  const buildCanon = /const ORG_LICENSE_SPDX = '([^']+)'/.exec(buildSrc)?.[1];
+  const sweepCanon = /const LD_LICENSE_SPDX = '([^']+)'/.exec(
+    readFileSync(TOOL, 'utf8'),
+  )?.[1];
+  assert.equal(sweepCanon, buildCanon, 'the sweep and the build fold diverged on the license URL');
+  assert.equal(sweepCanon, LD_SPDX, 'the license canon moved off the SPDX URL');
+
+  // Teeth — REGRESSION + CONTROL. A synthetic tree carrying the measured drift
+  // shapes: a stale description, three license spellings, a license-less node,
+  // an @graph-nested node, a non-app node that keeps its own description but
+  // folds its license, one already-canonical node (the control), and a
+  // non-JSON block that must be reported and left byte-identical.
+  const dir = scratchTree();
+  try {
+    writeFileSync(
+      join(dir, 'shared', 'content.json'),
+      JSON.stringify({ meta: { description: 'SSOT description with Mobile (beta) named.' } }) +
+        '\n',
+    );
+    const brokenBody = '{ not json at all';
+    const brokenPage = `<!doctype html><html><body><script type="application/ld+json">${brokenBody}</script></body></html>\n`;
+    writeFileSync(join(dir, 'sites', 'synth', 'ld.html'), brokenPage);
+    writeFileSync(
+      join(dir, 'sites', 'synth', 'drift.html'),
+      '<!doctype html><html><body>' +
+        '<script type="application/ld+json">' +
+        JSON.stringify(
+          {
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareApplication',
+            name: 'Phlix',
+            description: 'Stale kit-voiced blurb.',
+            license: 'https://github.com/detain/phlix-server/blob/master/LICENSE',
+          },
+          null,
+          2,
+        ) +
+        '</script>' +
+        '<script type="application/ld+json">' +
+        JSON.stringify(
+          {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'Organization',
+                name: 'Phlix',
+                description: 'The organization describes itself.',
+                license: 'https://opensource.org/licenses/MPL-2.0',
+              },
+              {
+                '@type': ['SoftwareApplication', 'Application'],
+                name: 'Phlix',
+                description: 'Another stale blurb.',
+              },
+              {
+                '@type': 'SoftwareApplication',
+                name: 'Phlix',
+                description: 'SSOT description with Mobile (beta) named.',
+                license: LD_SPDX,
+              },
+            ],
+          },
+          null,
+          2,
+        ) +
+        '</script>' +
+        '</body></html>\n',
+    );
+    const live = runTool(dir);
+    // 2 (stale desc + repo LICENSE) + 2 (array-typed node's desc + gained
+    // license) + 1 (Organization license fold) = 5 field cures; the canonical
+    // node and the Organization's own description are controls that must not
+    // move.
+    assert.equal(live.ldJsonCured, 5, `expected 5 ld+json field cures, got ${live.ldJsonCured}`);
+    assert.deepEqual(
+      live.ldJsonMisses,
+      ['sites/synth/ld.html'],
+      'the unparseable block must be reported by name',
+    );
+    assert.equal(
+      readFileSync(join(dir, 'sites', 'synth', 'ld.html'), 'utf8'),
+      brokenPage,
+      'an unparseable block was rewritten — the report-never-invent law',
+    );
+
+    const out = readFileSync(join(dir, 'sites', 'synth', 'drift.html'), 'utf8');
+    const bodies = [...out.matchAll(LD_BLOCK)].map((m) => JSON.parse(m[1]));
+    const flat = [];
+    for (const b of bodies) ldWalk(b, (n) => flat.push(n));
+    const appNodes = flat.filter(ldIsApp);
+    assert.equal(appNodes.length, 3, 'the planted app population moved');
+    for (const n of appNodes) {
+      assert.equal(n.description, 'SSOT description with Mobile (beta) named.', 'desc not cured');
+      assert.equal(n.license, LD_SPDX, 'license not cured');
+    }
+    const org = flat.find((n) => n['@type'] === 'Organization');
+    assert.equal(org.description, 'The organization describes itself.', 'a non-app desc moved');
+    assert.equal(org.license, LD_SPDX, 'a non-app license did not fold with the build rule');
+
+    // Idempotence — REGRESSION. Re-running is a no-op (the acceptance clause).
+    const again = runTool(dir, ['--dry-run']);
+    assert.equal(again.ldJsonCured, 0, 'the ld+json arm is not idempotent');
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
   }
