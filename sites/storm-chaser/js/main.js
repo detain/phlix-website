@@ -64,7 +64,7 @@
       // Update HUD display if exists
       const hud = document.querySelector('.storm-hud');
       if (hud) {
-        hud.textContent = `${this.current.label} — ${this.librarySize} files`;
+        hud.textContent = `${this.current.label} — demo intensity`;
       }
     },
 
