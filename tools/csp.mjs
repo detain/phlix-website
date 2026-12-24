@@ -34,14 +34,17 @@
 //     executable inline script or `on*=` handler in dist/, so it cannot rot
 //     back silently. `test/csp-gate.test.mjs` pins the strict policy and the
 //     zero-island artifact.
-//   * `style-src 'unsafe-inline'` — 496 of the 723 HTML pages in the shipped
-//     artifact carry inline `style=` attributes, 43 carry inline `<style>`
-//     blocks (present-tense numbers re-swept 2026-11-06 against a fresh
-//     `tools/build.mjs` build of this tree; the prior "497" and the
+//   * `style-src 'unsafe-inline'` — 497 of the 723 HTML pages in the shipped
+//     artifact carry inline `style=` attributes, 43 carry hand-authored inline
+//     `<style>` blocks (the other 680 `<style>` elements are the build's own
+//     kit-token injection) (present-tense numbers re-swept 2026-12-24 against
+//     a fresh `tools/build.mjs` build of this tree; the prior "496" and the
 //     `_headers` file's old note "322 … across variants" both measured older
-//     corpora — the `variants/` tree was deleted 2026-06-30). A cure like the
-//     script one would be a site-wide stylesheet refactor — deliberately not
-//     in this rider's scope.
+//     corpora — the `variants/` tree was deleted 2026-06-30). README and this
+//     docblock are both pinned to a throwaway-root build by
+//     test/readme-truth.test.mjs, so the 496/497 flip-flop cannot recur
+//     silently. A cure like the script one would be a site-wide stylesheet
+//     refactor — deliberately not in this rider's scope.
 //   * NO Google Fonts allowances — until R-WEBSITE-07 `style-src` named
 //     `https://fonts.googleapis.com` and `font-src` named
 //     `https://fonts.gstatic.com` solely because the root gallery sheet came

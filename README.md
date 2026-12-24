@@ -7,7 +7,7 @@
 
 The marketing / landing site for **[Phlix](https://github.com/detain/phlix-server)** — a self-hostable PHP media server with native apps for Roku, Samsung Tizen, Windows, Mobile (beta), and the Linux console, plus a web portal and any DLNA device.
 
-This repo ships **one site per brand kit**: each site is **hand-authored** under `sites/<slug>/`, and `npm run build` copies them into `dist/<slug>/` — dropping authoring artifacts (`SITE.md`, `BUILD_LOG.md`, per-site `reviews/`, dotfiles) and applying exactly three transformations: CSP `<meta>` injection, CSS minification, and JSON-LD `Organization` normalization. The root gallery, `404.html`, `robots.txt`, `sitemap.xml`, and the kit manifest under `dist/` are build-generated, not authored in any site. `shared/content.json` is the shared **fact source**, not a runtime template: kit pages must _agree_ with its facts — a house sweep tool (`tools/fix-copy-consistency.mjs`) walks the whole corpus whenever that copy changes — while carrying each kit's own voice on top of its own visual language. The earlier five-variant `variants/` tree was removed on 2026-06-30 — its renderer, `tools/render.mjs`, was later retired (removed from the repo) and is no longer part of the deploy path.
+This repo ships **one site per brand kit**: each site is **hand-authored** under `sites/<slug>/`, and `npm run build` copies them into `dist/<slug>/` — dropping authoring artifacts (`SITE.md`, `BUILD_LOG.md`, `PROMPTS.md`, `REGEN_PLAN.md`, any `*.worklog.md`, review files, per-site `reviews/`, dotfiles; the filter is a known-deployable-extension allowlist, so a new authoring stray stays out of `dist/` by default) and applying exactly ten transformations — the authoritative enumeration is `tools/build.mjs`'s own header comment, and `test/readme-truth.test.mjs` pins this count to it, so neither side can drift silently. The root gallery, `404.html`, `robots.txt`, `sitemap.xml`, and the kit manifest under `dist/` are build-generated, not authored in any site. `shared/content.json` is the shared **fact source**, not a runtime template: kit pages must _agree_ with its facts — a house sweep tool (`tools/fix-copy-consistency.mjs`) walks the whole corpus whenever that copy changes — while carrying each kit's own voice on top of its own visual language. The earlier five-variant `variants/` tree was removed on 2026-06-30 — its renderer, `tools/render.mjs`, was later retired (removed from the repo) and is no longer part of the deploy path.
 
 | Site                                        | Brand kit                       | Live Preview                                            |
 | ------------------------------------------- | ------------------------------- | ------------------------------------------------------- |
@@ -18,15 +18,15 @@ This repo ships **one site per brand kit**: each site is **hand-authored** under
 | [`velocity-x`](sites/velocity-x/)           | `brand-kits/velocity-x.js`      | https://detain.github.io/phlix-website/velocity-x/      |
 | [`void-walker`](sites/void-walker/)         | `brand-kits/void-walker.js`     | https://detain.github.io/phlix-website/void-walker/     |
 
-Every other kit follows the same pattern — `brand-kits/` holds the kits, `sites/` holds the hand-authored pages, and `npm run build` publishes `dist/<slug>/` for the kits pinned in `brand-kits/expected-kits.json` (79 today), plus a top-level gallery. `sites/` also holds directories with no loadable kit (59 at the time of writing): they are authored-not-deployed backlog, published by neither `build` nor `dev`, and pruning them is an owner call. One kit (`chrome-velocity`) still carries a local `sites/<slug>/content.json` mirror of the shared facts; new kits must not add one.
+Every other kit follows the same pattern — `brand-kits/` holds the kits, `sites/` holds the hand-authored pages, and `npm run build` publishes `dist/<slug>/` for the kits pinned in `brand-kits/expected-kits.json` (79 today), plus a top-level gallery. `sites/` also holds directories with no loadable kit (59 at the time of writing): they are authored-not-deployed backlog — `build` publishes none of them, though `npm run dev` serves them locally like any other site (its discovery is by directory, not by the kit pin) — and pruning them is an owner call. One kit (`chrome-velocity`) still carries a local `sites/<slug>/content.json` mirror of the shared facts; new kits must not add one.
 
 ## Quick start
 
 ```bash
 npm install
-npm run dev                                       # every site at http://localhost:5173/<slug>/
+npm run dev                                       # all 138 authored site dirs at http://localhost:5173/<slug>/
 node tools/dev-server.mjs --site abstract-canvas  # serve a single site
-npm run preview                                   # kit index + all sites at http://localhost:5174/
+npm run preview                                   # kit index + the 79 deployable kits at http://localhost:5174/
 npm run build                                     # static dist/ with each site under dist/<slug>/
 npm run test                                      # unit tests + lint + link check (after build) + meta audit
 ```
@@ -81,6 +81,11 @@ phlix-website/
 │                             vendor-fonts; build keeps a pinned inline twin),
 │                             gen-icons, retired/ (dead pre-pipeline font fetchers)
 ├── new_site.md               brand-agnostic rulebook: what a site must contain
+├── plan_site_regen.md        the live site-regen program plan (phases, waves; counts stamped 2026-07)
+├── brand_kit_ideas.md        backlog of 90 future-kit ideas — none ships until it lands in brand-kits/
+├── brand_kit_schema.js       base (parent) brand-kit schema: the "creative operating manual" shape
+├── brand_kit_variation_schema.js
+│                             variation (child) kit schema tied to a base kit
 ├── orchestrator_prompt.md    agent pipeline driver (spawns author/review/fix workers)
 ├── new_site_prompt.md        author-worker prompt
 ├── regen_site_prompt.md      regenerate an existing site against its kit's experience schema
@@ -88,7 +93,8 @@ phlix-website/
 ├── fix_site_prompt.md        fix-worker prompt
 ├── .worker-*.txt             worker prompt seeds the orchestrator loads (orchestrator_prompt.md §7)
 ├── docs/
-│   ├── PLAN.md               full architecture + agent pipeline
+│   ├── PLAN.md               LEGACY pre-kit (`variants/`-era) plan — see its banner; the live
+│   │                             programs are plan_site_regen.md + the root prompt files
 │   ├── AGENT_CONTRACTS.md    worker input/output contracts (legacy — pre-kit `variants/` era; see its banner)
 │   ├── REVIEW_RUBRICS.md     scoring rubric per review dimension
 │   ├── history/              archived `variants/`-era artefacts (brand-kits.json,
@@ -139,7 +145,7 @@ new colors, fonts, or facts.
 
 ## Image generation
 
-No AI image-generation model is currently wired in. SVG and CSS-only artwork is preferred. Each site's `img/` folder includes a `PROMPTS.md` with the exact SVG/Midjourney/DALL·E prompt that should produce the artwork once a model is available.
+No AI image-generation model is currently wired in. SVG and CSS-only artwork is preferred. The scaffold contract (`new_site.md`) calls for a `PROMPTS.md` in each site's `img/` folder holding the exact SVG/Midjourney/DALL·E prompt that should produce the artwork once a model is available — but the corpus does not fully honour that yet: 17 of the 79 deployed kits have no `img/PROMPTS.md` on disk, a count `test/readme-truth.test.mjs` re-measures against `sites/` and reddens on drift.
 
 ## Tooling notes
 
@@ -272,7 +278,7 @@ enforce from the artifact alone from what only a fronting host could do
 
 | Surface                             | Form                                                                                                      | Live on GitHub Pages?                                                                                                          |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `tools/build.mjs` + `tools/csp.mjs` | CSP as `<meta http-equiv>` injected into **every** page emitted to `dist/` (723 HTML files at 2026-10-29) | **Yes** — this is the shipped CSP                                                                                              |
+| `tools/build.mjs` + `tools/csp.mjs` | CSP as `<meta http-equiv>` injected into **every** page emitted to `dist/` (723 HTML files, pinned to a fresh build by `test/readme-truth.test.mjs`) | **Yes** — this is the shipped CSP                                                                                              |
 | `_headers` (copied into `dist/`)    | CSP header + `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`          | Only if the origin is ever fronted by a headers-supporting host (Cloudflare Pages/Workers, nginx, …) — kept ready for that day |
 | `tools/dev-server.mjs`              | The header form served locally during `npm run dev`                                                       | Yes (dev only)                                                                                                                 |
 
@@ -307,9 +313,10 @@ ships **without** `'unsafe-inline'` (review `website__writer` R-WEBSITE-06):
 the gallery renderer, the 404 shim, and every kit page island were extracted
 into js files, and the build fails if any executable inline script or `on*=`
 handler ever rides back into `dist/`. `style-src 'unsafe-inline'` remains
-because 496 of the 723 HTML pages in the shipped artifact carry inline
-`style=` attributes (numbers re-swept 2026-11-06 against a fresh
-`tools/build.mjs` build). And since review
+because 497 of the 723 HTML pages in the shipped artifact carry inline
+`style=` attributes (numbers re-swept 2026-12-24 against a fresh
+`tools/build.mjs` build, and pinned to the build by
+`test/readme-truth.test.mjs`). And since review
 `website__writer` R-WEBSITE-07 the policy names **no** Google Fonts hosts:
 the root gallery's last external font source — its `fonts.googleapis.com`
 stylesheet — became `@font-face` rules against the same self-hosted woff2
@@ -380,8 +387,8 @@ their respective owners.
 MIT. See [LICENSE](LICENSE).
 
 This repository's own contents are MIT. The fonts vendored under
-`shared/assets/fonts/` are **not** ours — all 71 families are under the SIL Open
-Font License 1.1 and are redistributed under its terms, which require their
+`shared/assets/fonts/` are **not** ours — all 80 families (the live count in
+`shared/data/font-sources.json`) are under the SIL Open Font License 1.1 and are redistributed under its terms, which require their
 copyright notices to travel with them. Those are in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), with the license text bundled
 beside the fonts at `shared/assets/fonts/OFL.txt`. Regenerate both after adding
