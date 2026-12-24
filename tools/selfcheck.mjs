@@ -30,6 +30,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { globSync } from 'glob';
 import { featureDetectIssues } from './feature-detect.mjs';
+import { danglingVarRefs } from './dangling-var.mjs';
 import { kitDesignTokenDivergences } from './kit-schema.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -451,6 +452,24 @@ function checkSite(slug) {
   // (same shape as check 15's KIT_WEIGHTS; the regex-on-text approach of
   // checks 8-11 cannot see through the corpus's quoting dialects).
   for (const f of KIT_TOKENS.get(slug) ?? []) fail(f);
+
+  // 20. No dangling var() references (phlix-website-007 High, step
+  //     phlix-website::S-web-006).
+  //
+  // A `var(--x)` with no fallback whose name nothing in the site's own cascade
+  // defines resolves to the property's initial (or inherited) value — the
+  // declaration silently vanishes at paint time. The authoring pass shipped 79
+  // refs in that shape across 15 kits (finding-era count 31): night-hawk
+  // referenced a --text-* scale it never defined, six kits reached for
+  // --space-5/--space-10 steps their spacing scale skipped, android-dreams
+  // chained --color-bg (a name it never adopted), and neural-link/hub.html had
+  // a typo'd var(--space5). Pure rule in danglingVarRefs(); teeth pinned by
+  // test/dangling-var-gate.test.mjs.
+  const dangling = danglingVarRefs(dir);
+  for (const d of dangling) {
+    fail(`${d.rel}:${d.line} var(${d.name}) — no definition in this site's cascade (phlix-website-007)`);
+  }
+  if (dangling.length === 0) notes.push('0 dangling var() refs');
 
   return { slug, fails, warns, notes };
 }
