@@ -96,6 +96,8 @@
   --duration-base: 280ms;
   --duration-slow: 420ms;
   --duration-slower: 600ms;
+  --color-site-footer-hover: #3da76c; /* website-003: AA hover shade of var(--color-primary) — context-scoped: the dark footer is not the mint page */
+  --color-link-hover: #2c764d; /* website-003: AA hover shade of var(--color-primary) — clears 4.6:1 on every shipped surface */
 }
 
 /* ── Base element defaults ──────────────────────────────────────────────── */
@@ -159,7 +161,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-primary);
+  color: var(--color-link-hover);
 }
 
 ul,
@@ -228,8 +230,10 @@ h6 {
   left: var(--space-4);
   z-index: 9999;
   padding: var(--space-3) var(--space-6);
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
   background: var(--color-canopy);
-  color: var(--color-parchment);
+  color: var(--color-parchment) !important;
   font-family: var(--font-ui);
   font-weight: var(--fw-bold);
   font-size: 0.875rem;
@@ -388,3 +392,8 @@ h6 {
 /* vendor-fonts:end */
 
 /* @copyright 2026 Joe Huss <detain@interserver.net> */
+
+/* Context-scoped hover (phlix-website-003): the dark footer is not the mint page. */
+.site-footer a:hover {
+  color: var(--color-site-footer-hover);
+}

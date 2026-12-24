@@ -130,6 +130,7 @@ blockquote {
   /* Transitions */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --color-link-hover: #8776f0; /* website-003: AA hover shade of var(--color-primary) — clears 4.6:1 on every shipped surface */
 }
 
 /* ─── Base element styles ───────────────────────────────────── */
@@ -156,7 +157,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-primary);
+  color: var(--color-link-hover);
 }
 
 a:focus-visible {
@@ -181,8 +182,10 @@ code {
   left: var(--space-4);
   z-index: 9999;
   padding: var(--space-3) var(--space-6);
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
   background: var(--color-primary);
-  color: var(--color-text-on-primary);
+  color: var(--color-text-on-primary) !important;
   font-weight: 600;
   border-radius: var(--radius-md);
   transition: top 0.2s;

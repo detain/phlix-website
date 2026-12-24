@@ -3,6 +3,13 @@
  * @license MPL-2.0
  */
 
+:root {
+  --color-nav-links-link-hover: #7c6aa2; /* website-003: AA hover shade of var(--color-text) — clears 4.6:1 on every shipped surface */
+  --color-nav-links-link-bg-hover: #fefdff; /* website-003: AA hover shade of var(--color-surface-alt) — clears 4.6:1 on every shipped surface */
+  --color-nav-links-emphasis-primary-bg-hover: #d6147d; /* website-003: AA hover shade of var(--color-primary) — clears 4.6:1 on every shipped surface */
+  --color-nav-links-hover: #f8f7fa; /* website-003: AA hover shade of var(--color-nav-links-link-hover) — context-scoped: the primary emphasis nav chip paints itself pink */
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────
    PASTEL DREAMSCAPE — COMPONENTS
    Buttons, nav, cards, mascot, hero, page sections
@@ -157,8 +164,8 @@
     transform 200ms ease;
 }
 .nav-links a:hover {
-  background: var(--color-surface-alt);
-  color: var(--color-text);
+  background: var(--color-nav-links-link-bg-hover);
+  color: var(--color-nav-links-link-hover);
 }
 .nav-links a.active {
   background: var(--color-primary);
@@ -168,7 +175,9 @@
   background: var(--color-primary);
 }
 .nav-links a.emphasis-primary:hover {
-  background: #f593c8;
+  background: var(--color-nav-links-emphasis-primary-bg-hover);
+  /* Context-scoped hover (phlix-website-003): the emphasis chip paints itself pink. */
+  color: var(--color-nav-links-hover);
 }
 .nav-links a.emphasis-muted {
   color: #7a6a9e;

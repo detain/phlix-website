@@ -296,8 +296,10 @@ select:focus {
   top: -100%;
   left: 50%;
   transform: translateX(-50%);
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
   background: var(--color-primary);
-  color: var(--color-text);
+  color: var(--color-text) !important;
   padding: var(--space-4) var(--space-6);
   text-decoration: none;
   z-index: 9999;

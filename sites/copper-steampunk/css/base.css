@@ -232,6 +232,7 @@
   --transition-fast: 120ms ease-out;
   --transition-base: 200ms ease-out;
   --transition-slow: 350ms ease-in-out;
+  --color-link-hover: #c97020; /* website-003: AA hover shade of var(--color-primary) — clears 4.6:1 on every shipped surface */
 }
 
 /* --------------------------------------------------------------------------
@@ -367,7 +368,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-primary);
+  color: var(--color-link-hover);
 }
 
 a:focus-visible {
@@ -551,8 +552,10 @@ label {
   top: -100%;
   left: var(--space-4);
   z-index: 9999;
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
   background: var(--color-primary);
-  color: var(--color-primary-btn-text);
+  color: var(--color-primary-btn-text) !important;
   padding: var(--space-3) var(--space-6);
   border-radius: var(--radius-md);
   font-family: var(--font-ui);

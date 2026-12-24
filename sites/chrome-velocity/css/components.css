@@ -4,6 +4,13 @@
    @copyright 2026 Joe Huss <detain@interserver.net>
    ========================================================================== */
 
+:root {
+  --color-nav-menu__link-bg-hover: #0c0c0e; /* website-003: AA hover shade of var(--color-surface) — clears 4.6:1 on every shipped surface */
+  --color-nav-menu__link-primary-hover: #ff2121; /* website-003: AA hover shade of var(--color-primary) — clears 4.6:1 on every shipped surface */
+  --color-btn-danger-bg-hover: #fa0000; /* website-003: AA hover shade of var(--color-error) — clears 4.6:1 on every shipped surface */
+  --color-primary-hover: #dc0000; /* website-003: AA hover shade of var(--color-primary) — the name keeps the derivation visible to a palette edit (kit-css-agreement reads :root only) */
+}
+
 /* --------------------------------------------------------------------------
    Site Header & Navigation
    -------------------------------------------------------------------------- */
@@ -101,7 +108,7 @@
 
 .nav-menu__link:hover {
   color: var(--color-text);
-  background-color: var(--color-surface);
+  background-color: var(--color-nav-menu__link-bg-hover);
 }
 
 .nav-menu__link[aria-current='page'] {
@@ -113,7 +120,7 @@
 }
 
 .nav-menu__link--primary:hover {
-  color: var(--color-primary);
+  color: var(--color-nav-menu__link-primary-hover);
 }
 
 .nav-menu__link--muted {
@@ -246,7 +253,7 @@
 }
 
 .btn--danger:hover {
-  background-color: #c00;
+  background-color: var(--color-btn-danger-bg-hover);
   border-color: #c00;
 }
 
@@ -448,7 +455,7 @@
 }
 
 .mascot__dismiss:hover {
-  background-color: #dc0000 /* website-003: AA hover shade of var(--color-primary) */;
+  background-color: var(--color-primary-hover);
   color: var(--color-text);
 }
 

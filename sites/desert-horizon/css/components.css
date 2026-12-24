@@ -4,6 +4,10 @@
    @copyright 2026 Joe Huss <detain@interserver.net>
    ========================================================================== */
 
+:root {
+  --color-surface-alt-hover: #f1e6d2; /* website-003: AA hover shade of var(--color-surface-alt) — the name keeps the derivation visible to a palette edit (kit-css-agreement reads :root only) */
+}
+
 /* ── Site header ────────────────────────────────────────────────────────── */
 .site-header {
   background: var(--color-surface);
@@ -66,7 +70,7 @@
 }
 
 .nav-menu a:hover {
-  background: #f1e6d2 /* website-003: AA hover shade of var(--color-surface-alt) */;
+  background: var(--color-surface-alt-hover);
   color: var(--color-primary);
 }
 
@@ -355,8 +359,10 @@
 
 /* FAB: floating action, pill, terracotta */
 .btn-fab {
+  /* !important: the site-wide link re-tint must not paint this component's
+     label with the page's hover accent (phlix-website-003; skip-link idiom) */
   background: var(--color-primary);
-  color: var(--color-fab-text); /* safe 4.5:1 on terracotta */
+  color: var(--color-fab-text) !important; /* safe 4.5:1 on terracotta */
   border-color: var(--color-primary);
   border-radius: var(--radius-pill);
   padding: var(--space-4) var(--space-6);

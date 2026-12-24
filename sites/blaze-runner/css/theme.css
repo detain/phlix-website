@@ -3,6 +3,11 @@
    Typography scale, layout containers, page structure, fire immersive archetype
    ============================================================================ */
 
+:root {
+  --color-content-section-link-hover: #998400; /* website-003: AA hover shade of var(--color-tertiary) — clears 4.6:1 on every shipped surface */
+  --color-content-section-hover: #0f0d00; /* website-003: AA hover shade of var(--color-content-section-link-hover) — context-scoped: the download-card buttons sit on ember, the section text links do not */
+}
+
 /* ─── Layout containers ────────────────────────────────────────────────────── */
 .container {
   width: 100%;
@@ -456,7 +461,7 @@ p {
 }
 
 .content-section a:hover {
-  color: var(--color-tertiary);
+  color: var(--color-content-section-link-hover);
 }
 
 /* ─── Content grid ────────────────────────────────────────────────────────── */
@@ -678,4 +683,9 @@ p {
 }
 .mb-12 {
   margin-bottom: var(--space-12);
+}
+
+/* Context-scoped hover (phlix-website-003): the download-card buttons sit on ember, the section text links do not. */
+.content-section .btn:hover {
+  color: var(--color-content-section-hover);
 }

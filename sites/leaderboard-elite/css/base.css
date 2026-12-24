@@ -88,6 +88,7 @@
   --transition-fast: 150ms ease;
   --transition-base: 250ms ease;
   --transition-slow: 400ms ease;
+  --color-link-hover: #8080ff; /* website-003: AA hover shade of var(--color-blue-accent) — clears 4.6:1 on every shipped surface */
 }
 
 /* === BASE ELEMENTS === */
@@ -145,7 +146,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-blue-accent);
+  color: var(--color-link-hover);
 }
 
 img {
@@ -161,8 +162,10 @@ img {
   top: -100%;
   left: 50%;
   transform: translateX(-50%);
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
   background: var(--color-gold);
-  color: var(--color-bg);
+  color: var(--color-bg) !important;
   padding: var(--space-3) var(--space-6);
   font-family: var(--font-display);
   font-size: var(--text-sm);

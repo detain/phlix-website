@@ -63,6 +63,7 @@
 
   /* Nav height */
   --nav-height: 64px;
+  --color-link-hover: #db20cb; /* website-003: AA hover shade of var(--color-secondary) — clears 4.6:1 on every shipped surface */
 }
 
 /* --------------------------------------------------------------------------
@@ -160,7 +161,7 @@ a {
 }
 
 a:hover {
-  color: #d21fc3; /* AA-safe secondary on bg */
+  color: var(--color-link-hover); /* AA-safe secondary on bg */
 }
 
 strong {
@@ -255,8 +256,10 @@ dd {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
   background: var(--color-primary);
-  color: var(--color-bg);
+  color: var(--color-bg) !important;
   font-family: var(--font-ui);
   font-weight: 600;
   font-size: 0.875rem;

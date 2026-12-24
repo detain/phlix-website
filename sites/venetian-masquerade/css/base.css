@@ -115,6 +115,7 @@ button {
   --font-number: 'Cinzel', 'Trajan Pro', serif;
   --tracking-number: 0.06em;
   --lh-number: 1;
+  --color-link-hover: #df5454; /* website-003: AA hover shade of var(--color-primary) — clears 4.6:1 on every shipped surface */
 }
 
 /* ── Self-hosted font-face declarations ───────────────────── */
@@ -167,7 +168,7 @@ a {
   transition: color 0.22s ease-out;
 }
 a:hover {
-  color: var(--color-primary);
+  color: var(--color-link-hover);
 }
 
 code,
@@ -186,8 +187,10 @@ pre {
   left: var(--space-4);
   z-index: 9999;
   padding: var(--space-2) var(--space-4);
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
   background: var(--color-primary);
-  color: var(--color-bg);
+  color: var(--color-bg) !important;
   font-family: var(--font-ui);
   font-weight: 600;
   border-radius: var(--radius-md);

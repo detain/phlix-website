@@ -84,6 +84,7 @@
   /* Transitions */
   --transition-speed: slow;
   --transition-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --color-link-hover: #b67a17; /* website-003: AA hover shade of var(--color-primary) — clears 4.6:1 on every shipped surface */
 }
 
 /* ==========================================================================
@@ -160,14 +161,16 @@ ol[role='list'] {
   list-style: none;
 }
 
+/* !important: the site-wide link re-tint must not paint this component's
+   label with the page's hover accent (phlix-website-003; skip-link idiom) */
 a {
-  color: var(--color-primary-safe);
+  color: var(--color-primary-safe) !important;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 a:hover {
-  color: var(--color-primary);
+  color: var(--color-link-hover);
 }
 
 table {

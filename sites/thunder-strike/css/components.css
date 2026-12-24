@@ -3,6 +3,11 @@
  * @copyright 2026 Joe Huss <detain@interserver.net>
    ========================================================================== */
 
+:root {
+  --color-btn-spark-bg-hover: #d13200; /* website-003: AA hover shade of var(--color-tertiary) — clears 4.6:1 on every shipped surface */
+  --color-btn-danger-bg-hover: #eb0000; /* website-003: AA hover shade of var(--color-error) — clears 4.6:1 on every shipped surface */
+}
+
 /* ==========================================================================
    BUTTONS
    ========================================================================== */
@@ -83,12 +88,14 @@
 
 /* Spark - Arc Orange */
 .btn-spark {
+  /* !important: the site-wide link re-tint must not paint this component's
+     label with the page's hover accent (phlix-website-003; skip-link idiom) */
   background: var(--color-tertiary);
-  color: var(--color-text);
+  color: var(--color-text) !important;
 }
 
 .btn-spark:hover {
-  background: #ff6b3d;
+  background: var(--color-btn-spark-bg-hover);
   box-shadow: 0 0 20px rgb(238, 90, 36, 0.5);
 }
 
@@ -110,7 +117,7 @@
 }
 
 .btn-danger:hover {
-  background: #ff5252;
+  background: var(--color-btn-danger-bg-hover);
   box-shadow: 0 0 20px rgb(255, 59, 59, 0.4);
 }
 

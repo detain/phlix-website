@@ -133,6 +133,7 @@
   --font-number: 'Playfair Display', 'Georgia', serif;
   --tracking-number: 0.02em;
   --lh-number: 1;
+  --color-link-hover: #b8823d; /* website-003: AA hover shade of var(--color-secondary) — clears 4.6:1 on every shipped surface */
 }
 
 /* ── Modern Reset ─────────────────────────────────────────────────────────── */
@@ -181,7 +182,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-secondary);
+  color: var(--color-link-hover);
 }
 
 button {
@@ -233,8 +234,10 @@ p:last-child {
   left: var(--space-4);
   z-index: 9999;
   padding: var(--space-2) var(--space-4);
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
   background: var(--color-primary);
-  color: var(--color-bg);
+  color: var(--color-bg) !important;
   font-family: var(--font-ui);
   font-weight: 500;
   font-size: 0.875rem;

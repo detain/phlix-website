@@ -107,6 +107,7 @@ html {
   /* Layout */
   --max-width: 1400px;
   --gutter: 48px;
+  --color-link-hover: #6285d2; /* website-003: AA hover shade of var(--color-primary-hover) — clears 4.6:1 on every shipped surface */
 }
 
 /* --------------------------------------------------------------------------
@@ -248,14 +249,16 @@ pre {
   overflow-wrap: anywhere;
 }
 
+/* !important: the site-wide link re-tint must not paint this component's
+   label with the page's hover accent (phlix-website-003; skip-link idiom) */
 a {
-  color: var(--color-primary);
+  color: var(--color-primary) !important;
   text-decoration: underline;
   text-underline-offset: 3px;
   transition: color var(--duration-fast) var(--easing-standard);
 }
 a:hover {
-  color: var(--color-primary-hover);
+  color: var(--color-link-hover);
 }
 
 img,
@@ -324,8 +327,10 @@ pre code {
   left: var(--space-4);
   z-index: 9999;
   padding: var(--space-2) var(--space-4);
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
   background: var(--color-surface);
-  color: var(--color-primary);
+  color: var(--color-primary) !important;
   border: var(--border-default);
   border-radius: var(--radius-md);
   font-family: var(--font-ui);

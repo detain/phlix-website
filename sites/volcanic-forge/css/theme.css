@@ -3,6 +3,11 @@
    Typography scale, layout containers, page structure, immersive archetype
    ============================================================================ */
 
+:root {
+  --color-btn-hover: #2f1c02; /* website-003: AA hover shade of var(--color-tertiary) — context-scoped: the ember button fill is not the section background */
+  --color-content-section-link-hover: #c27208; /* website-003: AA hover shade of var(--color-tertiary) — clears 4.6:1 on every shipped surface */
+}
+
 /* ─── Layout containers ────────────────────────────────────────────────────── */
 .container {
   width: 100%;
@@ -307,7 +312,7 @@ p {
 }
 
 .content-section a:hover {
-  color: var(--color-tertiary);
+  color: var(--color-content-section-link-hover);
 }
 
 /* Content grid */
@@ -475,4 +480,10 @@ p {
 }
 .mb-12 {
   margin-bottom: var(--space-12);
+}
+
+/* Context-scoped hover (phlix-website-003): the ember button fill is not the
+   section background the text links hover on. */
+.content-section .btn:hover {
+  color: var(--color-btn-hover);
 }

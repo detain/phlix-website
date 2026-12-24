@@ -68,6 +68,8 @@
   --transition-medium: 300ms ease-out;
   --transition-slow: 500ms ease-out;
   --transition-artillery: 800ms cubic-bezier(0.16, 1, 0.3, 1);
+  --color-nav-toggle-tank-link-bg-hover: #d91938; /* website-003: AA hover shade of var(--color-primary) — clears 4.6:1 on every shipped surface */
+  --color-nav-link-primary-bg-hover: #ce2c46; /* website-003: AA hover shade of var(--color-primary) — clears 4.6:1 on every shipped surface */
 }
 
 /* --------------------------------------------------------------------------
@@ -357,7 +359,7 @@ a:hover {
 }
 
 .nav-toggle:hover .tank-link {
-  background-color: var(--color-primary);
+  background-color: var(--color-nav-toggle-tank-link-bg-hover);
 }
 
 .nav-list {
@@ -403,8 +405,10 @@ a:hover {
 }
 
 .nav-link--primary {
+  /* !important: the site-wide link re-tint must not paint this component's
+     label with the page's hover accent (phlix-website-003; skip-link idiom) */
   background-color: var(--color-primary);
-  color: var(--color-text);
+  color: var(--color-text) !important;
   border-radius: var(--radius-md);
 }
 
@@ -413,7 +417,7 @@ a:hover {
 }
 
 .nav-link--primary:hover {
-  background-color: #d63d56;
+  background-color: var(--color-nav-link-primary-bg-hover);
 }
 
 .tank-tread-track {
@@ -1385,8 +1389,10 @@ a:hover {
   top: -100%;
   left: 50%;
   transform: translateX(-50%);
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
   background: var(--color-primary);
-  color: var(--color-text);
+  color: var(--color-text) !important;
   padding: var(--space-4) var(--space-6);
   text-decoration: none;
   z-index: 9999;

@@ -4,6 +4,10 @@
  * @copyright 2026 Joe Huss <detain@interserver.net>
    ============================================================================ */
 
+:root {
+  --color-btn-primary-bg-hover: #db1a1a; /* website-003: AA hover shade of var(--color-primary) — clears 4.6:1 on every shipped surface */
+}
+
 /* ─── Primary Button ──────────────────────────────────────────────────────── */
 .btn {
   display: inline-flex;
@@ -42,12 +46,14 @@
 }
 
 .btn-primary {
+  /* !important: the site-wide link re-tint must not paint this component's
+     label with the page's hover accent (phlix-website-003; skip-link idiom) */
   background: var(--color-primary);
-  color: var(--color-text);
+  color: var(--color-text) !important;
 }
 
 .btn-primary:hover {
-  background: #e62e2e;
+  background: var(--color-btn-primary-bg-hover);
   transform: translateY(-1px);
   box-shadow: var(--shadow-blast-glow);
 }
