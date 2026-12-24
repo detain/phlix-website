@@ -899,6 +899,12 @@ const brandKit = {
     "Feature cards: chain-link overlay pattern on hover. CTA buttons: red/amber with sharp press animation. " +
     "Premium content reveal: broken-glass shatter animation (CSS clip-path). " +
     "Focus states: amber glow ring. All animations respect prefers-reduced-motion.",
+
+  /* Governance stamp — required by tools/kit-schema.mjs (phlix-website-021). */
+  metadata: {
+    schema_version: "2.0",
+    kit_type: "base",
+  },
 };
 
 export default brandKit;

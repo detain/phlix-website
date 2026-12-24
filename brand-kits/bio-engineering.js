@@ -393,7 +393,13 @@ export const bioEngineering = {
       outlineWidth: '2px',
       outlineOffset: '2px'
     }
-  }
+  },
+
+  /* Governance stamp — required by tools/kit-schema.mjs (phlix-website-021). */
+  metadata: {
+    schema_version: "2.0",
+    kit_type: "base",
+  },
 };
 
 export default bioEngineering;

@@ -107,6 +107,12 @@ const terraformKit = {
                 --tf-glow: ${this.timing.glow};
             }`;
   },
+
+  /* Governance stamp — required by tools/kit-schema.mjs (phlix-website-021). */
+  metadata: {
+    schema_version: "2.0",
+    kit_type: "base",
+  },
 };
 
 // Export for use.

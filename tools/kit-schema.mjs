@@ -227,6 +227,112 @@ export function kitDesignTokenDivergences(kit, slug = kit && kit.slug) {
   return findings;
 }
 
+/**
+ * Required meta + enum law (finding phlix-website-021 Medium,
+ * step phlix-website::S-web-020).
+ *
+ * The governance fields were decorative: 25 of the 79 kits shipped no
+ * `schema_version`, a dozen-odd shipped no `kit_type`, and `depth` — an
+ * enum documented in brand_kit_schema.js as
+ * `"flat" | "slightly_layered" | "layered" | "3d"` — carried nine off-enum
+ * lines on disk. Nothing in tools/ read any of them (measured: zero
+ * references before this section), so a kit could omit or invent these
+ * values freely and still publish.
+ *
+ * The posture is the same one-reader law as the rest of the file: the
+ * documented dialects pass, anything else is named and convicted.
+ * `kitDesignTokenDivergences` above is the shape precedent — findings
+ * array out, unknown container shapes throw.
+ */
+
+/** Documented `kit_type` values (brand_kit_schema.js: "base" is a parent kit, variations use "variation"). */
+export const KIT_TYPE_VALUES = ['base', 'variation'];
+
+/**
+ * Accepted `depth` values: the four canonical enum members from
+ * brand_kit_schema.js, plus the six descriptive spatial dialects the corpus
+ * actually ships — each names a composable spatial structure with a
+ * rendering instruction attached, so the step folds them into the enum
+ * rather than flattening six kits' art direction. What the enum does NOT
+ * admit is pure affect: void-walker's "membranous" and cosmic-horror /
+ * event-horizon's "vertiginous" describe a feeling, not a layout, and were
+ * corrected to "layered" (their measured composition) in this step.
+ */
+export const DEPTH_VALUES = [
+  'flat',
+  'slightly_layered',
+  'layered',
+  '3d',
+  'shallow', // wabi-sabi
+  'flat_with_shadow', // mid-century-modern
+  'layered_tiles', // pixel-dungeon
+  'layered_orbital', // nexus-core
+  'layered_with_ambient_glow', // desert-mirage
+  'layered with scanline and glitch overlays', // cyber-pursuit
+];
+
+/**
+ * Required-meta + enum check for one kit. Returns one finding string per
+ * governance failure; an empty array means the kit is stamped and its
+ * declared enums are on-enum. Posture:
+ *  * `schema_version` is REQUIRED (non-empty string) under `metadata` or at
+ *    top level — nexus-core's top-level stamp is a real dialect, `metadata`
+ *    beats it where both exist;
+ *  * `kit_type` is REQUIRED and must be one of KIT_TYPE_VALUES;
+ *  * `depth` is optional (seven kits ship none) but when present must be a
+ *    string inside DEPTH_VALUES;
+ *  * a `metadata` that exists but is not a plain object THROWS — the
+ *    unknown-shape law of this file.
+ */
+export function kitMetaProblems(kit, slug = kit && kit.slug) {
+  if (kit?.metadata !== undefined && !isPlainObject(kit.metadata)) {
+    throw new Error(
+      `kit-schema: \`metadata\` on \`${slug}\` is not an object — unknown meta shape; ` +
+        `refusing to guess which stamp it carries.`,
+    );
+  }
+  const meta = isPlainObject(kit?.metadata) ? kit.metadata : {};
+  const pick = (key) => (meta[key] !== undefined ? meta[key] : kit?.[key]);
+  const findings = [];
+
+  const sv = pick('schema_version');
+  if (sv === undefined) {
+    findings.push(
+      `kit has no \`schema_version\` (expected a non-empty string under \`metadata\` or at top level) — ` +
+        `the unstamped-corpus failure of phlix-website-021`,
+    );
+  } else if (typeof sv !== 'string' || !sv.trim()) {
+    findings.push(
+      `schema_version is ${JSON.stringify(sv)} — expected a non-empty string naming the schema shape ` +
+        `(see brand_kit_schema.js metadata.schema_version)`,
+    );
+  }
+
+  const kt = pick('kit_type');
+  if (kt === undefined) {
+    findings.push(
+      `kit has no \`kit_type\` (expected ${KIT_TYPE_VALUES.map((v) => `"${v}"`).join(' | ')}) — ` +
+        `every kit must declare whether it is a base parent or a variation`,
+    );
+  } else if (typeof kt !== 'string' || !KIT_TYPE_VALUES.includes(kt)) {
+    findings.push(
+      `kit_type is ${JSON.stringify(kt)} — off-enum; expected one of ${KIT_TYPE_VALUES.join(', ')}`,
+    );
+  }
+
+  if (kit?.depth !== undefined) {
+    const d = kit.depth;
+    if (typeof d !== 'string' || !DEPTH_VALUES.includes(d)) {
+      findings.push(
+        `depth is ${JSON.stringify(d)} — off-enum; expected one of ${DEPTH_VALUES.join(', ')} ` +
+          `(the documented enum plus the accepted spatial dialects; pure affect is not a depth)`,
+      );
+    }
+  }
+
+  return findings.map((f) => `${slug}: ${f}`);
+}
+
 /** First family of a CSS font stack, de-quoted: `'Playfair Display', serif` → `Playfair Display`. */
 export function firstFamily(stack) {
   const head = String(stack).split(',')[0].trim();

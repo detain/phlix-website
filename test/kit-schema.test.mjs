@@ -32,7 +32,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { after, describe, it } from 'node:test';
 
 import { SITE_URL } from '../tools/gen-sitemap.mjs';
-import { firstFamily, kitAccent, kitColorSource, kitColors, kitDesignTokenDivergences, kitDisplayName, kitFontsView } from '../tools/kit-schema.mjs';
+import { firstFamily, kitAccent, kitColorSource, kitColors, kitDesignTokenDivergences, kitDisplayName, kitFontsView, kitMetaProblems } from '../tools/kit-schema.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KITS_DIR = join(ROOT, 'brand-kits');
@@ -453,5 +453,119 @@ describe('kit-schema: design_tokens-vs-roles agreement (phlix-website-001)', () 
       !/contradicts the authoritative colour block/.test(good.out),
       `an agreeing kit must show no divergence line, got:\n${good.out}`,
     );
+  });
+});
+
+/* ── 8. required meta + enum law (phlix-website-021, S-web-020) ─────────── */
+
+// Before this step nothing in tools/ read `schema_version`, `kit_type` or
+// `depth`: 25 of 79 kits shipped no stamp, a dozen-odd no kit_type, and the
+// documented depth enum was violated 9 ways on disk (void-walker
+// "membranous", cosmic-horror / event-horizon "vertiginous", plus seven
+// descriptive dialects). kitMetaProblems is the enforcement; these legs are
+// its teeth — the corpus passes, planted missing keys and off-enum depths
+// convict, the three named violators are proven fixed by value, and the
+// unknown meta shape throws.
+
+describe('kit-schema: required meta + enums (phlix-website-021)', () => {
+  const stamped = (over = {}) => ({
+    slug: 'ok',
+    depth: 'layered',
+    metadata: { schema_version: '2.0', kit_type: 'base' },
+    ...over,
+  });
+
+  it('a fully stamped kit acquits (control)', () => {
+    deepStrictEqual(kitMetaProblems(stamped(), 'ok'), []);
+    // top-level stamps are a real dialect too (nexus-core ships kit_type there)
+    deepStrictEqual(
+      kitMetaProblems({ slug: 'x', schema_version: '2.0', kit_type: 'base' }, 'x'),
+      [],
+    );
+    // depth is optional — seven kits ship none and pass
+    deepStrictEqual(kitMetaProblems({ slug: 'y', metadata: { schema_version: '1.0', kit_type: 'variation' } }, 'y'), []);
+  });
+
+  it('a planted MISSING schema_version or kit_type convicts by name', () => {
+    const noSv = kitMetaProblems({ slug: 'bare', metadata: { kit_type: 'base' } }, 'bare');
+    strictEqual(noSv.length, 1);
+    match(noSv[0], /^bare: /);
+    match(noSv[0], /no `schema_version`/);
+
+    const noKt = kitMetaProblems({ slug: 'bare', metadata: { schema_version: '2.0' } }, 'bare');
+    strictEqual(noKt.length, 1);
+    match(noKt[0], /no `kit_type`/);
+
+    const neither = kitMetaProblems({ slug: 'ghost' }, 'ghost');
+    strictEqual(neither.length, 2, 'both keys missing must report both findings');
+
+    // empty / wrong-typed stamps are as unstamped as absent ones
+    match(String(kitMetaProblems(stamped({ metadata: { schema_version: '  ', kit_type: 'base' } }), 'ok')[0]), /non-empty string/);
+    match(String(kitMetaProblems(stamped({ metadata: { schema_version: 2, kit_type: 'base' } }), 'ok')[0]), /non-empty string/);
+  });
+
+  it('an off-enum depth convicts; every accepted dialect acquits', () => {
+    // the finding's measured instance, verbatim
+    const v = kitMetaProblems(stamped({ depth: 'membranous' }), 'ok');
+    strictEqual(v.length, 1);
+    match(v[0], /depth is "membranous" — off-enum/);
+    match(v[0], /expected one of flat, slightly_layered, layered, 3d/); // the message names the enum
+    match(String(kitMetaProblems(stamped({ depth: 'vertiginous' }), 'ok')[0]), /off-enum/);
+    // a non-string depth cannot be an enum member
+    match(String(kitMetaProblems(stamped({ depth: 3 }), 'ok')[0]), /off-enum/);
+    // the four documented members
+    for (const d of ['flat', 'slightly_layered', 'layered', '3d']) {
+      deepStrictEqual(kitMetaProblems(stamped({ depth: d }), 'ok'), [], `${d} must acquit`);
+    }
+  });
+
+  it('a non-object metadata container THROWS (the fail-loud law of this file)', () => {
+    match(
+      String(throws(() => kitMetaProblems({ slug: 'bad', metadata: 'stamped' }, 'bad'))),
+      /not an object/,
+    );
+  });
+
+  it('ALL 79 shipped kits pass the meta + enum law', async () => {
+    const pin = JSON.parse(readFileSync(join(KITS_DIR, 'expected-kits.json'), 'utf8'));
+    const broken = [];
+    for (const file of pin.kits) {
+      const slug = file.replace(/\.js$/, '');
+      const kit = await realKit(slug);
+      try {
+        const findings = kitMetaProblems(kit, slug);
+        if (findings.length) broken.push(...findings);
+      } catch (err) {
+        broken.push(`${slug}: ${err.message}`);
+      }
+    }
+    deepStrictEqual(broken, [], 'kits failing the meta + enum law:\n' + broken.join('\n'));
+  });
+
+  it('the three named violators now ship on-enum depth "layered" (fixed, not whitelisted)', async () => {
+    for (const slug of ['void-walker', 'cosmic-horror', 'event-horizon']) {
+      const kit = await realKit(slug);
+      strictEqual(kit.depth, 'layered', `${slug}: corrected to its measured composition`);
+      deepStrictEqual(kitMetaProblems(kit, slug), []);
+    }
+  });
+
+  it('the stamping is honest: every kit carries schema_version + kit_type=base', async () => {
+    const pin = JSON.parse(readFileSync(join(KITS_DIR, 'expected-kits.json'), 'utf8'));
+    for (const file of pin.kits) {
+      const slug = file.replace(/\.js$/, '');
+      const kit = await realKit(slug);
+      const meta = kit.metadata ?? {};
+      const sv = meta.schema_version ?? kit.schema_version;
+      const kt = meta.kit_type ?? kit.kit_type;
+      ok(typeof sv === 'string' && sv.trim(), `${slug}: stamped`);
+      strictEqual(kt, 'base', `${slug}: every shipped kit is a base parent (zero variations exist)`);
+    }
+  });
+
+  it('the schema template itself is stamped — brand_kit_schema.js must not ship an unstamped mirror', async () => {
+    const mod = await import(pathToFileURL(join(ROOT, 'brand_kit_schema.js')).href);
+    const kit = mod.default ?? mod.brandKit;
+    deepStrictEqual(kitMetaProblems(kit, 'brand_kit_schema'), []);
   });
 });

@@ -233,7 +233,13 @@ export const nightHawk = {
     version: '1.0.0',
     created: '2026-07-28',
     tags: ['stealth', 'tactical', 'military', 'dark', 'hud', 'night-vision']
-  }
+  },
+
+  /* Governance stamp — required by tools/kit-schema.mjs (phlix-website-021). */
+  metadata: {
+    schema_version: "2.0",
+    kit_type: "base",
+  },
 };
 
 // Export default

@@ -820,6 +820,7 @@ const brandKit = {
 
   metadata: {
     schema_version: "1.0",
+    kit_type: "base",
     last_updated: "2026-07-28",
     author: "Joe Huss <detain@interserver.net>",
     license: "Proprietary",

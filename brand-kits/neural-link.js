@@ -143,7 +143,13 @@ export const neuralLink = {
     mobileBreakpoint: '768px',
     tabletBreakpoint: '1024px',
     desktopBreakpoint: '1440px'
-  }
+  },
+
+  /* Governance stamp — required by tools/kit-schema.mjs (phlix-website-021). */
+  metadata: {
+    schema_version: "2.0",
+    kit_type: "base",
+  },
 };
 
 export default neuralLink;

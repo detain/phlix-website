@@ -195,7 +195,7 @@ const brandKit = {
 
   texture_level: "heavy",
 
-  depth: "vertiginous",
+  depth: "layered",
 
   lighting: {
     temperature: "cold",

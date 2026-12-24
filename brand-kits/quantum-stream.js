@@ -1346,6 +1346,12 @@ const brandKit = {
       { id: "void-opens",     source: "copy_overlay.hero", treatment: "Full-bleed probability cloud hero: the quantum field parts to reveal Qubit's atom structure and the mission headline.", weight: "hero" },
     ],
   },
+
+  /* Governance stamp — required by tools/kit-schema.mjs (phlix-website-021). */
+  metadata: {
+    schema_version: "2.0",
+    kit_type: "base",
+  },
 };
 
 export default brandKit;

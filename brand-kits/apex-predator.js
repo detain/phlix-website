@@ -1085,6 +1085,7 @@ const brandKit = {
 
   metadata: {
     schema_version: "1.3",
+    kit_type: "base",
     created: "2026-07-28",
     updated: "2026-07-28",
     maintainer: "Joe Huss <detain@interserver.net>",

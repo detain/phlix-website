@@ -1183,6 +1183,12 @@ const brandKit = {
       storm:   { arc_frequency: "50%", glow_intensity: "100%", shake_intensity: "20%" },
     },
   },
+
+  /* Governance stamp — required by tools/kit-schema.mjs (phlix-website-021). */
+  metadata: {
+    schema_version: "2.0",
+    kit_type: "base",
+  },
 };
 
 export default brandKit;

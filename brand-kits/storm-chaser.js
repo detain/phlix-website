@@ -1176,6 +1176,12 @@ const brandKit = {
     ],
     implementation: "JavaScript-driven CSS custom property updates based on detected library size. Falls back to 'Clouds' level as default. Intensity affects: vortex animation speed, rain particle density, lightning flash frequency in hero, and ambient amber glow intensity.",
   },
+
+  /* Governance stamp — required by tools/kit-schema.mjs (phlix-website-021). */
+  metadata: {
+    schema_version: "2.0",
+    kit_type: "base",
+  },
 };
 
 export default brandKit;

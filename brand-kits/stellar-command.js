@@ -255,6 +255,12 @@ const stellarCommand = {
     tooltip: 400,
     notification: 500,
   },
+
+  /* Governance stamp — required by tools/kit-schema.mjs (phlix-website-021). */
+  metadata: {
+    schema_version: "2.0",
+    kit_type: "base",
+  },
 };
 
 // Export for use.

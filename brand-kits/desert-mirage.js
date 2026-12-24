@@ -1099,6 +1099,12 @@ const brandKit = {
     extra_pages: [],
     footer_arrangement: "standard",
   },
+
+  /* Governance stamp — required by tools/kit-schema.mjs (phlix-website-021). */
+  metadata: {
+    schema_version: "2.0",
+    kit_type: "base",
+  },
 };
 
 export default brandKit;
