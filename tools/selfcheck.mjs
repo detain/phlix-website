@@ -475,8 +475,8 @@ function checkSite(slug) {
   //     phlix-website::S-web-021).
   //
   // new_site_prompt.md §16 mandates img/logo.svg, yet 21 of the 138 site dirs
-  // shipped without one (spot-probed: apex-predator, storm-chaser,
-  // abyssal-garden, retro-8bit) while 117 carried it — the asymmetry is what
+  // shipped without one (spot-probed: apex-predator, storm-chaser) while 117
+  // carried it — the asymmetry is what
   // made gallery/SITE cards degrade inconsistently. A deployable site (one
   // with an index.html — the population --all walks and --site checks) must
   // ship the file. The fallback generator is `node tools/gen-icons.mjs
