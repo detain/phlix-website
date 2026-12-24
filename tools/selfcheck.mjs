@@ -67,6 +67,28 @@ const REVIEW_FINAL_LEGACY = [
   (slug) => `reviews/${slug}/FINAL-REVIEW.md`,
 ];
 
+// Corpus-governance policy lists (finding phlix-website-039, step
+// phlix-website::S-web-038). Both are GRANDFATHER LISTS: the fact they encode
+// was measured, not assumed, and each row is a named exception rather than a
+// silent allowance. Adding a slug is a documented admission of new debt.
+//
+//   CONTENT_JSON_MIRROR — the README rule "new kits must not add one":
+//   chrome-velocity's sites/<slug>/content.json is the sole per-site content
+//   mirror the corpus permits (fix-license-facts.mjs consumes it; the dist
+//   sweep allowlists it by name). Nothing enforced that single-ness, so a 2nd
+//   mirror could ship green.
+//
+//   DARK_MODE_SITES — kits declare no dark-mode story at all, yet three site
+//   stylesheets carry a unilateral @media (prefers-color-scheme) block:
+//   blitzkrieg (css/responsive.css, a no-op "keep the dark theme" :root),
+//   thunder-strike (css/theme.css, likewise empty) and obsidian-pulse
+//   (css/theme.css, which re-points --color-primary to #00b4ff). Those three
+//   are formalized here; a 4th is a FAIL, because an undeclared palette swap
+//   is invisible to every contrast law this repo runs (checks 10/26/26b
+//   measure the LIGHT cascade).
+const CONTENT_JSON_MIRROR = 'chrome-velocity';
+const DARK_MODE_SITES = new Set(['blitzkrieg', 'obsidian-pulse', 'thunder-strike']);
+
 /* ── WCAG contrast ─────────────────────────────────────────────────────── */
 
 function parseHex(hex) {
@@ -646,6 +668,58 @@ function checkSite(slug) {
   //      silence). Pure rule in tools/contrast-pairs.mjs
   //      (hoverTokenDriftFindings()); teeth pinned by law 9.
   for (const f of KIT_HOVER_DRIFT.get(slug) ?? []) fail(f);
+
+  // 27. The single content.json mirror (website-039, step
+  //     phlix-website::S-web-038).
+  //
+  //     The README forbids a new per-site content.json — the kit's copy lives
+  //     in shared/content.json and the brand-kits/*.js file, so a third source
+  //     is a mirror that rots. chrome-velocity is the one the corpus already
+  //     carries (fix-license-facts.mjs reads it; SWEEP_ALLOW names it so the
+  //     dist sweep never prunes it), and it was the only measured exception —
+  //     but nothing enforced single-ness, so a 2nd mirror shipped green. The
+  //     policy is now the law: exactly the named slug may carry the file.
+  if (existsSync(join(dir, 'content.json')) && slug !== CONTENT_JSON_MIRROR) {
+    fail(
+      `content.json is a per-site content mirror — only ${CONTENT_JSON_MIRROR} is allowed one ` +
+        `(README kit-content law, website-039); shared/content.json + brand-kits/${slug}.js own this data`,
+    );
+  }
+
+  // 28. prefers-color-scheme policy (website-039, step
+  //     phlix-website::S-web-038).
+  //
+  //     No brand kit declares a dark-mode story, yet 3 site stylesheets shipped
+  //     a unilateral `@media (prefers-color-scheme)` block. Two are no-ops
+  //     (blitzkrieg and thunder-strike re-open an empty `:root` to say "already
+  //     dark"); obsidian-pulse actually re-points `--color-primary` to
+  //     #00b4ff under the preference. A palette swap nothing declares is
+  //     invisible to every contrast law in this file (checks 10/26/26b measure
+  //     the LIGHT cascade), so the policy is: the three measured sites are
+  //     formalized in DARK_MODE_SITES, and a 4th is a FAIL naming its file.
+  //     Scanned over css/ only — a JS `matchMedia` READ (nordic-saga's seasonal
+  //     theme picker) is not a stylesheet override and is not this law's
+  //     business. A listed site that dropped its block only warns: the list
+  //     records debt, and curing a site must not be punished by a red gate.
+  const darkBlocks = [];
+  for (const f of cssFiles) {
+    const css = readFileSync(join(dir, 'css', f), 'utf8');
+    if (/^\s*@media[^{]*prefers-color-scheme\s*:/m.test(css)) {
+      darkBlocks.push(`css/${f}`);
+    }
+  }
+  if (darkBlocks.length && !DARK_MODE_SITES.has(slug)) {
+    fail(
+      `unilateral dark-mode block(s) ${darkBlocks.join(', ')} — no kit declares a dark story; ` +
+        `remove it or file the slug in DARK_MODE_SITES with a kit-side decision (website-039)`,
+    );
+  } else if (!darkBlocks.length && DARK_MODE_SITES.has(slug)) {
+    warn(
+      'formalized in DARK_MODE_SITES but ships no prefers-color-scheme block — retire the list row',
+    );
+  } else if (darkBlocks.length) {
+    notes.push(`declared dark-mode site: ${darkBlocks.join(', ')}`);
+  }
 
   return { slug, fails, warns, notes };
 }

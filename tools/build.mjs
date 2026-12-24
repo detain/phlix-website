@@ -1299,21 +1299,34 @@ function escAttr(s) {
   );
 }
 
+/**
+ * Per-kit card accent (finding phlix-website-039, step phlix-website::S-web-038):
+ * the kit's own accent, else the FIRST COLOUR OF ITS OWN PALETTE — never an
+ * inherited root-page lime. The manifest completeness gate above throws for any
+ * shipped kit missing accent or colours, so this chain only carries fixture
+ * stubs; it exists so a stub degrades to its own colours instead of minting a
+ * false Phlix-lime brand. gallery.js carries the mirror for the dynamic
+ * renderer (same deliberate-duplication discipline as galleryChipPalette).
+ */
+function cardAccentHex(kit) {
+  return kit.accent || (Array.isArray(kit.colors) && kit.colors[0]) || 'currentColor';
+}
+
 /** One <li> per kit — the no-JS / crawler view, same classes as renderKitCard. */
 function galleryCardStatic(kit) {
   const built = !!kit.built;
   const slug = escAttr(kit.slug);
   const name = escAttr(kit.name || kit.slug);
-  const accent = escAttr(kit.accent || '#e8ff47');
+  const accent = escAttr(cardAccentHex(kit));
   // S-web-018 (finding phlix-website-019): the .set-tag foreground is picked
   // by the shared legibility helper — the error-shim's contrast model — not
   // hard-painted --bg-deep. gallery.js carries the mirror for the dynamic
   // renderer; test/set-tag-legibility.test.mjs pins both.
-  const setTagFg = escAttr(chipTextColor(kit.accent || '#e8ff47'));
+  const setTagFg = escAttr(chipTextColor(cardAccentHex(kit)));
   const tagline = escAttr(kit.tagline || kit.archetype || '');
   const personality = Array.isArray(kit.personality) ? kit.personality.slice(0, 3) : [];
   const colors = (kit.colors || []).slice(0, 6);
-  const chipCols = galleryChipPalette(kit.colors, kit.accent || '#e8ff47');
+  const chipCols = galleryChipPalette(kit.colors, cardAccentHex(kit));
 
   const taglineHtml = tagline ? `<div class="variant-variation">${tagline}</div>` : '';
   const personalityHtml = personality.length

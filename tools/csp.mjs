@@ -34,9 +34,9 @@
 //     executable inline script or `on*=` handler in dist/, so it cannot rot
 //     back silently. `test/csp-gate.test.mjs` pins the strict policy and the
 //     zero-island artifact.
-//   * `style-src 'unsafe-inline'` — 497 of the 723 HTML pages in the shipped
+//   * `style-src 'unsafe-inline'` — 497 of the 725 HTML pages in the shipped
 //     artifact carry inline `style=` attributes, 43 carry hand-authored inline
-//     `<style>` blocks (the other 680 `<style>` elements are the build's own
+//     `<style>` blocks (the other 682 `<style>` elements are the build's own
 //     kit-token injection) (present-tense numbers re-swept 2026-12-24 against
 //     a fresh `tools/build.mjs` build of this tree; the prior "496" and the
 //     `_headers` file's old note "322 … across variants" both measured older

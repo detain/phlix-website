@@ -93,8 +93,9 @@ test('law 2: the build stamps the chip colour through the helper and the CSS rea
   );
   assert.match(
     BUILD_SRC,
-    /chipTextColor\(kit\.accent/,
-    'build.mjs no longer computes the static card chip colour with chipTextColor',
+    /chipTextColor\(cardAccentHex\(kit\)\)/,
+    'build.mjs no longer computes the static card chip colour with chipTextColor ' +
+      '(phlix-website-039: the accent reaches it through the per-kit chain, never a root-lime fallback)',
   );
   assert.match(
     BUILD_SRC,

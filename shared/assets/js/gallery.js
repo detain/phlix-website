@@ -121,6 +121,15 @@ function esc(s) {
   );
 }
 
+// Per-kit card accent (finding phlix-website-039, step phlix-website::S-web-038):
+// the kit's own accent, else the first colour of its OWN palette — never an
+// inherited root-page lime. Mirror of tools/build.mjs; byte-exactness pinned by
+// test/corpus-governance.test.mjs. ES2019 spelling (no ??): the es-floor gate
+// parses this file.
+function cardAccentHex(kit) {
+  return kit.accent || (Array.isArray(kit.colors) && kit.colors[0]) || 'currentColor';
+}
+
 // Desktop width each site is rendered at inside its preview iframe. The
 // frame is then CSS-scaled down to the card's width (see the iframe rule
 // above) so the whole site width is visible. Must match the iframe
@@ -347,7 +356,7 @@ function renderKitCard(kit, index) {
     card.style.animationDelay = `${Math.min(index, 24) * 0.03}s`;
   }
 
-  const accent = kit.accent || '#e8ff47';
+  const accent = cardAccentHex(kit);
   card.style.setProperty('--set-color', accent);
   // S-web-018: the .set-tag foreground is chosen by the shared legibility
   // helper, not hard-painted --bg-deep — the same pick the build stamps on

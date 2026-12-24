@@ -285,7 +285,7 @@ enforce from the artifact alone from what only a fronting host could do
 
 | Surface                             | Form                                                                                                      | Live on GitHub Pages?                                                                                                          |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `tools/build.mjs` + `tools/csp.mjs` | CSP as `<meta http-equiv>` injected into **every** page emitted to `dist/` (723 HTML files, pinned to a fresh build by `test/readme-truth.test.mjs`) | **Yes** — this is the shipped CSP                                                                                              |
+| `tools/build.mjs` + `tools/csp.mjs` | CSP as `<meta http-equiv>` injected into **every** page emitted to `dist/` (725 HTML files, pinned to a fresh build by `test/readme-truth.test.mjs`) | **Yes** — this is the shipped CSP                                                                                              |
 | `_headers` (copied into `dist/`)    | CSP header + `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`          | Only if the origin is ever fronted by a headers-supporting host (Cloudflare Pages/Workers, nginx, …) — kept ready for that day |
 | `tools/dev-server.mjs`              | The header form served locally during `npm run dev`                                                       | Yes (dev only)                                                                                                                 |
 
@@ -320,7 +320,7 @@ ships **without** `'unsafe-inline'` (review `website__writer` R-WEBSITE-06):
 the gallery renderer, the 404 shim, and every kit page island were extracted
 into js files, and the build fails if any executable inline script or `on*=`
 handler ever rides back into `dist/`. `style-src 'unsafe-inline'` remains
-because 497 of the 723 HTML pages in the shipped artifact carry inline
+because 497 of the 725 HTML pages in the shipped artifact carry inline
 `style=` attributes (numbers re-swept 2026-12-24 against a fresh
 `tools/build.mjs` build, and pinned to the build by
 `test/readme-truth.test.mjs`). And since review
