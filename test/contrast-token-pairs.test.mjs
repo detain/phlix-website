@@ -52,21 +52,37 @@
 //      document-scoped variant that repaints the link below the floor, and
 //      reads the declared floor out of the kit prose the corpus actually
 //      ships.
-//   7. HOVER PAIRINGS (S-web-003, phlix-website-003 High): every depth-0
-//      :hover rule that re-colours a label clears the 4.5:1 WCAG AA body
-//      floor against the LITERAL surface that label actually paints on — the
-//      hover's own background, the element's base background, or (via the
-//      site's shipped HTML) the nearest literal background up the ancestor
-//      chain, measured only on the elements this rule wins the hover-cascade
-//      for. The finding's class: mouse-only degradation pa11y never sees
-//      (desert-mirage `.footer-col a:hover` #87ceeb on #edd9b8 = 1.26:1, base
-//      5.4). Gradient/rgb() paint is skipped, not guessed; a hover colour
-//      legible on SOME shipped surface is a style choice, not a conviction.
-//   8. HOVER TEETH: law 7's rule convicts planted sub-floor hover pairings
-//      (own-background repaint and shipped-DOM surface), acquits the legible
-//      twin, honours the gradient/rgb() skips, acquits a legible-somewhere
-//      pairing, and proves the .skip-link !important lock actually outranks a
-//      site-wide `a:hover` (the lock arm convicts without it).
+//   7. HOVER PAIRINGS (S-web-003, phlix-website-003 High): every :hover STATE
+//      the shipped DOM can produce clears the 4.5:1 WCAG AA body floor —
+//      measured PER PAINTED ELEMENT (the r1 verdict: a per-rule "legible on
+//      SOME shipped surface" acquittal hid 1,545 sub-AA states, the site-wide
+//      `a:hover` painting the .skip-link chip its own background at 1.00:1 in
+//      ~100 sites) and for BOTH repaint classes: a hover that re-colours the
+//      label AND a hover that repaints the surface under an unchanged label
+//      (r1: the colour-only subject set missed 9, e.g. library-amber
+//      `.btn-fab:hover`). The label and the surface are each the hover-state
+//      cascade winner (a non-hover `color: … !important` lock outranks every
+//      hover rule, which is the .skip-link cure idiom this step swept
+//      corpus-wide). Gradient/rgb() paint is skipped, not guessed. A hover
+//      rule no shipped element paints is measured through its own background,
+//      its base rule's, or the page background.
+//   8. HOVER TEETH: law 7's rule convicts planted sub-floor hover states
+//      (own-background repaint, shipped-DOM surface, surface-only repaint
+//      under an inherited label, a hover-darkened panel), convicts the ONE
+//      failing element of a mixed pairing and acquits its context-scoped cure,
+//      honours the gradient/rgb() skips, and proves the .skip-link !important
+//      lock actually outranks a site-wide `a:hover` (the lock arm convicts
+//      without it — by cascade, since `a:hover` (0,1,1) beats `.skip-link`
+//      (0,1,0)).
+//   9. HOVER-SHADE DERIVATION: every shipped `--color-*-hover` token that
+//      claims to be "the AA hover shade OF var(--x)" must still resolve to a
+//      literal, name a token that still exists, and differ from that token
+//      (r1 minor: the cure re-bound ~20 hover declarations from kit tokens to
+//      literals and nothing fenced later palette drift — kit-css-agreement
+//      compares :root blocks only).
+//  10. DRIFT TEETH: law 9 convicts a palette edit that pulls a source token
+//      onto its own hover shade and a claim whose source token was renamed
+//      away; the honest claim acquits.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -87,6 +103,8 @@ import {
   contrastPairFindings,
   declaredContrastFloor,
   hoverPairFindings,
+  hoverSubjectStates,
+  hoverTokenDriftFindings,
   topLevelRules,
   shippedView,
   wcagRatio,
@@ -587,47 +605,49 @@ test('law 6: the measured gate convicts planted sub-floor pairs and honours its 
 });
 
 /* ───────────────────────────── laws 7-8: the hover-pairing gate (S-web-003)
- * finding phlix-website-003 (High): :hover rules re-colour a label into
- * (near) the surface it paints on — a mouse-only degradation pa11y never
- * sees, because the hover state is unmeasured by any default-view audit. The
- * finding's own coordinate: desert-mirage `.footer-col a:hover` turns a wheat
- * footer link sky-blue #87ceeb on #edd9b8 = 1.26:1 exactly when the cursor is
- * on it. Laws 1-6 measure the DEFAULT view; this measures the INTERACTION
- * view. The rule is pure in tools/contrast-pairs.mjs (hoverPairFindings): it
- * reads the site's own CSS cascade AND its shipped HTML, so the surface a
- * hover label lands on is the one a browser would paint, not a guess. Law 7
- * asserts the shipped corpus is clean; law 8 gives the rule teeth on planted
- * fixtures so a future kit edit that walks a hover label below AA reddens
- * HERE, not in a mouse move nobody audits. */
+ * finding phlix-website-003 (High): :hover states paint a label onto (near)
+ * the surface it lands on — a mouse-only degradation pa11y never sees, because
+ * the hover state is unmeasured by any default-view audit. The finding's own
+ * coordinate: desert-mirage `.footer-col a:hover` turns a wheat footer link
+ * sky-blue #87ceeb on #edd9b8 = 1.26:1 exactly when the cursor is on it. Laws
+ * 1-6 measure the DEFAULT view; this measures the INTERACTION view. The rule is
+ * pure in tools/contrast-pairs.mjs (hoverPairFindings over hoverSubjectStates):
+ * it builds each shipped element's :hover state from the site's own CSS cascade
+ * AND its shipped HTML — the label the hover paints (a re-colour OR an
+ * unchanged label over a re-filled surface) and the hover-state surface a
+ * browser would paint under it — so the measurement is the painted state, not
+ * a per-rule guess. The r1 verdict of this step is exactly why the law is
+ * PER PAINTED ELEMENT and covers BOTH repaint classes: a per-rule
+ * "legible on SOME surface" acquittal hid 1,545 sub-AA shipped states (the
+ * site-wide `a:hover` painting the .skip-link chip its own background colour,
+ * 1.00:1, in ~100 sites), and a colour-only subject set hid 9 surface-repaint
+ * degradations (library-amber `.btn-fab:hover` painting #b37716 under an
+ * unchanged label). Law 7 asserts the shipped corpus is clean and bounds the
+ * MEASURED population (the r1 [info] row: the old non-vacuity floor counted
+ * rules the law reads, not states it measures); law 8 gives the rule teeth on
+ * planted fixtures so a future kit edit that walks a hover state below AA
+ * reddens HERE, not in a mouse move nobody audits. */
 
-/** Count depth-0 :hover rules that declare a `color` across a kit's css/. */
-function hoverColorRuleCount(slug) {
-  const dir = join(SITES, slug, 'css');
-  if (!existsSync(dir)) return 0;
-  let n = 0;
-  for (const f of readdirSync(dir)) {
-    if (!f.endsWith('.css')) continue;
-    for (const r of topLevelRules(readFileSync(join(dir, f), 'utf8')))
-      if (r.sel.includes(':hover') && /(?:^|;)\s*color\s*:/.test(r.body)) n += 1;
-  }
-  return n;
+/** The hover states a kit's shipped DOM can produce, measured: one record per
+ *  painted element whose :hover repaints its label or its surface. This is the
+ *  population law 7 actually measures — not the count of :hover rules it reads. */
+function hoverSubjectCount(slug) {
+  return hoverSubjectStates(slug, SITES).length;
 }
 
-test('law 7: every shipped :hover label clears 4.5:1 against its real surface', () => {
+test('law 7: every shipped :hover state clears 4.5:1 on the surface it paints', () => {
   const slugs = siteSlugsWithCss();
-  // Non-vacuity: the corpus ships a large measured hover-colour surface, so a
-  // zero-failure acquittal below is a real verdict, not an empty scan.
-  const hoverRules = slugs.reduce((n, slug) => n + hoverColorRuleCount(slug), 0);
-  assert.ok(
-    hoverRules >= 800,
-    `law 7 must measure the shipped :hover colour rules, counted ${hoverRules}`,
-  );
+  // Non-vacuity, bounded on the MEASURED set: the corpus ships a large number
+  // of per-element hover states that actually repaint, so a zero-failure
+  // acquittal below is a real verdict over a real population. (r1 [info]: the
+  // old floor counted :hover colour RULES — the population read, not measured.)
+  const subjects = slugs.reduce((n, slug) => n + hoverSubjectCount(slug), 0);
+  assert.ok(subjects >= 1500, `law 7 must measure shipped :hover states, counted ${subjects}`);
   const failures = [];
   let measuredKits = 0;
   for (const slug of slugs) {
-    const findings = hoverPairFindings(slug, SITES);
-    if (hoverColorRuleCount(slug) > 0) measuredKits += 1;
-    failures.push(...findings);
+    if (hoverSubjectCount(slug) > 0) measuredKits += 1;
+    failures.push(...hoverPairFindings(slug, SITES));
   }
   assert.ok(
     measuredKits >= 100,
@@ -636,7 +656,7 @@ test('law 7: every shipped :hover label clears 4.5:1 against its real surface', 
   assert.deepEqual(
     failures,
     [],
-    `${failures.length} shipped :hover label(s) below the 4.5:1 AA hover floor:\n` +
+    `${failures.length} shipped :hover state(s) below the 4.5:1 AA hover floor:\n` +
       failures.map((f) => `  ✗ ${f}`).join('\n'),
   );
 });
@@ -671,7 +691,7 @@ test('law 8: the hover gate convicts planted sub-floor pairings and honours its 
     );
     const dom = hoverPairFindings('planted-dom', join(root, 'sites'));
     assert.equal(dom.length, 1, `planted shipped-DOM hover must convict, got: ${dom}`);
-    assert.match(dom[0], /hover #87ceeb on #edd9b8 .* measures 1\.26:1/);
+    assert.match(dom[0], /hover #87ceeb on #edd9b8 measures 1\.26:1/);
 
     // (c) ACQUIT the legible twin of (b): the cured #166586 label on the same
     //     footer clears AA, so the gate is a measurement, not a blanket ban.
@@ -698,23 +718,45 @@ test('law 8: the hover gate convicts planted sub-floor pairings and honours its 
     );
     assert.deepEqual(hoverPairFindings('planted-rgb', join(root, 'sites')), []);
 
-    // (f) LEGIBLE-SOMEWHERE IS A STYLE CHOICE: the same hover label is dark on
-    //     one shipped panel and light on another; it clears AA on at least one
-    //     surface, so it acquits (the finding is a label that is illegible
-    //     EVERYWHERE it lands, not a label with two different looks).
+    // (f) PER PAINTED ELEMENT, NOT PER RULE (r1 major 2): the same hover label
+    //     lands dark on one shipped panel and light on another. The old law
+    //     acquitted the whole rule because ONE surface was legible ("a style
+    //     choice") — which is exactly how ~1,545 shipped states hid. The law
+    //     now convicts the failing element and acquits the passing one: one
+    //     finding naming the wheat footer, none for the dark block.
     site(
       'planted-mixed',
       ':root {\n  --color-bg: #2b2b2b;\n}\nbody {\n  background-color: var(--color-bg);\n}\n.site-footer {\n  background: #edd9b8;\n}\n.dark-block {\n  background: #101010;\n}\n.card-link:hover {\n  color: #ff7979;\n}\n',
       '<!doctype html><html><body><footer class="site-footer"><a class="card-link" href="#">A</a></footer><section class="dark-block"><a class="card-link" href="#">B</a></section></body></html>',
     );
-    assert.deepEqual(hoverPairFindings('planted-mixed', join(root, 'sites')), []);
+    const mixed = hoverPairFindings('planted-mixed', join(root, 'sites'));
+    assert.equal(
+      mixed.length,
+      1,
+      `the sub-AA element of a mixed pairing must convict, got: ${mixed}`,
+    );
+    assert.match(mixed[0], /hover #ff7979 on #edd9b8 .* \(label repaint; phlix-website-003\)/);
+    // …and its cure: NO single colour can clear a wheat panel and a near-black
+    // one (that is what "legible on SOME surface" was hiding), so the shipped
+    // cure idiom is the context-scoped rule — a more specific :hover that wins
+    // for the elements on the surface the broad rule cannot serve.
+    site(
+      'planted-mixed-scoped',
+      ':root {\n  --color-bg: #2b2b2b;\n}\nbody {\n  background-color: var(--color-bg);\n}\n.site-footer {\n  background: #edd9b8;\n}\n.dark-block {\n  background: #101010;\n}\n.card-link:hover {\n  color: #ff7979;\n}\n.site-footer .card-link:hover {\n  color: #17678a;\n}\n',
+      '<!doctype html><html><body><footer class="site-footer"><a class="card-link" href="#">A</a></footer><section class="dark-block"><a class="card-link" href="#">B</a></section></body></html>',
+    );
+    assert.deepEqual(
+      hoverPairFindings('planted-mixed-scoped', join(root, 'sites')),
+      [],
+      'a context-scoped hover shade is the cure for a pairing one rule cannot serve',
+    );
 
     // (g) THE !important LOCK HAS TEETH: a site-wide `a:hover` that would
     //     re-tint the skip-link chip below AA must NOT convict, because the
-    //     chip's own `color: … !important` outranks it (the autumn-harvest /
-    //     bioluminescent-reef / garage-band cure). Remove the lock and the
-    //     same tree convicts — proving the lock is what acquits it, not an
-    //     accidental pass.
+    //     chip's own `color: … !important` outranks it — the autumn-harvest /
+    //     bioluminescent-reef / garage-band cure, now swept corpus-wide (r1
+    //     counted ~100 sites still shipping the unlocked chip). Remove the
+    //     lock and the same tree convicts, proving the lock is what acquits it.
     const locked =
       ':root {\n  --color-bg: #f5deb3;\n}\nbody {\n  background-color: var(--color-bg);\n}\n.skip-link {\n  background: #b5321a;\n  color: #faf2e2 !important;\n}\na:hover {\n  color: #b5321a;\n}\n';
     const unlocked = locked.replace(' #faf2e2 !important;', ' #faf2e2;');
@@ -733,7 +775,133 @@ test('law 8: the hover gate convicts planted sub-floor pairings and honours its 
       1,
       `without the lock the same a:hover must convict the chip, got: ${un}`,
     );
-    assert.match(un[0], /a:hover .* hover #b5321a on #b5321a \(every shipped surface/);
+    // The lock wins by CASCADE, not by a special case: `a:hover` (0,1,1)
+    // outranks `.skip-link` (0,1,0) once the !important is gone — r1 minor 3
+    // and 4 were the two ways the old law got this wrong (a cache-key typo
+    // that hid the lock, and a specificity reader that dropped pseudo-classes).
+    assert.match(un[0], /a:hover \(base\.css\): hover #b5321a on #b5321a measures 1\.00:1/);
+
+    // (h) SURFACE-ONLY REPAINT IS IN THE SUBJECT SET (r1 major 1): the hover
+    //     leaves the label alone and paints the background under it — the
+    //     chrome-velocity `.btn--danger:hover` coordinate (base #ff1a1a clears
+    //     at 5.01:1, the hover fill #cc0000 drops the unchanged label to
+    //     3.30:1). The old filter (`hoverDecl(r.body, 'color')`) never measured
+    //     a rule like this.
+    site(
+      'planted-surface-only',
+      ':root {\n  --color-bg: #0d0d0f;\n}\nbody {\n  background-color: #f5f5f5;\n}\n.btn--danger {\n  color: var(--color-bg);\n  background: #ff1a1a;\n}\n.btn--danger:hover {\n  background-color: #cc0000;\n}\n',
+      '<!doctype html><html><body><a class="btn--danger" href="#">Delete</a></body></html>',
+    );
+    const surf = hoverPairFindings('planted-surface-only', join(root, 'sites'));
+    assert.equal(surf.length, 1, `a surface-only hover repaint must convict, got: ${surf}`);
+    assert.match(
+      surf[0],
+      /hover #0d0d0f on #cc0000 measures 3\.30:1, below the 4\.5:1 hover floor \(surface repaint; phlix-website-003\)/,
+    );
+
+    // (i) THE INHERITED LABEL IS MEASURED: a hover that repaints the surface
+    //     under a label the element never declares (it inherits `body`'s) is
+    //     the blitzkrieg `.nav-link--primary:hover` class — #f0f4ff over the
+    //     #d63d56 fill = 4.10:1. The old law only ever resolved a label the
+    //     hover rule itself spelled out.
+    site(
+      'planted-inherited-label',
+      ':root {\n  --color-bg: #2b2b2b;\n  --color-text: #f0f4ff;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\n.nav-link--primary:hover {\n  background-color: #d63d56;\n}\n',
+      '<!doctype html><html><body><nav><a class="nav-link--primary" href="#">P</a></nav></body></html>',
+    );
+    const inh = hoverPairFindings('planted-inherited-label', join(root, 'sites'));
+    assert.equal(inh.length, 1, `an inherited label over a hover fill must convict, got: ${inh}`);
+    assert.match(
+      inh[0],
+      /hover #f0f4ff on #d63d56 measures 4\.10:1, below the 4\.5:1 hover floor \(surface repaint/,
+    );
+
+    // (j) THE HOVER-STATE SURFACE IS THE PAINTED ONE (r1 minor 4): the label
+    //     sits on a panel that a DIFFERENT :hover rule darkens while the mouse
+    //     is on it. The old walk skipped every :hover rule when resolving the
+    //     surface, so it measured the wheat base (#8b4513 on #f5deb3 = 5.40:1,
+    //     a clean acquittal) while the browser paints the near-black hover fill
+    //     under the same label (2.68:1).
+    site(
+      'planted-hover-surface',
+      ':root {\n  --color-bg: #101010;\n}\nbody {\n  background-color: #f5deb3;\n}\n.card {\n  background: #f5deb3;\n}\n.card:hover {\n  background: #101010;\n}\n.card .title:hover {\n  color: #8b4513;\n}\n',
+      '<!doctype html><html><body><div class="card"><a class="title" href="#">T</a></div></body></html>',
+    );
+    const hs = hoverPairFindings('planted-hover-surface', join(root, 'sites'));
+    assert.equal(hs.length, 1, `the hover-painted surface must be the denominator, got: ${hs}`);
+    assert.match(hs[0], /hover #8b4513 on #101010 measures 2\.68:1/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/* ────────────────────────────── law 9: the hover-shade drift tripwire (r1)
+ * r1 minor 5: the cure re-bound ~20 hover declarations from kit tokens to
+ * literals. `kit-css-agreement` compares :root blocks only, so a later palette
+ * edit could silently walk one of those hovers out of agreement with the token
+ * it was derived from — the r1 fix path asked for a `--color-*-hover` token
+ * per site instead of a bare literal. The cure shipped the token; this law
+ * fences the claim the token name makes. */
+
+test('law 9: every shipped --color-*-hover derivation claim still holds', () => {
+  const slugs = siteSlugsWithCss();
+  const failures = [];
+  let claims = 0;
+  for (const slug of slugs) {
+    failures.push(...hoverTokenDriftFindings(slug, SITES));
+    for (const f of readdirSync(join(SITES, slug, 'css'))) {
+      if (!f.endsWith('.css') || f === 'tokens.css') continue;
+      claims += [
+        ...readFileSync(join(SITES, slug, 'css', f), 'utf8').matchAll(
+          /(--[\w-]+-hover)\s*:\s*#[0-9a-fA-F]{3,8}\s*;?\s*\/\*[^*]*website-003: AA hover shade of/g,
+        ),
+      ].length;
+    }
+  }
+  // Non-vacuity: the fence reads the shipped derivation claims, not nothing.
+  assert.ok(claims >= 50, `law 9 must sweep the shipped hover-token claims, read ${claims}`);
+  assert.deepEqual(
+    failures,
+    [],
+    `${failures.length} hover-shade token(s) out of derivation:\n` +
+      failures.map((f) => `  ✗ ${f}`).join('\n'),
+  );
+});
+
+test('law 10: the drift tripwire convicts a moved palette and an orphaned claim', () => {
+  const root = mkdtempSync(join(tmpdir(), 'px-drift-'));
+  try {
+    const site = (slug, css) => {
+      const dir = join(root, 'sites', slug, 'css');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'base.css'), css);
+    };
+    const claim = (source) =>
+      `:root {\n  --color-primary: #eb0043;\n  --color-primary-hover: #ce003b; /* website-003: AA hover shade of var(${source}) */\n}\n.btn-ghost:hover {\n  background: var(--color-primary-hover);\n  color: #f0f0f0;\n}\n`;
+
+    // (a) HONEST CLAIM: the shade differs from a live source token.
+    site('drift-clean', claim('--color-primary'));
+    assert.deepEqual(hoverTokenDriftFindings('drift-clean', join(root, 'sites')), []);
+
+    // (b) PALETTE DRIFT: a kit edit pulls --color-primary to the hover's own
+    //     value — the hover state is now invisible and nothing else reddens
+    //     (kit-css-agreement reads :root and sees the pair agree).
+    site(
+      'drift-equal',
+      claim('--color-primary').replace(
+        '  --color-primary: #eb0043;',
+        '  --color-primary: #ce003b;',
+      ),
+    );
+    const eq = hoverTokenDriftFindings('drift-equal', join(root, 'sites'));
+    assert.equal(eq.length, 1, `a hover shade that equals its source must redden, got: ${eq}`);
+    assert.match(eq[0], /equals its source --color-primary \(#ce003b\)/);
+
+    // (c) ORPHANED CLAIM: the source token is renamed away.
+    site('drift-orphan', claim('--color-crimson-dead'));
+    const or = hoverTokenDriftFindings('drift-orphan', join(root, 'sites'));
+    assert.equal(or.length, 1, `a claim naming a dead token must redden, got: ${or}`);
+    assert.match(or[0], /--color-crimson-dead, which no longer exists/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
