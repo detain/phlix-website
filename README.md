@@ -236,7 +236,7 @@ included, which exist only after `npm run build`), `npm run lint:html-dist`
 with `needs: build`, so a red gate means no Pages artifact is ever produced.
 The dist-judging legs that run after `build` (es-floor, html-dist, a11y,
 selfcheck, render-check) judge the freshly built `dist/` itself:
-pa11y-ci may report at most 464 failing pages across the whole shipped corpus
+pa11y-ci may report at most 453 failing pages across the whole shipped corpus
 (`A11Y_FAILING_PAGES_BUDGET`), selfcheck must find zero unreferenced artifacts,
 and render-check's shipped-surface probe may report at most 759 layout defects
 across the 81 shipped pages (`RENDER_ALL_DEFECT_BUDGET`). Both numbers are

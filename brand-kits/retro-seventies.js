@@ -954,7 +954,7 @@ const brandKit = {
     color: {
       "--color-primary": "#D4570D",
       "--color-secondary": "#8B9B3A",
-      "--color-tertiary": "#C9A22B",
+      "--color-tertiary": "#AA7017",
       "--color-bg": "#0F0900",
       "--color-surface": "#1A1005",
       "--color-surface-alt": "#231808",

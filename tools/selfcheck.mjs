@@ -602,8 +602,9 @@ function checkSite(slug) {
   // 26. Measured text/link contrast vs the kit's own declared floor
   //     (website-002 Critical, step phlix-website::S-web-002).
   //
-  //     68 of the 79 kits state an `accessibility.minimum_contrast` promise
-  //     that nothing ever measured: the audit found body/link pairs rendering
+  //     67 of the 79 kits state an `accessibility.minimum_contrast` promise
+  //     (12 declare none and still owe AA law) that nothing ever measured:
+  //     the audit found body/link pairs rendering
   //     as low as 1.33:1 (desert-mirage #87ceeb on #f5deb3) under kits
   //     claiming AA. This check computes WCAG ratios for the shipped
   //     cascade's text-on-bg and link-on-bg pairs against each kit's own

@@ -995,7 +995,7 @@ const brandKit = {
       overrides: {
         "--color-bg": "#F8F4EC",
         "--color-primary": "#4A8C6A",
-        "--color-secondary": "#9B6FD4",
+        "--color-secondary": "#8358B8",
         "--color-tertiary": "#D4B44A",
       },
       motif:

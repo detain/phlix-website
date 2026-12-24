@@ -221,10 +221,12 @@ const brandKit = {
     },
     secondary: {
       name: "Dream Lavender",
-      hex: "#724FFA",
-      rgb: "rgb(114, 79, 250)",
-      hsl: "hsl(252, 94%, 65%)",
-      usage: "Secondary actions, links, hover states, section headers.",
+      hex: "#C4B5FD",
+      rgb: "rgb(196, 181, 253)",
+      hsl: "hsl(255, 91%, 85%)",
+      usage: "Secondary actions, hover states, section headers. Links paint " +
+        "with the measured --color-link-safe (#6F5AAB), not this role — " +
+        "secondary is a button background carrying text.",
       contrast_targets: ["cream_white", "soft_ink"],
     },
     tertiary: {
@@ -645,7 +647,7 @@ const brandKit = {
     secondary: { bg: "#C4B5FD", text: "#4B3F6B", radius: "999px", notes: "Lavender pill, soft plum text." },
     danger:    { bg: "#FDA4AF", text: "#4B3F6B", radius: "999px", notes: "Blush rose — kept gentle, soft plum text." },
     ghost:     { bg: "transparent", text: "#4B3F6B", radius: "999px", notes: "1.5px lilac-outline border, no fill. Shimmer on hover." },
-    link:      { bg: "transparent", text: "#A78BFA", radius: "0", notes: "Shimmer-lilac, underline on hover." },
+    link:      { bg: "transparent", text: "#6F5AAB", radius: "0", notes: "Measured link-safe lavender (>=4.5:1 on cream and every seasonal bg), underline on hover." },
     icon:      { bg: "#F3EFFE", text: "#4B3F6B", radius: "999px", notes: "Lavender-mist circular icon button." },
     fab:       { bg: "#F9A8D4", text: "#4B3F6B", radius: "999px", notes: "Candy-pink floating action button with a gentle glow." },
   },
@@ -849,7 +851,7 @@ const brandKit = {
   design_tokens: {
     color: {
       "--color-primary": "#F9A8D4",
-      "--color-secondary": "#724FFA",
+      "--color-secondary": "#C4B5FD",
       "--color-tertiary": "#A7F3D0",
       "--color-neutral": "#FBCBA9",
       "--color-bg": "#FEF9F5",

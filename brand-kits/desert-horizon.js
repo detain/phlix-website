@@ -637,7 +637,7 @@ const brandKit = {
     secondary: { bg: "#2A8C82", text: "#FAF0DC", radius: "8px", notes: "Mesa turquoise, adobe-dust text." },
     danger:    { bg: "#A83220", text: "#FAF0DC", radius: "8px", notes: "Cholla red — destructive actions only." },
     ghost:     { bg: "transparent", text: "#2E1A0E", radius: "8px", notes: "2px umber border, no fill." },
-    link:      { bg: "transparent", text: "#227169", radius: "0", notes: "Turquoise, underline on hover." },
+    link:      { bg: "transparent", text: "#1B5C55", radius: "0", notes: "Turquoise, underline on hover." },
     icon:      { bg: "#FAF0DC", text: "#2E1A0E", radius: "999px", notes: "Circular adobe-dust icon button." },
     fab:       { bg: "#C2542A", text: "#FAF0DC", radius: "999px", notes: "Floating terracotta action button." },
   },

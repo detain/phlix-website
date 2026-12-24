@@ -7,14 +7,17 @@
 // tools/contrast-pairs.mjs — the corpus-wide measured contrast gate
 // (finding phlix-website-002 Critical, step phlix-website::S-web-002).
 //
-// 68 of the 79 shipped kits state an `accessibility.minimum_contrast`
-// promise in prose, and until this module nothing ever MEASURED it: the
-// audit found body text and links rendering as low as 1.33:1 (desert-mirage
-// #87ceeb on #f5deb3) under kits claiming WCAG AA. The hand roster in
+// 67 of the 79 shipped kits state an `accessibility.minimum_contrast`
+// promise in prose (the other 12 declare none and still owe AA law), and
+// until this module nothing ever MEASURED it: the audit found body text and
+// links rendering as low as 1.33:1 (desert-mirage #87ceeb on #f5deb3) under
+// kits claiming WCAG AA. The hand roster in
 // test/contrast-token-pairs.test.mjs law 1 fences only the pairs a reviewer
 // named by hand; this module turns the promise into a measurement over the
 // whole corpus: every shipped kit's TEXT and LINK pairs, read off the
-// cascade it actually ships, against the floor the kit itself declares.
+// cascade it actually ships, against the floor the kit itself declares —
+// in the default view AND in every document-scoped variant the kit ships
+// (law 5: the seasonal blocks are kit data switched on by date).
 //
 // The law (pure, importable, no I/O beyond the sites tree):
 //
@@ -47,6 +50,17 @@
 //      load them — the generated tokens.css layer first, then base.css,
 //      theme.css, components.css, then any other sheet alphabetically —
 //      with LATER declarations winning per CSS cascade.
+//   5. DOCUMENT VARIANTS: a kit's date-switched variant blocks —
+//      `[data-season='winter']`, `body.seasonal-ragnarok`,
+//      `:root[data-season='harvest']`, `.seasonal-aurora` — re-theme the
+//      WHOLE page by redefining the same custom properties the default view
+//      paints with, and the site JS switches them on by date. They are
+//      shipped kit data (mirrored in the kit's own `seasonal_variants`
+//      map), so every document-scoped block is measured as its own view:
+//      the block's token overrides merge over the merged :root map and the
+//      text/link pairs recompute against the variant background. A
+//      component-scoped block (.lantern-dot--1 tints one widget) is not a
+//      document view and stays out of scope.
 //
 // Wired into tools/selfcheck.mjs as check 26 and pinned corpus-wide by
 // test/contrast-token-pairs.test.mjs law 5 (teeth in law 6).
@@ -91,6 +105,15 @@ const NAMED_COLOURS = { black: '#000000', white: '#ffffff' };
 // the generated tokens layer rides FIRST (build.mjs inlines it ahead of the
 // hand sheets), then the three authored sheets in link order, then any
 // extras (e.g. blitzkrieg's per-family sheets) alphabetically.
+
+// A selector that re-themes the WHOLE document (law 5): a root-prefixed
+// compound (html/body/:root + class/attribute), a bare attribute selector
+// (the site JS sets documentElement.dataset.season), or a .seasonal-* class
+// toggled on the root element. A component class (.lantern-dot--1 tints one
+// widget) is not a document view and never enters the measured set.
+const DOCUMENT_VARIANT =
+  /^(?:(?:html|body|:root)(?:\.[\w-]+|\[[^\]]+\])+|\[[^\]]+\]|\.[\w-]*season[\w-]*)$/i;
+
 const HAND_ORDER = ['base.css', 'theme.css', 'components.css'];
 function sheetOrder(dir) {
   const all = readdirSync(dir).filter((f) => f.endsWith('.css'));
@@ -156,11 +179,15 @@ function declaration(body, prop) {
 }
 
 /**
- * The kit's effective shipped view: {tokens, rules} where `tokens` is the
- * merged :root map (cascade order, later wins, var(--x) chains resolved one
- * level) and `rules` carries the last depth-0 declaration seen for each of
+ * The kit's effective shipped view: {tokens, rules, variants} where `tokens`
+ * is the merged :root map (cascade order, later wins, var(--x) chains resolved
+ * one level), `rules` carries the last depth-0 declaration seen for each of
  * body-color, body-bg, html-bg, link-color (selectors a, a:link, a:visited —
- * a later declaration in a later sheet wins, matching the browser).
+ * a later declaration in a later sheet wins, matching the browser), and
+ * `variants` is one entry per DOCUMENT-scoped variant block (law 5):
+ * {sel, tokens} with the block's custom-property overrides merged over the
+ * base :root map and chains re-resolved, so a winter/culture/ragnarok view
+ * that repaints the link or the page background is measured on its own.
  * Returns null when the site has no css/ tree (no shipped surface).
  */
 export function shippedView(slug, sitesDir) {
@@ -168,6 +195,7 @@ export function shippedView(slug, sitesDir) {
   if (!existsSync(dir)) return null;
   const tokens = {};
   const rules = {};
+  const scoped = new Map();
   let sawRoot = false;
   const setToken = (name, value) => {
     tokens[name] = value; // later sheets win (cascade order)
@@ -180,6 +208,15 @@ export function shippedView(slug, sitesDir) {
         if (sel === ':root') {
           sawRoot = true;
           for (const d of r.body.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) setToken(d[1], d[2].trim());
+        } else if (DOCUMENT_VARIANT.test(sel)) {
+          // law 5: a date-switched re-theme of the whole document. Merge its
+          // custom properties under the selector (later sheets win).
+          const props = [...r.body.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)];
+          if (props.length) {
+            if (!scoped.has(sel)) scoped.set(sel, {});
+            const v = scoped.get(sel);
+            for (const d of props) v[d[1]] = d[2].trim();
+          }
         } else if (sel === 'body' || sel === 'html') {
           const c = declaration(r.body, 'color');
           if (c && sel === 'body') rules.bodyColor = c;
@@ -193,18 +230,26 @@ export function shippedView(slug, sitesDir) {
     }
   }
   if (!sawRoot && !rules.bodyColor && !rules.bodyBg) return null;
-  const chain = (v, seen = new Set()) => {
+  const chain = (map, v, seen = new Set()) => {
     if (!v) return v;
     const mv = /^var\(\s*(--[\w-]+)\s*(?:,[\s\S]*)?\)$/.exec(v);
-    if (mv && tokens[mv[1]] && !seen.has(mv[1])) {
+    if (mv && map[mv[1]] && !seen.has(mv[1])) {
       seen.add(mv[1]);
-      return chain(tokens[mv[1]], seen);
+      return chain(map, map[mv[1]], seen);
     }
     return v;
   };
-  const resolved = {};
-  for (const [k, v] of Object.entries(tokens)) resolved[k] = chain(v);
-  return { tokens: resolved, rules };
+  const resolveMap = (map) => {
+    const out = {};
+    for (const [k, v] of Object.entries(map)) out[k] = chain(map, v);
+    return out;
+  };
+  const resolved = resolveMap(tokens);
+  const variants = [...scoped.entries()].map(([sel, props]) => ({
+    sel,
+    tokens: resolveMap({ ...tokens, ...props }),
+  }));
+  return { tokens: resolved, rules, variants };
 }
 
 function asHex(view, value) {
@@ -239,10 +284,13 @@ export function declaredContrastFloor(kit) {
 /* ── findings (the gate) ────────────────────────────────────────────────── */
 
 /**
- * Measure one kit's shipped text/link pairs against its declared floor.
- * Returns one string per failing pair, e.g.
+ * Measure one kit's shipped text/link pairs against its declared floor —
+ * in the default view AND in every document-scoped variant the kit ships
+ * (law 5). Returns one string per failing pair, e.g.
  *   `link-on-bg #87ceeb on #f5deb3 measures 1.33:1, below the kit's declared 4.5:1 floor`
- * — empty array means every resolvable pair clears the promise.
+ * (a variant finding names its scope: `slug [data-season='culture']
+ * link-on-bg: …`) — empty array means every resolvable pair clears the
+ * promise in every shipped view.
  */
 export function contrastPairFindings(kit, slug, sitesDir) {
   const view = shippedView(slug, sitesDir);
@@ -250,37 +298,43 @@ export function contrastPairFindings(kit, slug, sitesDir) {
   // vocabulary denominator, not this fence's subject)
   const floor = declaredContrastFloor(kit);
   const findings = [];
-  const bg =
-    asHex(view, view.rules.bodyBg) ||
-    asHex(view, view.rules.htmlBg) ||
-    expandHex(
-      ['--color-bg', '--color-background', '--color-bg-primary', '--color-dark']
-        .map((n) => view.tokens[n])
-        .find((v) => expandHex(v)),
-    );
-  const text =
-    asHex(view, view.rules.bodyColor) ||
-    expandHex(
-      ['--color-text', '--color-text-primary', '--color-foreground']
-        .map((n) => view.tokens[n])
-        .find((v) => expandHex(v)),
-    );
-  let link = null;
-  if (view.rules.linkColor) {
-    if (/^inherit$/i.test(view.rules.linkColor.trim())) link = text; // rides the text pair
-    else link = asHex(view, view.rules.linkColor);
-  }
-  if (!link) link = expandHex(view.tokens['--color-link']);
-  const check = (label, fg) => {
-    if (!bg || !fg) return; // law 1 skip: no literal fact on either side
-    const got = wcagRatio(fg, bg);
-    if (got != null && got < floor) {
-      findings.push(
-        `${slug} ${label}: ${fg} on ${bg} measures ${got.toFixed(2)}:1, below the kit's declared ${floor}:1 floor (phlix-website-002)`,
+  const measure = (scope, v) => {
+    const bg =
+      asHex(v, v.rules.bodyBg) ||
+      asHex(v, v.rules.htmlBg) ||
+      expandHex(
+        ['--color-bg', '--color-background', '--color-bg-primary', '--color-dark']
+          .map((n) => v.tokens[n])
+          .find((val) => expandHex(val)),
       );
+    const text =
+      asHex(v, v.rules.bodyColor) ||
+      expandHex(
+        ['--color-text', '--color-text-primary', '--color-foreground']
+          .map((n) => v.tokens[n])
+          .find((val) => expandHex(val)),
+      );
+    let link = null;
+    if (v.rules.linkColor) {
+      if (/^inherit$/i.test(v.rules.linkColor.trim())) link = text; // rides the text pair
+      else link = asHex(v, v.rules.linkColor);
     }
+    if (!link) link = expandHex(v.tokens['--color-link']);
+    const check = (label, fg) => {
+      if (!bg || !fg) return; // law 1 skip: no literal fact on either side
+      const got = wcagRatio(fg, bg);
+      if (got != null && got < floor) {
+        findings.push(
+          `${slug}${scope} ${label}: ${fg} on ${bg} measures ${got.toFixed(2)}:1, below the kit's declared ${floor}:1 floor (phlix-website-002)`,
+        );
+      }
+    };
+    check('text-on-bg', text);
+    check('link-on-bg', link);
   };
-  check('text-on-bg', text);
-  check('link-on-bg', link);
+  measure('', view);
+  for (const variant of view.variants) {
+    measure(` ${variant.sel}`, { tokens: variant.tokens, rules: view.rules });
+  }
   return findings;
 }

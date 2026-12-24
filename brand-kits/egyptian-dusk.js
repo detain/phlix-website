@@ -1058,7 +1058,7 @@ const brandKit = {
       name: "Night of Osiris",
       active_range: "10-28..11-04",
       overrides: {
-        "--color-primary": "#C8440A",
+        "--color-primary": "#E05A1A",
         "--color-secondary": "#5A2080",
         "--color-surface": "#0F0808",
       },

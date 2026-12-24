@@ -652,7 +652,7 @@ const brandKit = {
     secondary: { bg: "#E8A020", text: "#1A2E1E", radius: "999px", notes: "Solar Gold pill, deep canopy text." },
     danger:    { bg: "#C0472E", text: "#FAFAF2", radius: "999px", notes: "Rust Bloom, destructive actions only." },
     ghost:     { bg: "transparent", text: "#2D7A4F", radius: "999px", notes: "2px garden-ink outline, no fill." },
-    link:      { bg: "transparent", text: "#2F8FAB", radius: "0", notes: "Rainwater blue, underline on hover." },
+    link:      { bg: "transparent", text: "#25718B", radius: "0", notes: "Rainwater blue (the rotated --color-tertiary link role), underline on hover." },
     icon:      { bg: "#E8F0E2", text: "#2D7A4F", radius: "999px", notes: "Meadow-mist circular icon button." },
     fab:       { bg: "#2D7A4F", text: "#F4EFE0", radius: "999px", notes: "Floating canopy-green action button with leaf accent." },
   },

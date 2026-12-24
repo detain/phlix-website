@@ -41,12 +41,17 @@
 //   5. CORPUS-WIDE MEASURED GATE (S-web-002, phlix-website-002): every shipped
 //      site's text-on-bg and link-on-bg pairs, read off the cascade it ships
 //      by tools/contrast-pairs.mjs, clear the floor its own kit declares
-//      (AA/4.5:1 promised -> 4.5; AAA-only -> 7; silence -> the AA law). The
-//      hand rosters above pin named pairs; THIS measures them all.
+//      (AA/4.5:1 promised -> 4.5; AAA-only -> 7; silence -> the AA law) —
+//      in the default view AND in every document-scoped variant block the
+//      site ships (the [data-season]/.seasonal-* re-themes the kit's own
+//      seasonal_variants map declares and the site JS switches on by date).
+//      The hand rosters above pin named pairs; THIS measures them all.
 //   6. GATE TEETH: law 5's rule convicts planted sub-floor pairs (the
 //      finding's own 1.33:1 coordinate), honours its documented skips, keeps
-//      nested @media rules out of the acquittal path, and reads the declared
-//      floor out of the kit prose the corpus actually ships.
+//      nested @media rules out of the acquittal path, convicts a planted
+//      document-scoped variant that repaints the link below the floor, and
+//      reads the declared floor out of the kit prose the corpus actually
+//      ships.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -67,6 +72,7 @@ import {
   contrastPairFindings,
   declaredContrastFloor,
   topLevelRules,
+  shippedView,
   wcagRatio,
 } from '../tools/contrast-pairs.mjs';
 
@@ -507,6 +513,58 @@ test('law 6: the measured gate convicts planted sub-floor pairs and honours its 
     const aaaKit = { accessibility: { minimum_contrast: 'WCAG AAA (7:1) body text.' } };
     assert.deepEqual(contrastPairFindings(aaKit, 'planted-aaa', join(root, 'sites')), []);
     assert.equal(contrastPairFindings(aaaKit, 'planted-aaa', join(root, 'sites')).length, 1);
+
+    // (i) DOCUMENT VARIANTS (law 5 of the module): a date-switched re-theme
+    //     that repaints the link token below the floor convicts even though
+    //     the default view acquits — the finding's street-mural culture /
+    //     pastel-dreamscape winter class. Both spellings the corpus ships are
+    //     measured: a bare attribute block and a root-class block.
+    siteCss('planted-variant', {
+      'base.css':
+        ":root {\n  --color-bg: #2b2b2b;\n  --color-text: #f0f0f0;\n  --color-secondary: #4e95ff;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\na {\n  color: var(--color-secondary);\n}\n[data-season='culture'] {\n  --color-secondary: #006600;\n}\n",
+      'theme.css': 'body.seasonal-ragnarok {\n  --color-secondary: #c0392b;\n}\n',
+    });
+    const variantFindings = contrastPairFindings(null, 'planted-variant', join(root, 'sites'));
+    assert.equal(
+      variantFindings.length,
+      2,
+      `both planted document variants must convict, got: ${variantFindings}`,
+    );
+    assert.match(
+      variantFindings[0],
+      /planted-variant \[data-season='culture'\] link-on-bg: #006600 on #2b2b2b measures 1\.96:1/,
+    );
+    assert.match(
+      variantFindings[1],
+      /planted-variant body\.seasonal-ragnarok link-on-bg: #c0392b on #2b2b2b measures 2\.60:1/,
+    );
+
+    // (j) A COMPONENT-scoped block is not a document view: .lantern-dot--1
+    //     tints one widget and must not enter the measured set (the scope
+    //     boundary that keeps 60 shipped variant blocks honest without
+    //     convicting per-widget colour data).
+    siteCss('planted-component-scope', {
+      'base.css':
+        ':root {\n  --color-bg: #2b2b2b;\n  --color-text: #f0f0f0;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\na {\n  color: #4e95ff;\n}\n.lantern-dot--1 {\n  --color-secondary: #006600;\n}\n',
+    });
+    assert.deepEqual(
+      contrastPairFindings(null, 'planted-component-scope', join(root, 'sites')),
+      [],
+      'a component-scoped block must not be measured as a document view',
+    );
+
+    // (k) The gate is NOT VACUOUS over variants on the real corpus: the
+    //     shipped tree carries document-scoped variant blocks, and law 5's
+    //     zero-failure acquittal therefore covers a measured set larger
+    //     than the default views alone.
+    const variantViews = siteSlugsWithCss().reduce((n, slug) => {
+      const v = shippedView(slug, SITES);
+      return n + (v?.variants.length ?? 0);
+    }, 0);
+    assert.ok(
+      variantViews >= 50,
+      `law 5 must measure the shipped seasonal views, not only defaults (variant views: ${variantViews})`,
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

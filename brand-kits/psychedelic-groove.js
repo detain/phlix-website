@@ -1134,7 +1134,7 @@ const brandKit = {
       active_range: "10-01..10-31",
       overrides: {
         "--color-primary": "#FF5500",
-        "--color-secondary": "#9B00FF",
+        "--color-secondary": "#A94FFF",
         "--color-surface": "#1A0A00",
       },
       motif:
@@ -1147,7 +1147,7 @@ const brandKit = {
       active_range: "12-21..01-01",
       overrides: {
         "--color-primary": "#00CFFF",
-        "--color-secondary": "#9B00FF",
+        "--color-secondary": "#A94FFF",
         "--color-tertiary": "#CCFF00",
       },
       motif:
@@ -1178,7 +1178,8 @@ const brandKit = {
       "WCAG AA required (4.5:1 body text, 3:1 large text/UI). " +
       "Lysergic white (#F5F0FF) on blacklight indigo (#0A0018) = ~19:1 — exceeds AAA. " +
       "Acid lime (#CCFF00) on blacklight indigo = ~15:1 — exceeds AAA. " +
-      "Ultra-violet (#9B00FF) on blacklight indigo = ~5.2:1 — passes AA. " +
+      "Ultra-violet (#9B00FF) on blacklight indigo = 3.74:1 — large text/UI only; " +
+      "the harvest/winter seasonal link role uses #A94FFF (5.12:1) instead. " +
       "Cosmic orange (#FF5500) on blacklight indigo = ~4.7:1 — passes AA. " +
       "Verify ultra-violet and cosmic orange on surface colors individually — " +
       "deep purple haze is close in luminance to ultra-violet.",

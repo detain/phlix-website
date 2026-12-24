@@ -1084,7 +1084,7 @@ const brandKit = {
       active_range: "10-28..11-01",
       overrides: {
         "--color-primary": "#8B6DC8",
-        "--color-secondary": "#C0392B",
+        "--color-secondary": "#E05A4A",
         "--color-surface": "#120810",
       },
       motif:

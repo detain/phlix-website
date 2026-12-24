@@ -211,10 +211,12 @@ const brandKit = {
     },
     secondary: {
       name: "Electric Blue",
-      hex: "#4E95FF",
-      rgb: "rgb(78, 149, 255)",
-      hsl: "hsl(216, 100%, 65%)",
-      usage: "Secondary actions, links, highlight accents, mural fill sections.",
+      hex: "#0066FF",
+      rgb: "rgb(0, 102, 255)",
+      hsl: "hsl(220, 100%, 50%)",
+      usage: "Secondary actions, highlight accents, mural fill sections. " +
+        "Links paint with the dedicated --color-link (#4E95FF), not this role — " +
+        "secondary is a button/badge background carrying text.",
       contrast_targets: ["concrete", "tag_black", "white"],
     },
     tertiary: {
@@ -635,7 +637,7 @@ const brandKit = {
     secondary: { bg: "#0066FF", text: "#F0F0F0", radius: "4px", notes: "Electric blue, same weight." },
     danger:    { bg: "#CC0000", text: "#F0F0F0", radius: "4px", notes: "Danger red for destructive actions." },
     ghost:     { bg: "transparent", text: "#F0F0F0", radius: "4px", notes: "3px white outline, no fill." },
-    link:      { bg: "transparent", text: "#00BFFF", radius: "0", notes: "Sky-spray underline on hover." },
+    link:      { bg: "transparent", text: "#4E95FF", radius: "0", notes: "Measured link role (--color-link), sky-spray underline on hover." },
     icon:      { bg: "#383838", text: "#F0F0F0", radius: "4px", notes: "Square icon button, concrete bg." },
     fab:       { bg: "#E81F1F", text: "#F0F0F0", radius: "4px", notes: "Floating spray-red action, angular." },
   },
@@ -834,7 +836,7 @@ const brandKit = {
   design_tokens: {
     color: {
       "--color-primary": "#E81F1F",
-      "--color-secondary": "#4E95FF",
+      "--color-secondary": "#0066FF",
       "--color-tertiary": "#FFD600",
       "--color-chrome": "#C0C0C0",
       "--color-bg": "#2B2B2B",
