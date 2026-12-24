@@ -130,6 +130,12 @@ jobs:
         # Mirror of lint.yml's Meta audit step (review website__devops m3) —
         # deploy-gate.test.mjs pins the two command sets against each other.
         run: npm run meta
+      # Mirror of lint.yml's Body near-dup budget step (phlix-website-017,
+      # step S-web-016) — deploy-gate.test.mjs pins the two command sets
+      # against each other, so this leg must exist on the deploy path too.
+      - name: Body near-dup budget (near-dup)
+        if: ${{ !cancelled() }}
+        run: npm run near-dup
       # TW-085 mirror of lint.yml's internal link gate: build the same dist
       # Pages will publish, then scan it offline for dead relative paths and
       # fragments. Deploy-gate's command-set law requires every lint.yml gate

@@ -158,6 +158,20 @@ jobs:
         # sub-second — wired below after the build; the authoring scan stays
         # the manual it always was.
         run: npm run meta
+      # phlix-website-017 (step S-web-016): body-text near-duplicate budget.
+      # check-meta fences META-level uniqueness only; this extends the same
+      # near-dup machinery (normalizeMeta keying, first-claim owner maps) to the
+      # page BODIES — pairwise word-trigram Jaccard within each page-family
+      # across kits at >= 0.55, failing on (a) any hard clone (sim >= 0.995) not
+      # on the named HARD_CLONES grandfather list in tools/near-dup.mjs and (b)
+      # any rise above the pinned only-downward pair budget (measured 12711 at
+      # tip ea50cd1e; burn-down target 0). Sources-side scan like rules 1-11,
+      # so it sits beside the meta leg, before the build. Sub-2s on 138 sites.
+      # Mirrored into pages.yml's gates job (deploy-gate.test.mjs pins the
+      # command sets against each other).
+      - name: Body near-dup budget (near-dup)
+        if: ${{ !cancelled() }}
+        run: npm run near-dup
       # TW-085 (review website__devops i5): `linkcheck.yml` only ever ran on a
       # Monday cron / manual dispatch / PRs touching site sources, so a push to
       # master could land relative-path or fragment rot that nothing gated
