@@ -39,6 +39,7 @@ import {
   contrastPairFindings,
   hoverPairFindings,
   hoverTokenDriftFindings,
+  placeholderClaimFindings,
   textUtilityFindings,
 } from './contrast-pairs.mjs';
 
@@ -690,6 +691,16 @@ function checkSite(slug) {
   //      test/contrast-token-pairs.test.mjs law 12.
   for (const f of KIT_TEXT_UTIL.get(slug) ?? []) fail(f);
 
+  // 26e. Placeholder-claim contrast: every `::placeholder` rule that stamps
+  //      the `website-037: AA placeholder on #hex` claim must still clear
+  //      4.5:1 EFFECTIVELY — the rule's own opacity applied as the blend a
+  //      browser paints (S-web-036 r1 major: 9 of the 21 rotations kept
+  //      `opacity: 0.6-0.7` in the same block, collapsing the shipped ratios
+  //      to 2.34-2.90:1 while the comment claimed AA). Pure rule in
+  //      tools/contrast-pairs.mjs (placeholderClaimFindings()); teeth pinned
+  //      by test/contrast-token-pairs.test.mjs law 14.
+  for (const f of KIT_PLACEHOLDER.get(slug) ?? []) fail(f);
+
   // 27. The single content.json mirror (website-039, step
   //     phlix-website::S-web-038).
   //
@@ -1151,6 +1162,23 @@ for (const slug of slugs) {
     if (findings.length) KIT_TEXT_UTIL.set(slug, findings);
   } catch (err) {
     KIT_TEXT_UTIL.set(slug, [String(err?.message ?? err)]);
+  }
+}
+
+// slug -> failing placeholder-claim findings (check 26e, phlix-website-037,
+// step phlix-website::S-web-036 r1). A `::placeholder` rule carrying the
+// `website-037: AA placeholder on #hex` claim is re-measured against the
+// claim's own surface with the rule's own same-block opacity applied — the
+// effective ratio, not the literal one. Pure rule in
+// tools/contrast-pairs.mjs (placeholderClaimFindings()); teeth pinned by
+// test/contrast-token-pairs.test.mjs law 14.
+const KIT_PLACEHOLDER = new Map();
+for (const slug of slugs) {
+  try {
+    const findings = placeholderClaimFindings(slug, SITES);
+    if (findings.length) KIT_PLACEHOLDER.set(slug, findings);
+  } catch (err) {
+    KIT_PLACEHOLDER.set(slug, [String(err?.message ?? err)]);
   }
 }
 
