@@ -83,6 +83,14 @@ export default {
     }
   },
 
+  // The px ladder the site themes, declared for the S-web-007 fence
+  // (phlix-website-008). This site names its --space-* tokens by INDEX
+  // (--space-5: 24px is the scale's fifth step, not 5*4) — the sequential
+  // dialect tools/kit-tokens.mjs carries in SPACING_DIALECTS: the agreement
+  // fence stays mute and the emitter ships no spacing here; the hand layer
+  // owns the vocabulary.
+  spacing_scale: [4, 8, 12, 16, 24, 32, 48, 64, 96, 128],
+
   spacing: {
     unit: '8px',
     scale: [0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128],

@@ -34,6 +34,14 @@
 //                                a tampered, stale, or uncommitted generated
 //                                file reddens `npm run test:unit` there.
 //
+// S-web-007 (finding phlix-website-008) added the SPACING leg: a kit's declared
+// spacing_scale is now shipped too — each step v emits `--space-{v/4}: vpx`,
+// the corpus's own 4px-base naming law (16px -> --space-4) — so the 27 distinct
+// hand-shipped --space-* maps collapse under one canonical emitted map per kit
+// (the hand layer stays the override layer exactly as it does for colors). The
+// kit-vs-shipped agreement fence for that leg is spacingAgreementFindings(),
+// wired into tools/selfcheck.mjs check 24.
+//
 // Token-name resolution follows tools/kit-css-agreement.mjs's single alias SSOT
 // (colorVarCandidates), and the hex normalization/shortening matches both that
 // fence and the stylelint gate this file's output must survive:
@@ -61,6 +69,151 @@ function rawHex(value) {
 function shorten(hex) {
   const m = /^#(.)\1(.)\2(.)\3$/.exec(hex);
   return m ? `#${m[1]}${m[2]}${m[3]}` : hex;
+}
+
+/* ── spacing leg (S-web-007, finding phlix-website-008) ─────────────────── */
+
+// The corpus's own spacing-token naming law: a step of v px ships as
+// `--space-{v/4}` — 4px is --space-1, 16px is --space-4, 96px is --space-24
+// (afrofuturism's hand layer is the reference spelling; brand_kit_schema.js
+// documents spacing_scale as the px ladder). A 2px step therefore names
+// --space-0.5: dots are legal in custom-property names, stylelint's
+// custom-property-pattern is off, and prettier accepts the declaration —
+// probed before this law was written down.
+const SPACING_BASE = 4;
+
+/** The token name a px step ships under. */
+export function spacingVarName(stepPx) {
+  return `--space-${stepPx / SPACING_BASE}`;
+}
+
+/**
+ * Normalize a literal CSS length to its px number at the 16px root font the
+ * corpus's own rem spacing assumes (0.25rem = 4px = --space-1), or null when
+ * the value is not a comparable literal length (var-chain, calc(), keyword).
+ * The null case is the colors fence's 'chains are CSS-side business' skip
+ * transposed to lengths: only a literal px/rem on the hand side is a fact.
+ */
+export function normalizeSpacingPx(value) {
+  if (typeof value !== 'string') return null;
+  const t = value.trim().toLowerCase();
+  let m = /^(-?[\d.]+)px$/.exec(t);
+  if (m) return parseFloat(m[1]);
+  m = /^(-?[\d.]+)rem$/.exec(t);
+  if (m) return parseFloat(m[1]) * 16;
+  m = /^(-?[\d.]+)$/.exec(t);
+  if (m && parseFloat(m[1]) === 0) return 0; // unitless zero: length-agnostic
+  return null;
+}
+
+// Sites whose hand layer names --space-* tokens by a law OTHER than value/4 —
+// sequential index (android-dreams' --space-5: 24px, terraform's --space-7:
+// 3rem) or a named scale (stellar-command's --space-xs/--space-section). The
+// colors fence's equivalent is a role with no candidate var name: absence is
+// silence, not licence — and here it is absence of a SHARED vocabulary, since
+// no px ladder can name both an index and a value. The agreement fence stays
+// mute on these slugs; the emitter still shadow-skips every name the hand
+// layer owns with a different value (spacingTokenEntries), so a dialect site
+// never grows a generated declaration that contradicts what it renders.
+// Adding a slug here is a documented admission that the site ships a second
+// naming dialect; curing one means deleting the line and reconciling CSS.
+// stellar-command is on it for the named-scale shape (--space-xs/--space-md:
+// no value/4 name exists to compare, and emitting the full numeric ladder
+// would ship a set of dead tokens beside the vocabulary the page consumes).
+export const SPACING_DIALECTS = new Set([
+  'android-dreams',
+  'dyson-sphere',
+  'midnight-breakout',
+  'neural-link',
+  'obsidian-pulse',
+  'pixel-dungeon',
+  'soundwave-studio',
+  'stellar-command',
+  'terraform',
+]);
+
+/**
+ * The kit's declared spacing_scale as [{role, varName, value}] entries, in
+ * ladder order, under the value/4 naming law. handTokens decides the
+ * SHADOW-SKIP: a name the hand layer already owns with a different literal
+ * value is the hand's — emitting the kit value under it would mint the
+ * shadow-divergence this module's color leg refuses to mint (see the
+ * SHADOW-SKIP note in kitTokenEntries). A hand value that is not a literal
+ * length is skipped for the same reason the colors leg skips var-chains.
+ * Absent names emit normally: the generated layer joins the cascade.
+ */
+export function spacingTokenEntries(kit, slug, handTokens = null) {
+  const scale = kit?.spacing_scale;
+  if (!Array.isArray(scale)) return [];
+  // A dialect site's spacing truth is its hand layer's own vocabulary: the
+  // kit ladder cannot be named in it, so the emitter stays silent rather than
+  // shipping a half-shadow-skipped hybrid (or a full set of dead numeric
+  // tokens, for the named-scale shape). The mirror expects the same silence.
+  if (SPACING_DIALECTS.has(slug)) return [];
+  const entries = [];
+  const seen = new Set();
+  for (const step of scale) {
+    if (typeof step !== 'number' || !Number.isFinite(step) || step <= 0) {
+      throw new Error(
+        `kit-tokens: ${slug}: spacing_scale step ${JSON.stringify(step)} is not a positive px number — ` +
+          `the emitter names tokens value/${SPACING_BASE} and cannot mirror a non-px step`,
+      );
+    }
+    const varName = spacingVarName(step);
+    if (seen.has(varName)) {
+      throw new Error(
+        `kit-tokens: ${slug}: spacing_scale steps ${JSON.stringify(scale)} collide at ${varName} — ` +
+          `a ladder may not list two steps that name the same token`,
+      );
+    }
+    seen.add(varName);
+    if (handTokens) {
+      const have = handTokens.get(varName);
+      if (have !== undefined) {
+        const px = normalizeSpacingPx(have);
+        if (px === null || px !== step) continue; // hand owns this name with other bytes
+      }
+    }
+    entries.push({ role: `spacing:${step}`, varName, value: `${step}px` });
+  }
+  return entries;
+}
+
+/**
+ * The agreement fence, colors-fence idiom (kit role → candidate shipped var;
+ * literal-only; absence is silence): for every declared step, if the site's
+ * HAND :root (tokens.css excluded — kit vs kit-generation is vacuous) ships
+ * the value/4 name as a literal length, it must equal the declared step.
+ * A disagreement is drift unless the slug is a declared SPACING_DIALECT, and
+ * a kit that declares no spacing_scale at all is itself a finding — after
+ * S-web-007 every real kit carries the key or a documented default, and a
+ * new kit omitting it is exactly the website-008 disease returning.
+ */
+export function spacingAgreementFindings(kit, slug, handTokens) {
+  if (handTokens === null) return []; // the -05 fence's declared skip class
+  const scale = kit?.spacing_scale;
+  if (!Array.isArray(scale)) {
+    return [
+      `kit ${slug} declares no spacing_scale — brand_kit_schema.js documents the key; ` +
+        'every kit ships the ladder or a documented default (phlix-website-008)',
+    ];
+  }
+  if (SPACING_DIALECTS.has(slug)) return [];
+  const findings = [];
+  for (const step of scale) {
+    const varName = spacingVarName(step);
+    if (!handTokens.has(varName)) continue;
+    const raw = handTokens.get(varName);
+    const px = normalizeSpacingPx(raw);
+    if (px === null) continue; // chain/calc: not a literal length, not a fact
+    if (px !== step) {
+      findings.push(
+        `kit ${slug} spacing_scale declares ${step}px (${varName}) but shipped ${varName} is ${raw}` +
+          ` (${px}px) — reconcile the kit or the site's hand layer (phlix-website-008)`,
+      );
+    }
+  }
+  return findings;
 }
 
 /**
@@ -157,7 +310,10 @@ export function emitKitTokensCss(sitesDir, slug, kit) {
   const dir = join(sitesDir, slug, 'css');
   if (!existsSync(dir)) return 'skipped';
   const handTokens = cssRootTokens(slug, sitesDir);
-  const body = renderTokensCss(slug, kitTokenEntries(kit, slug, handTokens));
+  const body = renderTokensCss(slug, [
+    ...kitTokenEntries(kit, slug, handTokens),
+    ...spacingTokenEntries(kit, slug, handTokens),
+  ]);
   mkdirSync(dir, { recursive: true });
   const file = join(dir, TOKENS_FILE);
   const prev = existsSync(file) ? readFileSync(file, 'utf8') : null;
@@ -176,7 +332,10 @@ export function readTokensDecls(slug, sitesDir) {
   const src = readFileSync(file, 'utf8');
   const map = new Map();
   for (const block of src.matchAll(/:root\s*\{([\s\S]*?)\n\}/g)) {
-    for (const decl of block[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+    // [\w.-] not [\w-]: the spacing leg can name a token --space-0.5 (a 2px
+    // step under the value/4 law), and a reader that could not extract the
+    // dotted name would report it missing from a file that declares it.
+    for (const decl of block[1].matchAll(/(--[\w.-]+)\s*:\s*([^;]+);/g)) {
       if (!map.has(decl[1])) map.set(decl[1], decl[2].trim());
     }
   }
@@ -186,7 +345,8 @@ export function readTokensDecls(slug, sitesDir) {
 /**
  * The mirror assertion: for every entry whose site carries a hand-authored css/
  * tree, sites/<slug>/css/tokens.css must declare EXACTLY the kit's token list —
- * each expected var with the kit's normalized hex, and nothing else.
+ * each expected var with the kit's normalized value (hex for the color leg,
+ * px for the spacing leg), and nothing else.
  *
  * Both directions bite. A missing/mismatched declaration catches tampering and
  * stale committed bytes; an extra declaration catches a file left behind by a
@@ -203,7 +363,10 @@ export function checkTokensMirror(entries, sitesDir) {
       result.skipped += 1;
       continue;
     }
-    const expected = kitTokenEntries(kit, slug, handTokens);
+    const expected = [
+      ...kitTokenEntries(kit, slug, handTokens),
+      ...spacingTokenEntries(kit, slug, handTokens),
+    ];
     const decls = readTokensDecls(slug, sitesDir);
     if (decls === null) {
       result.violations.push({
@@ -223,7 +386,14 @@ export function checkTokensMirror(entries, sitesDir) {
           varName: e.varName,
           why: `${e.varName} missing from ${TOKENS_FILE}: kit ${slug} role "${e.role}" ships ${e.value}`,
         });
-      } else if (normalizeHex(have) !== normalizeHex(e.value)) {
+      } else if (
+        e.role.startsWith('spacing:')
+          ? // The hex normalizer reads "24px" as no-hex on BOTH sides, so a
+            // plain normalizeHex compare would pass even a tampered 25px —
+            // spacing entries compare as normalized lengths instead.
+            normalizeSpacingPx(have) !== normalizeSpacingPx(e.value)
+          : normalizeHex(have) !== normalizeHex(e.value)
+      ) {
         result.violations.push({
           slug,
           varName: e.varName,

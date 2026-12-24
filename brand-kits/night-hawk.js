@@ -163,6 +163,12 @@ export const nightHawk = {
     }
   },
 
+  // The px ladder this site's hand layer themes (0.25rem…6rem at the 16px
+  // root, i.e. the value/4 --space-* law), declared for the S-web-007 fence
+  // (phlix-website-008). The build emits it into css/tokens.css and
+  // tools/selfcheck.mjs check 24 keeps hand and kit from drifting apart.
+  spacing_scale: [4, 8, 12, 16, 24, 32, 48, 64, 96],
+
   // Layout
   layout: {
     maxWidth: '1400px',

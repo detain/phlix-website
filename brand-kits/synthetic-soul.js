@@ -180,6 +180,12 @@ export default {
     }
   },
 
+  // The px ladder this site's hand layer themes (the value/4 --space-* law:
+  // --space-6: 24px … --space-32: 128px), declared for the S-web-007 fence
+  // (phlix-website-008). The build emits it into css/tokens.css and
+  // tools/selfcheck.mjs check 24 keeps hand and kit from drifting apart.
+  spacing_scale: [4, 8, 12, 16, 24, 32, 48, 64, 96, 128],
+
   accessibility: {
     prefersReducedMotion: {
       disableAnimations: true,

@@ -218,6 +218,16 @@ const stellarCommand = {
   },
   
   // Spacing system
+  // The px ladder above, declared for the S-web-007 fence
+  // (phlix-website-008). This site names its --space-* tokens by WORD
+  // (--space-xs … --space-section) — the named-scale dialect
+  // tools/kit-tokens.mjs carries in SPACING_DIALECTS: a numeric ladder cannot
+  // name that vocabulary, so the agreement fence stays mute and the emitter
+  // ships no spacing here; the hand layer owns the vocabulary. Curing the
+  // dialect means renaming the tokens to the value/4 law and deleting the
+  // SPACING_DIALECTS line.
+  spacing_scale: [4, 8, 16, 24, 32, 48, 64],
+
   spacing: {
     xs: '0.25rem',
     sm: '0.5rem',

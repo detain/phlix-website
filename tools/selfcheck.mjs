@@ -32,6 +32,8 @@ import { globSync } from 'glob';
 import { featureDetectIssues } from './feature-detect.mjs';
 import { danglingVarRefs } from './dangling-var.mjs';
 import { kitDesignTokenDivergences } from './kit-schema.mjs';
+import { cssRootTokens } from './kit-css-agreement.mjs';
+import { spacingAgreementFindings } from './kit-tokens.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITES = join(ROOT, 'sites');
@@ -560,6 +562,23 @@ function checkSite(slug) {
     }
   }
 
+  // 24. kit spacing_scale vs shipped --space-* agreement (phlix-website-008
+  //     High, step phlix-website::S-web-007).
+  //
+  //     62 of 79 kits declared the same spacing_scale while the corpus shipped
+  //     27 distinct hand-authored --space-* maps and 8 kits declared nothing at
+  //     all — a datasheet for a spacing system the page does not use. The build
+  //     now emits the declared ladder into the generated tokens.css layer
+  //     (tools/kit-tokens.mjs spacing leg), and this check is the fence on the
+  //     HAND layer: every declared step whose value/4 name the site ships as a
+  //     literal px/rem must equal the kit's px. Same comparison semantics as
+  //     the colors fence (tools/kit-css-agreement.mjs): literal-only, absence
+  //     is silence, and a site whose hand layer names --space-* by a different
+  //     law (sequential index, xs/md names) is a declared SPACING_DIALECT and
+  //     stays mute — the emitter shadow-skips those names, so nothing ships a
+  //     generated declaration contradicting what the page renders.
+  for (const f of KIT_SPACING.get(slug) ?? []) fail(f);
+
   return { slug, fails, warns, notes };
 }
 
@@ -852,6 +871,8 @@ const slugs = all
 const KIT_WEIGHTS = new Map();
 // slug -> design_tokens-vs-roles findings (check 19, phlix-website-001).
 const KIT_TOKENS = new Map();
+// slug -> kit-spacing-vs-shipped findings (check 24, phlix-website-008).
+const KIT_SPACING = new Map();
 for (const slug of slugs) {
   const kitPath = join(ROOT, 'brand-kits', `${slug}.js`);
   if (!existsSync(kitPath)) continue;
@@ -864,6 +885,12 @@ for (const slug of slugs) {
       if (findings.length) KIT_TOKENS.set(slug, findings);
     } catch (err) {
       KIT_TOKENS.set(slug, [String(err?.message ?? err)]);
+    }
+    try {
+      const findings = spacingAgreementFindings(kit, slug, cssRootTokens(slug, SITES));
+      if (findings.length) KIT_SPACING.set(slug, findings);
+    } catch (err) {
+      KIT_SPACING.set(slug, [String(err?.message ?? err)]);
     }
     const byFamily = new Map();
     for (const spec of Object.values(kit.fonts ?? {})) {

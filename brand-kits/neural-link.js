@@ -44,6 +44,14 @@ export const neuralLink = {
     prefersReducedMotion: true
   },
 
+  // The px ladder the site themes (its spatial.spacingUnit '8px' rhythm),
+  // declared for the S-web-007 fence (phlix-website-008). This site names its
+  // --space-* tokens by INDEX (--space-5: 1.5rem is the fifth step, not 20px)
+  // — the sequential dialect tools/kit-tokens.mjs carries in
+  // SPACING_DIALECTS: the agreement fence stays mute and the emitter ships no
+  // spacing here; the hand layer owns the vocabulary.
+  spacing_scale: [4, 8, 12, 16, 24, 32, 48, 64, 80, 112],
+
   layout: {
     features: [
       { name: 'Memory Palace', description: 'Spatial navigation for collections' }

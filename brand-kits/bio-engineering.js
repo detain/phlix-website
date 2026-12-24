@@ -138,6 +138,13 @@ export const bioEngineering = {
     }
   },
 
+  // The px ladder this site's hand layer themes (0.25rem…8rem at the 16px
+  // root, i.e. the value/4 --space-* law), declared for the S-web-007 fence
+  // (phlix-website-008): the kit was the one copy of the spacing system that
+  // did not exist on paper. The build now emits it into css/tokens.css and
+  // tools/selfcheck.mjs check 24 keeps hand and kit from drifting apart.
+  spacing_scale: [4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128],
+
   layout: {
     grid: {
       columns: 12,
