@@ -172,6 +172,26 @@
 // number that grows is the measured transfer max (swiss-modernist 413,163 B,
 // recorded in the desktop file), still inside the 500,000 ratchet. The
 // desktop file carries the one budget the expansion moves.
+//
+// S-web-012 FIX-ROUND CLS SAMPLE (2026-12-23, this machine, Chrome 152 via
+// puppeteer cache, mobile preset, `--only-audits=cumulative-layout-shift`,
+// dist built at the fix-round HEAD; the r1 reviewer's paired arms — the built
+// tree vs the same tree with the single stamped preload line removed,
+// diff-proven to differ by that line only — reproduced here to the digit):
+//
+//   CLS  street-mural (rotation, ceiling 0.17)  WITH stamp 0.1184
+//                                                 WITHOUT    0.0828
+//   CLS  abstract-canvas (entry, ceiling 0.11)  WITH stamp 0.0917
+//
+// The preload DOES move CLS — +0.0357 on street-mural — so the S-web-012
+// round-0 claim that a preload hint and a CSS descriptor cannot affect layout
+// was false, and r1 MINOR-1 filed it. The number is lived with, not ratcheted:
+// 0.1184 sits under street-mural's own 0.17 rotation ceiling (a 40% bite of
+// that kit's headroom), no graded page breaches its ceiling, and the entry
+// pages hold under 0.11 (0.0917 worst measured here, same as the pre-change
+// 0.092 line above). No ceiling in this file changes on this evidence; if a
+// future run pushes street-mural past 0.17, that is the re-measurement this
+// note exists to be compared against.
 
 const { sample } = require('./tools/lh-sample.cjs');
 

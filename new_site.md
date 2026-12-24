@@ -687,6 +687,14 @@ If your kit names a family that is not in the pool, **escalate — do not
 substitute silently and do not add a CDN link.** Adding to the pool is a shared
 change, so it is the orchestrator's job.
 
+Every hand-authored `@font-face` whose `src` is a pool `-latin.woff2` must also
+declare `unicode-range` starting at `U+0000-00FF` — the latin slice the binary
+actually contains — or `test/font-unicode-preload.test.mjs` law 1 reds it. Faces
+inside the `vendor-fonts:begin/end` sentinels get it automatically from
+`tools/vendor-fonts.mjs --emit`; outside them, write it by hand or run
+`node tools/fix-font-unicode-range.mjs`, which stamps the constant across the
+whole hand layer additions-only.
+
 ### 19.4 Do not run `stylelint --fix`
 
 It is configured to strip vendor prefixes and will delete `-webkit-text-stroke`

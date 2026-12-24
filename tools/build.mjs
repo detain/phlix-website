@@ -1692,10 +1692,12 @@ function kitHeroFace(kit) {
  *    regressed; the kit pages ship static per-weight binaries, where one
  *    preload names one fetch. The root landing and the root 404 shim are
  *    therefore NOT stamped.
- *  - kit pages only, and only a page whose stylesheet really declares the
- *    face at that weight: the href is resolved from the @font-face block in
- *    the site's OWN CSS (managed vendor-fonts block or hand-authored layer),
- *    so a preload can never name a file the stylesheet does not use.
+ *  - kit pages only, and only a page whose own shipped bytes really declare
+ *    the face at that weight: the href is resolved from the @font-face block
+ *    in the site's OWN CSS (managed vendor-fonts block or hand-authored
+ *    layer) and, when no stylesheet carries it, from the PAGE's own inline
+ *    <style> — the hand-authored layer two kits wrote into the page itself
+ *    (r1 MAJOR-1) — so a preload can never name a file the page does not use.
  *  - only a face whose pool binary actually ships in dist/assets/fonts/.
  *
  * The href is `../assets/fonts/...` — the exact scheme the corpus's own kit
@@ -1708,74 +1710,123 @@ function kitHeroFace(kit) {
  * preload would imply a cache law this pass does not own.
  *
  * Returns { pages, faces } so the build summary states the denominator. A page
- * whose hero face cannot be resolved is a miss, not a failure: unbuilt-shape
- * fixtures and the root tree are simply unstamped, and the kit-page law in
- * test/font-unicode-preload.test.mjs convicts a real corpus that lost its
- * stamps by shrinking the page count, not by throwing here.
+ * whose hero face cannot be resolved is a miss, not a failure. Measured at
+ * HEAD, the unstamped set is by construction, not by accident: the root
+ * landing and root 404 (the gallery's measured refusal), the built kits that
+ * ship NO self-hosted pool face at all (13 of them — nothing to preload), and
+ * `terraform`, whose face blocks carry no `font-weight` and whose kit names no
+ * `fonts{}` role (r1 MAJOR-1: the note must state the denominator the build
+ * really produces, not a category that does not exist in the corpus). The
+ * kit-page law in test/font-unicode-preload.test.mjs convicts a real corpus
+ * that lost its stamps by shrinking the page count, not by throwing here.
  */
 function stampHeroFontPreloads(distDir, heroFacesBySlug) {
   const TAG = (href) => `  <link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>\n`;
 
+  // A preload may only name a binary that really ships.
+  const poolShips = (file) => {
+    const abs = join(distDir, 'assets', 'fonts', file);
+    return existsSync(abs) && statSync(abs).isFile();
+  };
+
   // slug → the hero woff2 filename, resolved from each site's shipped CSS
   // against the kit's declared hero weights, lightest declared first.
   const heroBySite = new Map();
+  // Slugs no shipped stylesheet resolves: the hand-authored layer is not
+  // always a stylesheet. Two kits (neon-blossom, pastel-dreamscape) write
+  // their hero @font-face blocks into an inline <style> in the page itself,
+  // so their pages are resolved from their OWN bytes below — the same mine,
+  // pointed at the page instead of css/ (r1 MAJOR-1).
+  const inlineLayer = new Map();
   for (const [slug, want] of heroFacesBySlug) {
+    if (!want || !existsSync(join(distDir, slug))) continue;
     const cssDir = join(distDir, slug, 'css');
-    if (!want || !existsSync(cssDir)) continue;
     let file = null;
-    for (const weight of want.weights) {
-      file = heroFaceFile(cssDir, want.family, weight);
-      if (file) break;
+    if (existsSync(cssDir)) {
+      for (const weight of want.weights) {
+        file = heroFaceFile(cssDir, want.family, weight);
+        if (file) break;
+      }
     }
-    if (!file) continue;
-    const abs = join(distDir, 'assets', 'fonts', file);
-    if (!existsSync(abs) || !statSync(abs).isFile()) continue;
-    heroBySite.set(slug, file);
+    if (file && poolShips(file)) heroBySite.set(slug, file);
+    else inlineLayer.set(slug, want);
   }
 
   let pages = 0;
   const faces = new Set();
+  const stampPage = (slug, name, block) => {
+    const file = join(distDir, slug, name);
+    const html = readFileSync(file, 'utf8');
+    if (hasFontPreloadLink(html)) {
+      throw new Error(
+        `build: ${slug}/${name} already carries a font preload — refusing to double-inject ` +
+          `(S-web-012: the build is the single preload emitter for kit pages).`,
+      );
+    }
+    // Position is the point, and it is the CSP meta, not <head>: a meta CSP
+    // governs only what appears AFTER it during parsing (see injectCspMeta),
+    // so a preload stamped head-first would be the one fetch on the page the
+    // shipped `font-src 'self'` cannot reach. Ride immediately behind the
+    // tag — earliest lawful slot, and still ahead of every stylesheet link.
+    const csp = html.indexOf(CSP_META_TAG);
+    if (csp === -1) {
+      throw new Error(
+        `build: ${slug}/${name} carries no CSP meta to follow — the hero-face preload ` +
+          `(S-web-012) must ride after the policy that governs it.`,
+      );
+    }
+    const at = csp + CSP_META_TAG.length;
+    writeFileSync(file, html.slice(0, at) + '\n' + TAG(`../assets/fonts/${block}`) + html.slice(at), 'utf8');
+    pages += 1;
+    faces.add(block);
+  };
+
   for (const [slug, block] of heroBySite) {
     const dir = join(distDir, slug);
     for (const name of readdirSync(dir).filter((n) => n.endsWith('.html')).sort()) {
-      const file = join(dir, name);
-      const html = readFileSync(file, 'utf8');
-      if (/rel=["']preload["'][^>]*as=["']font["']/i.test(html)) {
-        throw new Error(
-          `build: ${slug}/${name} already carries a font preload — refusing to double-inject ` +
-            `(S-web-012: the build is the single preload emitter for kit pages).`,
-        );
+      stampPage(slug, name, block);
+    }
+  }
+  for (const [slug, want] of inlineLayer) {
+    const dir = join(distDir, slug);
+    for (const name of readdirSync(dir).filter((n) => n.endsWith('.html')).sort()) {
+      // The page's own inline <style> blocks, mined per declared weight.
+      const styles = [...readFileSync(join(dir, name), 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
+        .map((m) => m[1])
+        .join('\n');
+      let file = null;
+      for (const weight of want.weights) {
+        file = heroFaceFromCssText(styles, want.family, weight);
+        if (file) break;
       }
-      // Position is the point, and it is the CSP meta, not <head>: a meta CSP
-      // governs only what appears AFTER it during parsing (see injectCspMeta),
-      // so a preload stamped head-first would be the one fetch on the page the
-      // shipped `font-src 'self'` cannot reach. Ride immediately behind the
-      // tag — earliest lawful slot, and still ahead of every stylesheet link.
-      const csp = html.indexOf(CSP_META_TAG);
-      if (csp === -1) {
-        throw new Error(
-          `build: ${slug}/${name} carries no CSP meta to follow — the hero-face preload ` +
-            `(S-web-012) must ride after the policy that governs it.`,
-        );
-      }
-      const at = csp + CSP_META_TAG.length;
-      writeFileSync(file, html.slice(0, at) + '\n' + TAG(`../assets/fonts/${block}`) + html.slice(at), 'utf8');
-      pages += 1;
-      faces.add(block);
+      if (file && poolShips(file)) stampPage(slug, name, file);
     }
   }
   return { pages, faces: faces.size };
 }
 
 /**
- * The woff2 filename the site's own shipped CSS declares for `family` at
- * `weight`, read from every stylesheet under the site's css/ tree.
- *
- * The declaration order inside an @font-face block varies across the corpus
- * (the hand-authored layer puts `src` before `font-weight`), so the block is
- * matched on its family and weight and then mined for the pool url — never on
- * one fixed property order. The url is read quoted OR unquoted: this runs over
- * dist/, and minifyCss has already dropped the quotes the source carried.
+ * True when the page already carries a font preload, whatever spelling the
+ * author used. The naive `rel="preload" ... as="font"` literal only catches
+ * one attribute order and one quoting (r1 MINOR-3: `<link as="font" ...
+ * rel="preload">` and `<link rel=preload ... as=font>` both slipped past it
+ * and shipped two preloads for one binary), so every <link> tag is matched
+ * and its `rel` and `as` read independently — quoted, single-quoted or bare.
+ */
+function hasFontPreloadLink(html) {
+  const attr = (tag, name) => {
+    const m = tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>/]+))`, 'i'));
+    return m ? (m[1] ?? m[2] ?? m[3]).trim().toLowerCase() : null;
+  };
+  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+    if (attr(m[0], 'rel') === 'preload' && attr(m[0], 'as') === 'font') return true;
+  }
+  return false;
+}
+
+/**
+ * The woff2 filename a CSS text declares for `family` at `weight`, read from
+ * every stylesheet under the site's css/ tree.
  */
 function heroFaceFile(cssDir, family, weight) {
   const sheets = [];
@@ -1788,18 +1839,34 @@ function heroFaceFile(cssDir, family, weight) {
   };
   walk(cssDir);
   for (const sheet of sheets.sort()) {
-    const css = readFileSync(sheet, 'utf8');
-    for (const m of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
-      const body = m[1];
-      const declaredFamily = (body.match(/font-family:\s*([^;]+);/) || [])[1]
-        ?.trim()
-        .replace(/^['"]|['"]$/g, '');
-      const declaredWeight = (body.match(/font-weight:\s*([^;]+);/) || [])[1]?.trim();
-      if (declaredFamily !== family || declaredWeight !== String(weight)) continue;
-      const url = (body.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/) || [])[1];
-      const file = url?.match(/assets\/fonts\/([a-z0-9-]+\.woff2)/)?.[1];
-      if (file) return file;
-    }
+    const file = heroFaceFromCssText(readFileSync(sheet, 'utf8'), family, weight);
+    if (file) return file;
+  }
+  return null;
+}
+
+/**
+ * The pool woff2 filename `css` declares for `family` at `weight` in an
+ * @font-face block — the mine shared by the stylesheet pass and the page's
+ * own inline <style> pass (r1 MAJOR-1: the hand layer is not always a file).
+ *
+ * The declaration order inside an @font-face block varies across the corpus
+ * (the hand-authored layer puts `src` before `font-weight`), so the block is
+ * matched on its family and weight and then mined for the pool url — never on
+ * one fixed property order. The url is read quoted OR unquoted: this runs over
+ * dist/, and minifyCss has already dropped the quotes the source carried.
+ */
+function heroFaceFromCssText(css, family, weight) {
+  for (const m of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+    const body = m[1];
+    const declaredFamily = (body.match(/font-family:\s*([^;]+);/) || [])[1]
+      ?.trim()
+      .replace(/^['"]|['"]$/g, '');
+    const declaredWeight = (body.match(/font-weight:\s*([^;]+);/) || [])[1]?.trim();
+    if (declaredFamily !== family || declaredWeight !== String(weight)) continue;
+    const url = (body.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/) || [])[1];
+    const file = url?.match(/assets\/fonts\/([a-z0-9-]+\.woff2)/)?.[1];
+    if (file) return file;
   }
   return null;
 }

@@ -40,7 +40,13 @@
 //       gallery's measured refusal, test/csp-gate.test.mjs law 8, stays
 //       refused rather than silently re-widened);
 //    7. teeth — a page authored with its own font preload aborts the build
-//       rather than shipping two.
+//       rather than shipping two, in every attribute order and quoting the
+//       HTML allows (r1 MINOR-3: the original literal guard caught only the
+//       canonical spelling);
+//    8. a hero face declared only in the PAGE's own inline <style> — the
+//       hand-authored layer two kits wrote into the page instead of a
+//       stylesheet (r1 MAJOR-1) — still gets its stamp, resolved from the
+//       page's own bytes.
 
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -291,9 +297,11 @@ describe('build stamps the hero-face preload', () => {
    * site's own CSS declares, and the binary ships under shared/assets/fonts.
    *
    * `siteCss` lets a law plant a stylesheet whose faces do NOT match the kit
-   * (law 5), and `extraHead` lets a page author its own preload (law 7).
+   * (law 5), `extraHead` lets a page author its own preload (law 7), and
+   * `inlineStyle` puts an @font-face layer into every page's own <style> —
+   * the shape two real kits ship (law 8).
    */
-  function makeBuildFixture({ siteCss, extraHead = '' } = {}) {
+  function makeBuildFixture({ siteCss, extraHead = '', inlineStyle = '' } = {}) {
     const dir = fixture('phlix-w013-build-');
     mkdirSync(join(dir, 'brand-kits'), { recursive: true });
     mkdirSync(join(dir, 'sites', 'alpha-kit', 'css'), { recursive: true });
@@ -327,6 +335,7 @@ describe('build stamps the hero-face preload', () => {
 
     const page = (title) =>
       `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title>${extraHead}` +
+      `${inlineStyle}` +
       `<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/theme.css"></head>` +
       `<body><h1>Alpha</h1><script src="js/main.js" defer></script></body></html>`;
     for (const [name, title] of [
@@ -337,7 +346,7 @@ describe('build stamps the hero-face preload', () => {
     }
     writeFileSync(
       join(dir, 'sites', 'alpha-kit', '404.html'),
-      `<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex" />${extraHead}</head><body><h1>404</h1></body></html>`,
+      `<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex" />${extraHead}${inlineStyle}</head><body><h1>404</h1></body></html>`,
       'utf8',
     );
     writeFileSync(join(dir, 'index.html'), readFileSync(join(ROOT, 'index.html'), 'utf8'), 'utf8');
@@ -412,12 +421,49 @@ describe('build stamps the hero-face preload', () => {
     }
   });
 
-  it('law 7: teeth — a page authored with its own font preload aborts the build', () => {
+  it('law 7: teeth — an authored font preload aborts the build in every legal spelling (r1 MINOR-3)', () => {
+    // The guard reads the <link> tag and its two attributes independently of
+    // order and quoting: the original single-shape literal let `<link as="font"
+    // … rel="preload">` and the fully unquoted form ship two preloads for one
+    // binary, which is exactly the waste the refusal exists to prevent.
+    const spellings = [
+      '<link rel="preload" href="assets/fonts/anton-400-latin.woff2" as="font" type="font/woff2" crossorigin>',
+      '<link as="font" href="assets/fonts/anton-400-latin.woff2" rel="preload" type="font/woff2" crossorigin>',
+      '<link rel=preload href=assets/fonts/anton-400-latin.woff2 as=font>',
+    ];
+    for (const extraHead of spellings) {
+      const dir = makeBuildFixture({ extraHead });
+      const r = runBuild(dir);
+      assert.notEqual(r.code, 0, `double preload shipped green for: ${extraHead}`);
+      assert.match(r.out, /refusing to double-inject/);
+    }
+  });
+
+  it('law 8: a hero declared only in an inline <style> is stamped from the page (r1 MAJOR-1)', () => {
+    // neon-blossom and pastel-dreamscape write their hero @font-face blocks
+    // into the page, not a stylesheet: the css/ scan alone never saw them, and
+    // 18 pages shipped a self-hosted hero face with no preload. The resolver
+    // falls back to the page's OWN inline bytes, same weight ladder, same
+    // ships-in-dist rule.
     const dir = makeBuildFixture({
-      extraHead: '<link rel="preload" href="assets/fonts/anton-400-latin.woff2" as="font" type="font/woff2" crossorigin>',
+      siteCss: `:root { --font-headline: 'Anton', sans-serif; }\nh1 { font-family: var(--font-headline); }\n`,
+      inlineStyle:
+        `<style>\n` +
+        `@font-face {\n  font-family: 'Anton';\n  src: url('../assets/fonts/anton-400-latin.woff2') format('woff2');\n` +
+        `  font-weight: 400;\n  font-style: normal;\n  font-display: swap;\n}\n</style>`,
     });
     const r = runBuild(dir);
-    assert.notEqual(r.code, 0, 'double preload shipped green');
-    assert.match(r.out, /refusing to double-inject/);
+    assert.equal(r.code, 0, r.out);
+    for (const page of ['index.html', 'features.html', '404.html']) {
+      const html = readFileSync(join(dir, 'dist', 'alpha-kit', page), 'utf8');
+      const hits = [...html.matchAll(PRELOAD)];
+      assert.equal(hits.length, 1, `${page}: expected exactly one font preload, found ${hits.length}`);
+      assert.equal(
+        hits[0][1],
+        '../assets/fonts/anton-400-latin.woff2',
+        `${page}: inline-layer hero not resolved`,
+      );
+    }
+    assert.match(r.out, /hero font preload: 1 face\(s\) preloaded on 3 kit page\(s\)/);
   });
 });
