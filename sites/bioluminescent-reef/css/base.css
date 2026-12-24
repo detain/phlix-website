@@ -240,7 +240,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-abyssal-violet);
+  color: #a04eff /* website-003: AA hover label on #020f1c (was var(--color-abyssal-violet)) */;
 }
 
 code {
@@ -289,7 +289,9 @@ pre code {
   z-index: 9999;
   padding: var(--space-3) var(--space-6);
   background: var(--color-biolume-aqua);
-  color: var(--color-hadal-darkness);
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
+  color: var(--color-hadal-darkness) !important;
   font-family: var(--font-ui);
   font-weight: var(--font-weight-ui-semibold);
   font-size: 0.875rem;

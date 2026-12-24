@@ -35,7 +35,7 @@ import { danglingVarRefs } from './dangling-var.mjs';
 import { kitDesignTokenDivergences } from './kit-schema.mjs';
 import { cssRootTokens } from './kit-css-agreement.mjs';
 import { spacingAgreementFindings } from './kit-tokens.mjs';
-import { contrastPairFindings } from './contrast-pairs.mjs';
+import { contrastPairFindings, hoverPairFindings } from './contrast-pairs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITES = join(ROOT, 'sites');
@@ -619,6 +619,18 @@ function checkSite(slug) {
   //     test/contrast-token-pairs.test.mjs laws 5-6.
   for (const f of KIT_CONTRAST.get(slug) ?? []) fail(f);
 
+  // 26b. Measured :hover label pairings vs the 4.5:1 AA hover floor
+  //      (website-003 High, step phlix-website::S-web-003).
+  //
+  //      Mouse-only regression class pa11y never sees: a :hover rule that
+  //      re-colours a label into (near) the surface it paints on — the
+  //      finding's desert-mirage `.footer-col a:hover` #87ceeb-on-#edd9b8
+  //      1.26:1 coordinate. Pure rule in tools/contrast-pairs.mjs
+  //     (hoverPairFindings(); surface ladder + cascade-winner + shipped-DOM
+  //      resolution documented there); corpus-wide teeth pinned by
+  //      test/contrast-token-pairs.test.mjs laws 7-8.
+  for (const f of KIT_HOVER.get(slug) ?? []) fail(f);
+
   return { slug, fails, warns, notes };
 }
 
@@ -971,6 +983,22 @@ for (const slug of slugs) {
     if (findings.length) KIT_CONTRAST.set(slug, findings);
   } catch (err) {
     KIT_CONTRAST.set(slug, [String(err?.message ?? err)]);
+  }
+}
+
+// slug -> measured :hover label findings vs the 4.5:1 AA hover floor
+// (check 26b, phlix-website-003). Same population as KIT_CONTRAST; the hover
+// law needs no kit data — its floor is the WCAG AA law for every kit — so it
+// reads only the shipped css/ + html tree. ~0.2-0.4s per site (it parses the
+// site's own pages to find the surfaces hover labels actually paint on), so
+// --site runs pay one site, a full sweep pays the corpus once.
+const KIT_HOVER = new Map();
+for (const slug of slugs) {
+  try {
+    const findings = hoverPairFindings(slug, SITES);
+    if (findings.length) KIT_HOVER.set(slug, findings);
+  } catch (err) {
+    KIT_HOVER.set(slug, [String(err?.message ?? err)]);
   }
 }
 

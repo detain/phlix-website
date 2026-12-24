@@ -52,6 +52,21 @@
 //      document-scoped variant that repaints the link below the floor, and
 //      reads the declared floor out of the kit prose the corpus actually
 //      ships.
+//   7. HOVER PAIRINGS (S-web-003, phlix-website-003 High): every depth-0
+//      :hover rule that re-colours a label clears the 4.5:1 WCAG AA body
+//      floor against the LITERAL surface that label actually paints on — the
+//      hover's own background, the element's base background, or (via the
+//      site's shipped HTML) the nearest literal background up the ancestor
+//      chain, measured only on the elements this rule wins the hover-cascade
+//      for. The finding's class: mouse-only degradation pa11y never sees
+//      (desert-mirage `.footer-col a:hover` #87ceeb on #edd9b8 = 1.26:1, base
+//      5.4). Gradient/rgb() paint is skipped, not guessed; a hover colour
+//      legible on SOME shipped surface is a style choice, not a conviction.
+//   8. HOVER TEETH: law 7's rule convicts planted sub-floor hover pairings
+//      (own-background repaint and shipped-DOM surface), acquits the legible
+//      twin, honours the gradient/rgb() skips, acquits a legible-somewhere
+//      pairing, and proves the .skip-link !important lock actually outranks a
+//      site-wide `a:hover` (the lock arm convicts without it).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -71,6 +86,7 @@ import { kitAccent } from '../tools/kit-schema.mjs';
 import {
   contrastPairFindings,
   declaredContrastFloor,
+  hoverPairFindings,
   topLevelRules,
   shippedView,
   wcagRatio,
@@ -565,6 +581,159 @@ test('law 6: the measured gate convicts planted sub-floor pairs and honours its 
       variantViews >= 50,
       `law 5 must measure the shipped seasonal views, not only defaults (variant views: ${variantViews})`,
     );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/* ───────────────────────────── laws 7-8: the hover-pairing gate (S-web-003)
+ * finding phlix-website-003 (High): :hover rules re-colour a label into
+ * (near) the surface it paints on — a mouse-only degradation pa11y never
+ * sees, because the hover state is unmeasured by any default-view audit. The
+ * finding's own coordinate: desert-mirage `.footer-col a:hover` turns a wheat
+ * footer link sky-blue #87ceeb on #edd9b8 = 1.26:1 exactly when the cursor is
+ * on it. Laws 1-6 measure the DEFAULT view; this measures the INTERACTION
+ * view. The rule is pure in tools/contrast-pairs.mjs (hoverPairFindings): it
+ * reads the site's own CSS cascade AND its shipped HTML, so the surface a
+ * hover label lands on is the one a browser would paint, not a guess. Law 7
+ * asserts the shipped corpus is clean; law 8 gives the rule teeth on planted
+ * fixtures so a future kit edit that walks a hover label below AA reddens
+ * HERE, not in a mouse move nobody audits. */
+
+/** Count depth-0 :hover rules that declare a `color` across a kit's css/. */
+function hoverColorRuleCount(slug) {
+  const dir = join(SITES, slug, 'css');
+  if (!existsSync(dir)) return 0;
+  let n = 0;
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith('.css')) continue;
+    for (const r of topLevelRules(readFileSync(join(dir, f), 'utf8')))
+      if (r.sel.includes(':hover') && /(?:^|;)\s*color\s*:/.test(r.body)) n += 1;
+  }
+  return n;
+}
+
+test('law 7: every shipped :hover label clears 4.5:1 against its real surface', () => {
+  const slugs = siteSlugsWithCss();
+  // Non-vacuity: the corpus ships a large measured hover-colour surface, so a
+  // zero-failure acquittal below is a real verdict, not an empty scan.
+  const hoverRules = slugs.reduce((n, slug) => n + hoverColorRuleCount(slug), 0);
+  assert.ok(
+    hoverRules >= 800,
+    `law 7 must measure the shipped :hover colour rules, counted ${hoverRules}`,
+  );
+  const failures = [];
+  let measuredKits = 0;
+  for (const slug of slugs) {
+    const findings = hoverPairFindings(slug, SITES);
+    if (hoverColorRuleCount(slug) > 0) measuredKits += 1;
+    failures.push(...findings);
+  }
+  assert.ok(
+    measuredKits >= 100,
+    `law 7 must sweep the whole corpus, measured :hover on ${measuredKits} sites`,
+  );
+  assert.deepEqual(
+    failures,
+    [],
+    `${failures.length} shipped :hover label(s) below the 4.5:1 AA hover floor:\n` +
+      failures.map((f) => `  ✗ ${f}`).join('\n'),
+  );
+});
+
+test('law 8: the hover gate convicts planted sub-floor pairings and honours its skips', () => {
+  const root = mkdtempSync(join(tmpdir(), 'px-hover-'));
+  try {
+    const site = (slug, css, html) => {
+      const dir = join(root, 'sites', slug, 'css');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'base.css'), css);
+      if (html) writeFileSync(join(root, 'sites', slug, 'index.html'), html);
+    };
+
+    // (a) CONVICT through the hover's OWN background: the neon-blossom class,
+    //     a light label painted over a mid-pink hover fill.
+    site(
+      'planted-own-bg',
+      ':root {\n  --color-bg: #2b2b2b;\n  --color-text: #f0ebf8;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\n.btn:hover {\n  background: #ff4a8d;\n  color: var(--color-text);\n}\n',
+    );
+    const own = hoverPairFindings('planted-own-bg', join(root, 'sites'));
+    assert.equal(own.length, 1, `planted own-bg hover must convict, got: ${own}`);
+    assert.match(own[0], /planted-own-bg \.btn:hover .* hover #f0ebf8 on #ff4a8d measures 2\.71:1/);
+
+    // (b) CONVICT through the SHIPPED DOM: the desert-mirage class — a footer
+    //     link that hovers to a sky-blue the page background would carry but
+    //     the darker footer panel it actually sits on cannot.
+    site(
+      'planted-dom',
+      ':root {\n  --color-bg: #f5deb3;\n  --color-text: #8b4513;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\n.site-footer {\n  background: #edd9b8;\n}\n.footer-col a:hover {\n  color: #87ceeb;\n}\n',
+      '<!doctype html><html><body><footer class="site-footer"><div class="footer-col"><a href="#">Docs</a></div></footer></body></html>',
+    );
+    const dom = hoverPairFindings('planted-dom', join(root, 'sites'));
+    assert.equal(dom.length, 1, `planted shipped-DOM hover must convict, got: ${dom}`);
+    assert.match(dom[0], /hover #87ceeb on #edd9b8 .* measures 1\.26:1/);
+
+    // (c) ACQUIT the legible twin of (b): the cured #166586 label on the same
+    //     footer clears AA, so the gate is a measurement, not a blanket ban.
+    site(
+      'planted-cured',
+      ':root {\n  --color-bg: #f5deb3;\n  --color-text: #8b4513;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\n.site-footer {\n  background: #edd9b8;\n}\n.footer-col a:hover {\n  color: #166586;\n}\n',
+      '<!doctype html><html><body><footer class="site-footer"><div class="footer-col"><a href="#">Docs</a></div></footer></body></html>',
+    );
+    assert.deepEqual(hoverPairFindings('planted-cured', join(root, 'sites')), []);
+
+    // (d) SKIP, not fail: a gradient hover fill is unmeasurable (the law never
+    //     guesses through gradients, same rule as law 1's rgb() skip).
+    site(
+      'planted-gradient',
+      ':root {\n  --color-bg: #2b2b2b;\n}\nbody {\n  background-color: var(--color-bg);\n}\n.btn:hover {\n  background: linear-gradient(135deg, #ff4a8d, #a945ff);\n  color: #f0ebf8;\n}\n',
+    );
+    assert.deepEqual(hoverPairFindings('planted-gradient', join(root, 'sites')), []);
+
+    // (e) SKIP: an rgb() hover foreground is CSS-side vocabulary the fence
+    //     refuses to resolve, exactly like law 1's planted-unres.
+    site(
+      'planted-rgb',
+      ':root {\n  --color-bg: #2b2b2b;\n}\nbody {\n  background-color: var(--color-bg);\n}\n.btn:hover {\n  color: rgb(240, 235, 248);\n}\n',
+    );
+    assert.deepEqual(hoverPairFindings('planted-rgb', join(root, 'sites')), []);
+
+    // (f) LEGIBLE-SOMEWHERE IS A STYLE CHOICE: the same hover label is dark on
+    //     one shipped panel and light on another; it clears AA on at least one
+    //     surface, so it acquits (the finding is a label that is illegible
+    //     EVERYWHERE it lands, not a label with two different looks).
+    site(
+      'planted-mixed',
+      ':root {\n  --color-bg: #2b2b2b;\n}\nbody {\n  background-color: var(--color-bg);\n}\n.site-footer {\n  background: #edd9b8;\n}\n.dark-block {\n  background: #101010;\n}\n.card-link:hover {\n  color: #ff7979;\n}\n',
+      '<!doctype html><html><body><footer class="site-footer"><a class="card-link" href="#">A</a></footer><section class="dark-block"><a class="card-link" href="#">B</a></section></body></html>',
+    );
+    assert.deepEqual(hoverPairFindings('planted-mixed', join(root, 'sites')), []);
+
+    // (g) THE !important LOCK HAS TEETH: a site-wide `a:hover` that would
+    //     re-tint the skip-link chip below AA must NOT convict, because the
+    //     chip's own `color: … !important` outranks it (the autumn-harvest /
+    //     bioluminescent-reef / garage-band cure). Remove the lock and the
+    //     same tree convicts — proving the lock is what acquits it, not an
+    //     accidental pass.
+    const locked =
+      ':root {\n  --color-bg: #f5deb3;\n}\nbody {\n  background-color: var(--color-bg);\n}\n.skip-link {\n  background: #b5321a;\n  color: #faf2e2 !important;\n}\na:hover {\n  color: #b5321a;\n}\n';
+    const unlocked = locked.replace(' #faf2e2 !important;', ' #faf2e2;');
+    const html =
+      '<!doctype html><html><body><a class="skip-link" href="#main">Skip</a></body></html>';
+    site('planted-locked', locked, html);
+    assert.deepEqual(
+      hoverPairFindings('planted-locked', join(root, 'sites')),
+      [],
+      'the !important skip-link label must be locked against the site-wide a:hover',
+    );
+    site('planted-unlocked', unlocked, html);
+    const un = hoverPairFindings('planted-unlocked', join(root, 'sites'));
+    assert.equal(
+      un.length,
+      1,
+      `without the lock the same a:hover must convict the chip, got: ${un}`,
+    );
+    assert.match(un[0], /a:hover .* hover #b5321a on #b5321a \(every shipped surface/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

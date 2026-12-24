@@ -209,7 +209,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-primary);
+  color: #ff7979 /* website-003: AA hover label on #383838 (was var(--color-primary)) */;
 }
 
 a:focus-visible {
@@ -253,7 +253,9 @@ pre code {
   z-index: 9999;
   padding: var(--space-2) var(--space-4);
   background-color: var(--color-primary);
-  color: var(--color-text);
+  /* !important: the site-wide `a:hover` re-tint must not paint this chip's
+     label with its own accent (phlix-website-003; autumn-harvest idiom) */
+  color: var(--color-text) !important;
   font-family: var(--font-ui);
   font-weight: var(--font-weight-ui);
   border-radius: var(--radius-md);
