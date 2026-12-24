@@ -59,6 +59,11 @@ import { CSP_HEADER, CSP_HEADER_ONLY_DIRECTIVES, CSP_META, CSP_META_TAG } from '
 
 import { SITE_URL } from '../tools/gen-sitemap.mjs';
 
+// The Pages base path the 404 shim/manifest pair is welded to (host-free so
+// off-host mirrors keep the 404 story — finding phlix-website-036, S-web-035);
+// same derivation as BASE_PATH in tools/build.mjs.
+const BASE_PATH = new URL(SITE_URL).pathname.replace(/\/+$/, '');
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD = join(ROOT, 'tools', 'build.mjs');
 
@@ -266,7 +271,9 @@ test('law 5: the real repo build ships the CSP on every page it emits', () => {
   // The REAL page must actually LOAD its extracted scripts (the builder
   // rewrites the reference and test stubs may omit it — here is where the
   // real tree is held to the cure): gallery.js published under the rewritten
-  // path, and the 404 shim via a SITE_URL-absolute src for deep URLs.
+  // path, and the 404 shim via a SITE-ABSOLUTE src — the Pages base path
+  // without the host, so deep URLs resolve AND off-host mirrors keep the
+  // 404 story (finding phlix-website-036, S-web-035).
   assert.match(
     gallery,
     // S-website-31: the renderer ref rides with its content fingerprint —
@@ -281,12 +288,16 @@ test('law 5: the real repo build ships the CSP on every page it emits', () => {
   );
   const errPage = readFileSync(join(ROOT, 'dist', '404.html'), 'utf8');
   assert.ok(
-    errPage.includes(`${SITE_URL}/assets/js/error-shim.js`),
-    'dist 404.html does not load the SITE_URL-absolute shim',
+    errPage.includes(`${BASE_PATH}/assets/js/error-shim.js`),
+    'dist 404.html does not load the site-absolute (BASE_PATH) shim',
   );
   assert.ok(
-    errPage.includes(`${SITE_URL}/assets/js/error-manifest.js`),
-    'dist 404.html lost its error-manifest injection',
+    !errPage.includes(`${SITE_URL}/assets/js/error-shim.js`),
+    'dist 404.html shim src is welded to the canonical host — mirrors lose the 404 story (S-web-035)',
+  );
+  assert.ok(
+    errPage.includes(`${BASE_PATH}/assets/js/error-manifest.js`),
+    'dist 404.html lost its site-absolute error-manifest injection',
   );
   assert.match(
     readFileSync(join(ROOT, 'dist', 'assets', 'js', 'error-manifest.js'), 'utf8'),

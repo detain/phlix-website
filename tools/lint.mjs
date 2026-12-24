@@ -87,12 +87,39 @@ const ROOT_HTML = ['*.html'];
 // the og:image and the JSON-LD logo as three separate broken urls, and with the
 // rewrite in place all three vanished from the report entirely — neither OK nor
 // BROKEN, just absent. That is a fake pass, not a fix.
+// The Pages base path, derived exactly like tools/build.mjs's BASE_PATH — but
+// read defensively from this script's own location: test/linkcheck-gate.test.mjs
+// and test/kit-inventory-gate.test.mjs run a verbatim COPY of this file from a
+// scratch root that has no shared/, and the copy must still load. An empty
+// string here simply means the links target runs without the skip below.
+let linksBasePath = '';
+try {
+  const siteUrl = String(
+    JSON.parse(readFileSync(new URL('../shared/content.json', import.meta.url), 'utf8')).site.url,
+  ).replace(/\/+$/, '');
+  linksBasePath = siteUrl ? new URL(siteUrl).pathname.replace(/\/+$/, '') : '';
+} catch {
+  /* scratch-root copy: no site.url to read */
+}
+
 const LINKS_ARGS = [
   '--silent',
   '--concurrency', '8',
   '--retry',
   '--retry-errors',
   '--timeout', '30000',
+  // The 404 shim/manifest pair is site-absolute under the Pages base path
+  // (host-free since S-web-035, so off-host mirrors keep the 404 story). In
+  // disk mode linkinator serves dist/ from an ephemeral loopback origin that
+  // does not know the base path, so a `/phlix-website/...` ref resolves to a
+  // path that exists only on the deploy host — skip exactly that shape. The
+  // refs are not left unchecked: push-gated `npm run linkcheck:internal`
+  // serves dist/ base-path-aware and requests them for real, and
+  // test/csp-gate law 5 + test/asset-fingerprint law 1 pin the spelling.
+  // Anchored to the loopback host, so no external URL can ever match.
+  ...(linksBasePath
+    ? ['--skip', `^http://127\\.0\\.0\\.1:[0-9]+${linksBasePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`]
+    : []),
 ];
 
 const PRETTIER_PATTERNS = [

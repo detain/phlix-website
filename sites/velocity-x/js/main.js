@@ -95,19 +95,23 @@
 
     let ticking = false;
 
-    window.addEventListener('scroll', () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          if (window.scrollY > 50) {
-            header.classList.add('scrolled');
-          } else {
-            header.classList.remove('scrolled');
-          }
-          ticking = false;
-        });
-        ticking = true;
-      }
-    });
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          window.requestAnimationFrame(() => {
+            if (window.scrollY > 50) {
+              header.classList.add('scrolled');
+            } else {
+              header.classList.remove('scrolled');
+            }
+            ticking = false;
+          });
+          ticking = true;
+        }
+      },
+      { passive: true },
+    );
   }
 
   /* ==========================================================================
@@ -190,19 +194,23 @@
     let rotation = 0;
     let ticking = false;
 
-    window.addEventListener('scroll', () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const currentScrollY = window.scrollY;
-          const delta = currentScrollY - lastScrollY;
-          rotation += delta * 0.15;
-          wheel.style.transform = `rotate(${rotation}deg)`;
-          lastScrollY = currentScrollY;
-          ticking = false;
-        });
-        ticking = true;
-      }
-    });
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          window.requestAnimationFrame(() => {
+            const currentScrollY = window.scrollY;
+            const delta = currentScrollY - lastScrollY;
+            rotation += delta * 0.15;
+            wheel.style.transform = `rotate(${rotation}deg)`;
+            lastScrollY = currentScrollY;
+            ticking = false;
+          });
+          ticking = true;
+        }
+      },
+      { passive: true },
+    );
   }
 
   /* ==========================================================================
@@ -216,22 +224,26 @@
 
     let ticking = false;
 
-    window.addEventListener('scroll', () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const scrollY = window.scrollY;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          window.requestAnimationFrame(() => {
+            const scrollY = window.scrollY;
 
-          parallaxElements.forEach((el) => {
-            const speed = parseFloat(el.dataset.parallax) || 0.5;
-            const offset = scrollY * speed;
-            el.style.transform = `translateY(${offset}px)`;
+            parallaxElements.forEach((el) => {
+              const speed = parseFloat(el.dataset.parallax) || 0.5;
+              const offset = scrollY * speed;
+              el.style.transform = `translateY(${offset}px)`;
+            });
+
+            ticking = false;
           });
-
-          ticking = false;
-        });
-        ticking = true;
-      }
-    });
+          ticking = true;
+        }
+      },
+      { passive: true },
+    );
   }
 
   /* ==========================================================================

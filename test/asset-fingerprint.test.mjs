@@ -54,6 +54,11 @@ import { globSync } from 'glob';
 
 import { SITE_URL } from '../tools/gen-sitemap.mjs';
 
+// The Pages base path the 404 shim/manifest pair is welded to since
+// S-web-035 (site-absolute, host-free); same derivation as BASE_PATH in
+// tools/build.mjs.
+const BASE_PATH = new URL(SITE_URL).pathname.replace(/\/+$/, '');
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD = join(ROOT, 'tools', 'build.mjs');
 
@@ -152,6 +157,12 @@ function cssJsRefs(dist) {
 
 /** Resolve a ref value to its dist file, or null for non-same-tree forms. */
 function refFile(dist, page, base) {
+  if (BASE_PATH && base.startsWith(BASE_PATH + '/')) {
+    // Site-absolute under the Pages base path (the 404 shim/manifest pair,
+    // S-web-035): dist/ is the base-path root. Tested before the root-relative
+    // veto — these refs start with `/` by definition.
+    return join(dist, base.slice(BASE_PATH.length + 1));
+  }
   if (SITE_URL && base.startsWith(SITE_URL + '/')) {
     return join(dist, base.slice(SITE_URL.length + 1));
   }
@@ -216,12 +227,13 @@ test('law 1: a fixture build stamps resolvable refs byte-exactly and leaves the 
       'gallery.js is dead in this fixture (no shared/) — it must stay BARE for linkcheck',
     );
   }
-  // SITE_URL-absolute manifest injected into dist/404.html exists → stamped.
-  const manifestBase = `${SITE_URL}/assets/js/error-manifest.js`;
+  // Site-absolute (BASE_PATH) manifest injected into dist/404.html exists →
+  // stamped (S-web-035: the weld is host-free so mirrors keep the 404 story).
+  const manifestBase = `${BASE_PATH}/assets/js/error-manifest.js`;
   assert.equal(
     root404.get(manifestBase),
     sha8(join(dist, 'assets', 'js', 'error-manifest.js')),
-    'SITE_URL-absolute error-manifest.js ref was not byte-exactly stamped',
+    'site-absolute error-manifest.js ref was not byte-exactly stamped',
   );
 
   // Universal negative: no bare ref in the whole fixture dist resolves to a

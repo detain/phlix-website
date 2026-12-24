@@ -507,10 +507,12 @@ function checkSite(slug) {
 
 const DIST = join(ROOT, 'dist');
 let SITE_URL = '';
+let BASE_PATH = '';
 try {
   SITE_URL = String(
     JSON.parse(readFileSync(join(SHARED, 'content.json'), 'utf8')).site.url ?? '',
   ).replace(/\/+$/, '');
+  BASE_PATH = SITE_URL ? new URL(SITE_URL).pathname.replace(/\/+$/, '') : '';
 } catch {
   /* content.json absent: full-site URL refs simply won't resolve */
 }
@@ -616,6 +618,10 @@ function sweepTokens(text) {
     if (/^https?:\/\//i.test(t)) {
       t = sweepLocalize(t) ?? '';
       if (!t) return;
+    } else if (BASE_PATH && t.startsWith(BASE_PATH + '/')) {
+      // Site-absolute under the Pages base path (the 404 shim/manifest pair
+      // after S-web-035): dist/ IS the base-path root, so drop the prefix.
+      t = t.slice(BASE_PATH.length + 1);
     }
     t = t.split(/[?#]/)[0];
     if (!t) return;

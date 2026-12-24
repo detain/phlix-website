@@ -1506,11 +1506,18 @@ function stampRootMeta(html) {
  * that kit's own sites/<slug>/404.html (URL preserved) or renders a kit-tinted
  * generic 404.
  *
- * The shim/manifest src is SITE_URL-ABSOLUTE, not relative: Pages serves this
- * document for arbitrary deep URLs, and a relative src would resolve against
- * the requested path instead of the publish root. (The no-JS fallback link
- * below travels for the same reason — see its comment.) Stub fixture roots may
- * lack the reference; the real template is pinned by csp-gate law 5.
+ * The shim/manifest src is SITE-ABSOLUTE (`<BASE_PATH>/assets/js/...`), not
+ * host-qualified and not relative. Pages serves this document for arbitrary
+ * deep URLs, so a relative src would resolve against the requested path
+ * instead of the publish root. The fully-qualified SITE_URL form — the old
+ * weld — fixed that but welded the HOST in: on any off-host mirror the src
+ * points back at the canonical origin, `script-src 'self'` vetoes the
+ * cross-origin script, and the mirror silently loses its 404 story (finding
+ * phlix-website-036, S-web-035). The site-absolute form resolves against the
+ * serving host's own base path — correct on the canonical host and on every
+ * mirror that mounts the site where the host path allows, always same-origin,
+ * so the CSP never has to veto the story away. Stub fixture roots may lack the
+ * reference; the real template is pinned by csp-gate law 5.
  */
 function errorPage(kits) {
   const template = readFileSync(resolve(ROOT, '404.html'), 'utf8');
@@ -1537,9 +1544,9 @@ function errorPage(kits) {
   }
   const html = template.replace(
     'shared/assets/js/error-shim.js',
-    `${SITE_URL}/assets/js/error-shim.js`,
+    `${BASE_PATH}/assets/js/error-shim.js`,
   );
-  const manifestSrc = `${SITE_URL}/assets/js/error-manifest.js`;
+  const manifestSrc = `${BASE_PATH}/assets/js/error-manifest.js`;
   writeManifest(
     'error-manifest.js',
     `window.__PHLIX_404__=${JSON.stringify({ base: BASE_PATH, kits })};`,
@@ -2153,9 +2160,11 @@ function assertFontUrlsResolve(dir) {
  * page uses them under the Pages base path), and refs whose target does not
  * exist in dist/ — dead refs must stay RED for linkcheck, not be laundered.
  *
- * Site-absolute refs under SITE_URL (the 404 shim + manifest pair, absolute so
- * deep URLs resolve) ARE stamped: their pathname under SITE_URL maps into
- * dist/ exactly as the deploy host serves them.
+ * Site-absolute refs under BASE_PATH (the 404 shim + manifest pair,
+ * site-absolute so deep URLs resolve on any host — S-web-035) ARE stamped:
+ * their pathname under the base path maps into dist/ exactly as the deploy
+ * host serves them. The check runs before the root-relative veto because a
+ * BASE_PATH ref starts with `/` by definition.
  */
 function stampAssetFingerprints(dir) {
   const htmlFiles = [];
@@ -2181,8 +2190,12 @@ function stampAssetFingerprints(dir) {
     const html = readFileSync(file, 'utf8');
     const stamped = html.replace(ASSET_REF, (whole, attr, quote, ref) => {
       let target;
-      if (SITE_URL && ref.startsWith(SITE_URL + '/')) {
-        target = join(dir, ref.slice(SITE_URL.length + 1));
+      if (BASE_PATH && ref.startsWith(`${BASE_PATH}/`)) {
+        // Site-absolute under the Pages base path (the 404 shim/manifest pair
+        // after S-web-035): maps into dist/ exactly as the deploy host serves
+        // it. Must be tested before the root-relative veto below — these refs
+        // start with `/` by definition.
+        target = join(dir, ref.slice(BASE_PATH.length + 1));
       } else if (/^(?:data:|javascript:|mailto:|#|\/|https?:\/\/)/i.test(ref)) {
         return whole; // scheme-qualified, fragment, or root-relative: not ours to version
       } else {

@@ -194,38 +194,51 @@
 
     const originals = nodesToHighlight.map((n) => n.nodeValue);
 
+    // The highlight is assembled from text nodes and elements, never an
+    // innerHTML string (finding phlix-website-036, S-web-035): a text node's
+    // value is data, and data that passes through the HTML parser is an
+    // injection surface. The spans are tracked so the restore below can put
+    // the original text nodes back where the spans actually live.
+    const spans = [];
     nodesToHighlight.forEach((n) => {
       const regex = /phlix/gi;
       const span = document.createElement('span');
-      span.innerHTML = n.nodeValue.replace(
-        regex,
-        '<mark style="background:var(--color-primary);color:var(--color-bg);padding:0 2px;border:1px solid var(--color-primary);display:inline;">Phlix</mark>',
-      );
+      let last = 0;
+      let match;
+      while ((match = regex.exec(n.nodeValue)) !== null) {
+        if (match.index > last) {
+          span.appendChild(document.createTextNode(n.nodeValue.slice(last, match.index)));
+        }
+        const mark = document.createElement('mark');
+        mark.style.cssText =
+          'background:var(--color-primary);color:var(--color-bg);padding:0 2px;border:1px solid var(--color-primary);display:inline;';
+        mark.textContent = 'Phlix';
+        span.appendChild(mark);
+        last = match.index + match[0].length;
+      }
+      if (last < n.nodeValue.length) {
+        span.appendChild(document.createTextNode(n.nodeValue.slice(last)));
+      }
       n.parentNode.replaceChild(span, n);
+      spans.push(span);
     });
 
-    setTimeout(() => {
-      nodesToHighlight.forEach((n, i) => {
-        const mark = n.parentNode;
-        if (mark.tagName === 'MARK') {
+    function restoreHighlighted() {
+      spans.forEach((span, i) => {
+        if (span.parentNode) {
           const txt = document.createTextNode(originals[i]);
-          mark.parentNode.replaceChild(txt, mark);
+          span.parentNode.replaceChild(txt, span);
         }
       });
       typedActive = false;
-    }, 2000);
+    }
+
+    setTimeout(restoreHighlighted, 2000);
 
     // Esc to dismiss early
     const escHandler = (ev) => {
       if (ev.key === 'Escape') {
-        nodesToHighlight.forEach((n, i) => {
-          const mark = n.parentNode;
-          if (mark && mark.tagName === 'MARK') {
-            const txt = document.createTextNode(originals[i]);
-            mark.parentNode.replaceChild(txt, mark);
-          }
-        });
-        typedActive = false;
+        restoreHighlighted();
         document.removeEventListener('keydown', escHandler);
       }
     };

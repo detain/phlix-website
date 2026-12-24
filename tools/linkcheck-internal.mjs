@@ -47,8 +47,17 @@ import { globSync } from 'glob';
 import { resolve, dirname, join, normalize, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { SITE_URL } from './gen-sitemap.mjs';
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
+
+// The Pages base path ('/phlix-website'). The 404 shim/manifest pair is
+// site-absolute under it (host-free since S-web-035, finding
+// phlix-website-036), so the loopback server has to answer base-path URLs the
+// way the deploy host does — otherwise the refs this gate exists to prove
+// resolve would 404 here and pass everywhere else.
+const BASE_PATH = new URL(SITE_URL).pathname.replace(/\/+$/, '');
 
 const files = globSync('dist/**/*.html', { cwd: ROOT }).filter(Boolean);
 if (files.length === 0) {
@@ -82,7 +91,11 @@ const TYPES = {
 
 const server = createServer(async (req, res) => {
   try {
-    const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    let pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    // Base-path-aware, like the deploy host: a site-absolute ref under
+    // BASE_PATH (the 404 shim/manifest pair, S-web-035) names a path from
+    // the publish root — dist/ IS the base-path root, so drop the prefix.
+    if (BASE_PATH && pathname.startsWith(`${BASE_PATH}/`)) pathname = pathname.slice(BASE_PATH.length);
     let filePath = normalize(join(DIST, pathname));
     // Belt: a served path may never escape dist/ regardless of input shape.
     if (filePath !== DIST && !filePath.startsWith(DIST + sep)) {

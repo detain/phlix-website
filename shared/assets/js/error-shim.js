@@ -3,10 +3,13 @@
 // Extracted verbatim from the inline <script> island in root 404.html
 // (review website__writer R-WEBSITE-06): script-src 'self' allows only
 // file scripts. The build rewrites the template's reference to a
-// SITE_URL-absolute path because GitHub Pages serves this document for
-// arbitrary deep URLs — a relative src would resolve against the
-// requested path, not the publish root. The manifest it reads
-// (window.__PHLIX_404__) is likewise a build-emitted file.
+// SITE-ABSOLUTE path (the Pages base path, host-free) because GitHub
+// Pages serves this document for arbitrary deep URLs — a relative src
+// would resolve against the requested path, not the publish root — while
+// a host-qualified src would weld the canonical origin in and cost every
+// off-host mirror its 404 story (finding phlix-website-036, S-web-035).
+// The manifest it reads (window.__PHLIX_404__) is likewise a
+// build-emitted file.
 
 (function () {
   var data = typeof window !== 'undefined' ? window.__PHLIX_404__ : null;

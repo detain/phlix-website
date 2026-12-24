@@ -1061,15 +1061,17 @@ a:hover {
   }
 }
 
+/* S-web-035 (finding phlix-website-036): the ring grows from its base 100px
+   box via scale, not width/height — an infinite size animation re-lays out
+   every frame, a transform does not. The translate is repeated in each
+   frame so the base centering transform is not lost while animating. */
 @keyframes burst-expand {
   0% {
-    width: 100px;
-    height: 100px;
+    transform: translate(-50%, -50%) scale(1);
     opacity: 0.8;
   }
   100% {
-    width: 400px;
-    height: 400px;
+    transform: translate(-50%, -50%) scale(4);
     opacity: 0;
   }
 }
