@@ -61,7 +61,18 @@
 //      text/link pairs recompute against the variant background. A
 //      component-scoped block (.lantern-dot--1 tints one widget) is not a
 //      document view and stays out of scope.
-//   6. HOVER PAIRINGS (finding phlix-website-003, step
+//   6. TEXT UTILITY CLASSES (finding phlix-website-037, step
+//      phlix-website::S-web-036): every bare `.text-*` utility class a kit
+//      DEFINES in its css/ tree (depth-0, single-class selector, `color`
+//      declaration) is measured against the page background exactly like the
+//      text pair above, at the kit's declared floor. These classes are the
+//      opt-in hazard: a shipped page may not use one yet, but the first
+//      author who does gets invisible text with every default-view law
+//      green. `textUtilityFindings()` is a separate law: it does NOT feed
+//      `contrastPairFindings()`, so check 26's text/link verdicts are
+//      unchanged by it. Compound selectors (`.hero .text-x`) are not
+//      utilities — their context is unmeasurable here and they stay out.
+//   7. HOVER PAIRINGS (finding phlix-website-003, step
 //      phlix-website::S-web-003): every :hover STATE the shipped DOM can
 //      produce must clear the WCAG AA body floor (4.5:1) — measured PER
 //      PAINTED ELEMENT, and for BOTH repaint classes: a hover that
@@ -87,7 +98,9 @@ import { join } from 'node:path';
 /* ── colour maths (WCAG 2.x relative luminance) ─────────────────────────── */
 
 function expandHex(value) {
-  const h = String(value ?? '').trim().toLowerCase();
+  const h = String(value ?? '')
+    .trim()
+    .toLowerCase();
   if (/^#[0-9a-f]{3}$/.test(h)) return '#' + [...h.slice(1)].map((c) => c + c).join('');
   if (/^#[0-9a-f]{6}$/.test(h)) return h;
   return null;
@@ -341,7 +354,8 @@ export function contrastPairFindings(kit, slug, sitesDir) {
       );
     let link = null;
     if (v.rules.linkColor) {
-      if (/^inherit$/i.test(v.rules.linkColor.trim())) link = text; // rides the text pair
+      if (/^inherit$/i.test(v.rules.linkColor.trim()))
+        link = text; // rides the text pair
       else link = asHex(v, v.rules.linkColor);
     }
     if (!link) link = expandHex(v.tokens['--color-link']);
@@ -360,6 +374,60 @@ export function contrastPairFindings(kit, slug, sitesDir) {
   measure('', view);
   for (const variant of view.variants) {
     measure(` ${variant.sel}`, { tokens: variant.tokens, rules: view.rules });
+  }
+  return findings;
+}
+
+/* ── text utility classes (law 6: phlix-website-037, step phlix-website::S-web-036) ──
+ *
+ * The finding: kits ship `.text-*` utility classes whose colour is defined but
+ * never measured — a page may not use one yet, so every default-view law is
+ * green, but the first author who drops `class="text-surface"` onto real copy
+ * gets 1.08:1 invisible text (afrofuturism theme.css:89, synthetic-soul
+ * theme.css:95 and the reviewer's 15-kit roster). The fix swept the corpus;
+ * this law fences it: every BARE `.text-*` class a kit defines at depth 0 with
+ * a `color` declaration is measured against the page background at the kit's
+ * own declared floor, exactly like the text pair above. A later declaration of
+ * the same class in a later sheet wins (the cascade the browser sees);
+ * compound selectors (`.hero .text-x`) are context paint, unmeasurable here,
+ * and stay out, as do unresolvable rgb()/gradient values (the same skips as
+ * law 1).
+ */
+export function textUtilityFindings(kit, slug, sitesDir) {
+  const view = shippedView(slug, sitesDir);
+  if (!view) return [];
+  const floor = declaredContrastFloor(kit);
+  const bg =
+    asHex(view, view.rules.bodyBg) ||
+    asHex(view, view.rules.htmlBg) ||
+    expandHex(
+      ['--color-bg', '--color-background', '--color-bg-primary', '--color-dark']
+        .map((n) => view.tokens[n])
+        .find((val) => expandHex(val)),
+    );
+  if (!bg) return []; // law 1 skip: no literal background fact to measure on
+  // Cascade walk: last depth-0 `.text-x { color: … }` per class, per sheet
+  // load order (the same order shippedView merges :root blocks in).
+  const dir = join(sitesDir, slug, 'css');
+  const utils = new Map(); // class -> {fg, file}
+  for (const file of sheetOrder(dir)) {
+    const src = readFileSync(join(dir, file), 'utf8');
+    for (const r of topLevelRules(src)) {
+      if (!/^\s*\.text-[\w-]+\s*$/.test(r.sel)) continue; // bare single class only
+      const c = declaration(r.body, 'color');
+      if (!c) continue;
+      const fg = asHex(view, c);
+      if (fg) utils.set(r.sel.trim(), { fg, file });
+    }
+  }
+  const findings = [];
+  for (const [sel, { fg, file }] of utils) {
+    const got = wcagRatio(fg, bg);
+    if (got != null && got < floor) {
+      findings.push(
+        `${slug} ${sel} (${file}): ${fg} on ${bg} measures ${got.toFixed(2)}:1, below the kit's declared ${floor}:1 floor (phlix-website-037)`,
+      );
+    }
   }
   return findings;
 }
@@ -462,7 +530,7 @@ function parseElements(html) {
     }
     const classes = [];
     const cm = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(m[3]);
-    for (const c of (cm ? cm[1] ?? cm[2] ?? '' : '').split(/\s+/))
+    for (const c of (cm ? (cm[1] ?? cm[2] ?? '') : '').split(/\s+/))
       if (c) classes.push(c.toLowerCase());
     const node = { tag, classes, parent: stack.length ? stack[stack.length - 1] : null };
     nodes.push(node);
@@ -474,7 +542,10 @@ function parseElements(html) {
 /** Decompose one compound selector: tag + classes, pseudo-elements and
  *  attribute conditions stripped (they cannot gate an element match). */
 function compoundOf(simple) {
-  const s = simple.replace(/::[\w-]+/g, '').replace(/\[[^\]]*\]/g, '').trim();
+  const s = simple
+    .replace(/::[\w-]+/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .trim();
   const classes = [];
   for (const m of s.matchAll(/\.([\w-]+)/g)) classes.push(m[1].toLowerCase());
   const tag = /^([a-zA-Z][\w-]*)/.exec(s);
@@ -577,7 +648,10 @@ export function hoverSubjectStates(slug, sitesDir) {
       for (const part of r.sel.split(',')) {
         const sel = part.trim();
         if (!sel || sel.startsWith('@')) continue;
-        const comps = sel.split(/[\s>]+/).filter(Boolean).map(compoundOf);
+        const comps = sel
+          .split(/[\s>]+/)
+          .filter(Boolean)
+          .map(compoundOf);
         rules.push({
           sel,
           body: r.body,
@@ -739,7 +813,10 @@ export function hoverSubjectStates(slug, sitesDir) {
   for (const r of rules) {
     if (!r.hover || r.pseudo || r.otherPseudo || r.paintedNode) continue;
     if (r.color == null && r.bg == null) continue;
-    const baseSel = r.sel.replace(/:hover/g, '').replace(/\s+/g, ' ').trim();
+    const baseSel = r.sel
+      .replace(/:hover/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
     const base = baseBySel.get(baseSel) ?? null;
     const raw = r.color ?? (base ? base.color : null);
     if (raw == null) continue; // nothing states the label this hover paints on

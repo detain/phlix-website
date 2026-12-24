@@ -50,10 +50,15 @@
       <nav class="site-nav" aria-label="Primary">
         <div class="container">
           <a href="index.html" class="nav-logo" aria-label="Phlix home">PHLIX</a>
-          <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+          <button
+            class="nav-toggle"
+            aria-label="Toggle navigation"
+            aria-controls="nav-menu"
+            aria-expanded="false"
+          >
             MENU
           </button>
-          <ul class="nav-links" role="list">
+          <ul class="nav-links" id="nav-menu" role="list">
             <li><a href="index.html" data-emphasis="default">KAPOW!</a></li>
             <li><a href="features.html" data-emphasis="primary">The Panel Grid</a></li>
             <li><a href="clients.html" data-emphasis="default">Every Screen</a></li>
@@ -140,10 +145,10 @@
               <h2 class="text-center mb-8">FREQUENTLY ASKED</h2>
               <div class="faq-list" role="list">
                 <div class="faq-item">
-                  <button class="faq-question" aria-expanded="false">
+                  <button class="faq-question" aria-controls="faq-1" aria-expanded="false">
                     Is Phlix like Plex / Jellyfin / Emby?
                   </button>
-                  <div class="faq-answer">
+                  <div class="faq-answer" id="faq-1">
                     <div class="faq-answer-inner">
                       Yes — same job, different stack. Phlix is built in PHP 8.3+ on Workerman,
                       ships with a versioned plugin contract, and includes a hub for accessing
@@ -153,10 +158,10 @@
                 </div>
 
                 <div class="faq-item">
-                  <button class="faq-question" aria-expanded="false">
+                  <button class="faq-question" aria-controls="faq-2" aria-expanded="false">
                     Do I need to expose my server to the internet?
                   </button>
-                  <div class="faq-answer">
+                  <div class="faq-answer" id="faq-2">
                     <div class="faq-answer-inner">
                       No. Run Phlix on your LAN and use the Phlix Hub's reverse-tunnel relay to
                       reach it from your phone or Roku at a friend's house. You can self-host the
@@ -166,10 +171,10 @@
                 </div>
 
                 <div class="faq-item">
-                  <button class="faq-question" aria-expanded="false">
+                  <button class="faq-question" aria-controls="faq-3" aria-expanded="false">
                     What formats are supported?
                   </button>
-                  <div class="faq-answer">
+                  <div class="faq-answer" id="faq-3">
                     <div class="faq-answer-inner">
                       Anything FFmpeg can read. Direct play when the client supports it; transcoded
                       HLS otherwise. Per-device quality profiles pick the right bitrate
@@ -179,8 +184,10 @@
                 </div>
 
                 <div class="faq-item">
-                  <button class="faq-question" aria-expanded="false">Is there a mobile app?</button>
-                  <div class="faq-answer">
+                  <button class="faq-question" aria-controls="faq-4" aria-expanded="false">
+                    Is there a mobile app?
+                  </button>
+                  <div class="faq-answer" id="faq-4">
                     <div class="faq-answer-inner">
                       Yes — React Native, currently in beta. It is not in the App Store or Google
                       Play yet — Android installs from the release APK on GitHub, and iOS is
@@ -190,8 +197,10 @@
                 </div>
 
                 <div class="faq-item">
-                  <button class="faq-question" aria-expanded="false">Can I write plugins?</button>
-                  <div class="faq-answer">
+                  <button class="faq-question" aria-controls="faq-5" aria-expanded="false">
+                    Can I write plugins?
+                  </button>
+                  <div class="faq-answer" id="faq-5">
                     <div class="faq-answer-inner">
                       Yes. Implement the plugin contract, ship a plugin.json, and install it at
                       Settings → Plugins. See phlix-plugin-example for the smallest working starter.
@@ -200,8 +209,10 @@
                 </div>
 
                 <div class="faq-item">
-                  <button class="faq-question" aria-expanded="false">What's the license?</button>
-                  <div class="faq-answer">
+                  <button class="faq-question" aria-controls="faq-6" aria-expanded="false">
+                    What's the license?
+                  </button>
+                  <div class="faq-answer" id="faq-6">
                     <div class="faq-answer-inner">
                       Phlix Server and the Hub are MPL-2.0 — open source, and you can build on them
                       commercially. If you modify a Phlix file, that file stays open; anything you

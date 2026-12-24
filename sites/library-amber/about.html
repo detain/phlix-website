@@ -180,10 +180,10 @@
           <dl class="faq-list">
             <!-- Question 1: like-plex -->
             <li>
-              <button type="button" aria-expanded="false">
+              <button type="button" aria-controls="faq-1" aria-expanded="false">
                 Is Phlix like Plex / Jellyfin / Emby?
               </button>
-              <div>
+              <div id="faq-1">
                 <p>
                   Yes &mdash; same job, different stack. Phlix is built in PHP 8.3+ on Workerman,
                   ships with a versioned plugin contract, and includes a hub for accessing remote
@@ -194,10 +194,10 @@
 
             <!-- Question 2: expose-internet -->
             <li>
-              <button type="button" aria-expanded="false">
+              <button type="button" aria-controls="faq-2" aria-expanded="false">
                 Do I need to expose my server to the internet?
               </button>
-              <div>
+              <div id="faq-2">
                 <p>
                   No. Run Phlix on your LAN and use the Phlix Hub&rsquo;s reverse-tunnel relay to
                   reach it from your phone or Roku at a friend&rsquo;s house. You can self-host the
@@ -208,10 +208,10 @@
 
             <!-- Extra question: Does the collection stay private? maps_to: expose-internet -->
             <li>
-              <button type="button" aria-expanded="false">
+              <button type="button" aria-controls="faq-3" aria-expanded="false">
                 Does the collection stay private on my network?
               </button>
-              <div>
+              <div id="faq-3">
                 <p>
                   Yes. Phlix is designed to run entirely within your LAN by default. The Hub relay
                   only connects when you explicitly enable Hub mode in a client &mdash; it does not
@@ -222,8 +222,10 @@
 
             <!-- Question 3: formats -->
             <li>
-              <button type="button" aria-expanded="false">What formats are supported?</button>
-              <div>
+              <button type="button" aria-controls="faq-4" aria-expanded="false">
+                What formats are supported?
+              </button>
+              <div id="faq-4">
                 <p>
                   Anything FFmpeg can read. Direct play when the client supports it; transcoded HLS
                   otherwise. Per-device quality profiles pick the right bitrate automatically.
@@ -233,10 +235,10 @@
 
             <!-- Extra question: Will old devices work without a new app? maps_to: formats -->
             <li>
-              <button type="button" aria-expanded="false">
+              <button type="button" aria-controls="faq-5" aria-expanded="false">
                 Will old devices work without a new app?
               </button>
-              <div>
+              <div id="faq-5">
                 <p>
                   Yes. Any DLNA-certified device &mdash; many Smart TVs, game consoles, and media
                   streamers &mdash; can connect to Phlix without a dedicated app. Just enable DLNA
@@ -247,8 +249,10 @@
 
             <!-- Question 4: mobile-app -->
             <li>
-              <button type="button" aria-expanded="false">Is there a mobile app?</button>
-              <div>
+              <button type="button" aria-controls="faq-6" aria-expanded="false">
+                Is there a mobile app?
+              </button>
+              <div id="faq-6">
                 <p>
                   Yes &mdash; React Native, currently in beta. It is not in the App Store or Google
                   Play yet — Android installs from the release APK on GitHub, and iOS is
@@ -259,8 +263,10 @@
 
             <!-- Question 5: plugins -->
             <li>
-              <button type="button" aria-expanded="false">Can I write plugins?</button>
-              <div>
+              <button type="button" aria-controls="faq-7" aria-expanded="false">
+                Can I write plugins?
+              </button>
+              <div id="faq-7">
                 <p>
                   Yes. Implement the plugin contract, ship a plugin.json, and install it at Settings
                   → Plugins. See phlix-plugin-example for the smallest working starter.
@@ -270,10 +276,10 @@
 
             <!-- Extra question: Can I add my own functions to Phlix? maps_to: plugins -->
             <li>
-              <button type="button" aria-expanded="false">
+              <button type="button" aria-controls="faq-8" aria-expanded="false">
                 Can I add my own functions to Phlix?
               </button>
-              <div>
+              <div id="faq-8">
                 <p>
                   Yes &mdash; the plugin system is designed for exactly this. Write a plugin that
                   implements LifecycleInterface, add a plugin.json, and install it at Settings →
@@ -284,8 +290,10 @@
 
             <!-- Question 6: license -->
             <li>
-              <button type="button" aria-expanded="false">What&rsquo;s the license?</button>
-              <div>
+              <button type="button" aria-controls="faq-9" aria-expanded="false">
+                What&rsquo;s the license?
+              </button>
+              <div id="faq-9">
                 <p>
                   Phlix Server and the Hub are MPL-2.0 &mdash; open source, and you can build on
                   them commercially. If you modify a Phlix file, that file stays open; anything you

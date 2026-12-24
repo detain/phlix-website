@@ -39,6 +39,7 @@ import {
   contrastPairFindings,
   hoverPairFindings,
   hoverTokenDriftFindings,
+  textUtilityFindings,
 } from './contrast-pairs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -472,7 +473,9 @@ function checkSite(slug) {
   for (const rel of assetFiles) {
     if (!rel.endsWith('.js')) continue;
     for (const issue of featureDetectIssues(readFileSync(join(dir, rel), 'utf8'))) {
-      fail(`${rel}:${issue.line} ${issue.kind} — feature-detect and no-op (new_site.md §7, phlix-website-022)`);
+      fail(
+        `${rel}:${issue.line} ${issue.kind} — feature-detect and no-op (new_site.md §7, phlix-website-022)`,
+      );
     }
   }
 
@@ -508,7 +511,9 @@ function checkSite(slug) {
   // test/dangling-var-gate.test.mjs.
   const dangling = danglingVarRefs(dir);
   for (const d of dangling) {
-    fail(`${d.rel}:${d.line} var(${d.name}) — no definition in this site's cascade (phlix-website-007)`);
+    fail(
+      `${d.rel}:${d.line} var(${d.name}) — no definition in this site's cascade (phlix-website-007)`,
+    );
   }
   if (dangling.length === 0) notes.push('0 dangling var() refs');
 
@@ -669,6 +674,22 @@ function checkSite(slug) {
   //      (hoverTokenDriftFindings()); teeth pinned by law 9.
   for (const f of KIT_HOVER_DRIFT.get(slug) ?? []) fail(f);
 
+  // 26d. Text-utility contrast: every bare `.text-*` class the kit DEFINES
+  //      must clear the kit's declared floor against the page background
+  //      (website-037 Low, step phlix-website::S-web-036).
+  //
+  //      The finding measured 15 kits shipping defined-but-unused `.text-*`
+  //      utilities at ratios as low as 1.00:1 (afrofuturism `.text-surface`
+  //      1.08 theme.css:89, synthetic-soul `.text-inverse` 1.13 theme.css:95):
+  //      no shipped page uses them, so every default-view law is green, and
+  //      the first author who does gets invisible text. The sweep deleted the
+  //      failing unused utilities and rotated the failing used ones; this
+  //      check fences the CLASS of defect — a planted failing utility reddens
+  //      here, not in the next copy change. Pure rule in
+  //      tools/contrast-pairs.mjs (textUtilityFindings()); teeth pinned by
+  //      test/contrast-token-pairs.test.mjs law 12.
+  for (const f of KIT_TEXT_UTIL.get(slug) ?? []) fail(f);
+
   // 27. The single content.json mirror (website-039, step
   //     phlix-website::S-web-038).
   //
@@ -802,7 +823,9 @@ function sweepPoolFaces() {
   const pool = 'assets/fonts/';
   const out = new Set();
   if (!existsSync(FONT_REGISTRY)) {
-    throw new Error(`[sweep] font registry ${FONT_REGISTRY} missing — the license bijection cannot be honoured`);
+    throw new Error(
+      `[sweep] font registry ${FONT_REGISTRY} missing — the license bijection cannot be honoured`,
+    );
   }
   const reg = JSON.parse(readFileSync(FONT_REGISTRY, 'utf8'));
   for (const fam of Object.values(reg.families ?? {})) {
@@ -1102,6 +1125,32 @@ for (const slug of slugs) {
     if (findings.length) KIT_HOVER_DRIFT.set(slug, findings);
   } catch (err) {
     KIT_HOVER_DRIFT.set(slug, [String(err?.message ?? err)]);
+  }
+}
+
+// slug -> failing `.text-*` utility findings (check 26d, phlix-website-037,
+// step phlix-website::S-web-036). Same population as KIT_CONTRAST: every
+// bare `.text-*` class a kit DEFINES is measured against the page background
+// at the kit's declared floor, whether or not a shipped page uses it — the
+// class is the opt-in hazard the finding named. Pure rule in
+// tools/contrast-pairs.mjs (textUtilityFindings()); teeth pinned by
+// test/contrast-token-pairs.test.mjs law 12.
+const KIT_TEXT_UTIL = new Map();
+for (const slug of slugs) {
+  const kitPath = join(ROOT, 'brand-kits', `${slug}.js`);
+  let kit = null;
+  if (existsSync(kitPath)) {
+    try {
+      kit = (await import(pathToFileURL(kitPath).href)).default ?? null;
+    } catch {
+      kit = null; // same null-kit law as KIT_CONTRAST: no promise, still AA
+    }
+  }
+  try {
+    const findings = textUtilityFindings(kit, slug, SITES);
+    if (findings.length) KIT_TEXT_UTIL.set(slug, findings);
+  } catch (err) {
+    KIT_TEXT_UTIL.set(slug, [String(err?.message ?? err)]);
   }
 }
 

@@ -91,6 +91,18 @@
 //      reddens, and a new site that joins neither list reddens — it cannot be
 //      born outside the fence). Coverage is stated in SITES and the pending
 //      number can only shrink.
+//  12. TEXT-UTILITY CONTRAST (S-web-036, phlix-website-037): every bare
+//      `.text-*` class a kit DEFINES in its css/ tree is measured against
+//      the page background at the kit's declared floor — the finding's
+//      defined-but-unused roster (afrofuturism `.text-surface` 1.08,
+//      synthetic-soul `.text-inverse` 1.13, 15 kits) was invisible to law 5
+//      because no shipped page used the classes yet. Pure rule in
+//      tools/contrast-pairs.mjs (textUtilityFindings()); wired into
+//      selfcheck check 26d, so a planted failing utility reddens CI.
+//  13. UTILITY TEETH: law 12's rule convicts a planted sub-floor utility
+//      (the finding's 1.08 coordinate shape), honours the cascade cure in a
+//      later sheet, keeps compound selectors and rgb() values out of the
+//      subject set, and lets the kit's declared floor drive the verdict.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -114,6 +126,7 @@ import {
   hoverPairFindings,
   hoverSubjectStates,
   hoverTokenDriftFindings,
+  textUtilityFindings,
   topLevelRules,
   shippedView,
   wcagRatio,
@@ -1039,4 +1052,116 @@ test('law 11 teeth: a new site is born outside the fence and a hoarded graduatio
     grew.findings.some((f) => /over-cap:/.test(f)),
     `a grown pending list must redden, got: ${grew.findings}`,
   );
+});
+
+/* ─────────────── laws 12-13: the text-utility gate (S-web-036, website-037)
+ * finding phlix-website-037 (Low): 15 kits shipped defined-but-unused
+ * `.text-*` utility classes whose ratios fail AA — afrofuturism
+ * `.text-surface` 1.08:1 (theme.css:89), synthetic-soul `.text-inverse`
+ * 1.13:1 (theme.css:95), plus the reviewer roster (egyptian-dusk, nexus-core,
+ * marina-breeze, demolition-crew, cybernetic-surge, celtic-twilight,
+ * street-mural, pixel-dungeon, mid-century-modern, retro-seventies,
+ * storm-chaser, blitzkrieg, prairie-bazaar). Law 5 measures the pairs a
+ * shipped page PAINTS; these classes paint nothing yet, so every default-view
+ * law was green while the first author to use one got invisible text. The
+ * sweep deleted the failing unused utilities and rotated the failing used
+ * ones to AA; this law fences the CLASS — selfcheck check 26d runs the same
+ * pure rule per site, so a planted failing utility reddens CI. */
+
+test('law 12: every shipped .text-* utility measures against the page background at the kit floor', async () => {
+  const slugs = siteSlugsWithCss();
+  const failures = [];
+  let utilities = 0;
+  for (const slug of slugs) {
+    let kit = null;
+    const kitPath = join(ROOT, 'brand-kits', `${slug}.js`);
+    if (existsSync(kitPath)) kit = (await import(pathToFileURL(kitPath).href)).default ?? null;
+    failures.push(...textUtilityFindings(kit, slug, SITES));
+    // count the utilities the law actually read (non-vacuity denominator)
+    const dir = join(SITES, slug, 'css');
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith('.css')) continue;
+      for (const r of topLevelRules(readFileSync(join(dir, f), 'utf8'))) {
+        if (/^\s*\.text-[\w-]+\s*$/.test(r.sel) && /\bcolor\s*:/.test(r.body)) utilities += 1;
+      }
+    }
+  }
+  // The sweep left ~220 utility definitions in the corpus (measured 251 minus
+  // the 28 deleted); a floor well under the shipped set proves the law reads
+  // the real vocabulary, not nothing.
+  assert.ok(utilities >= 200, `law 12 must sweep the shipped utilities, read ${utilities}`);
+  assert.deepEqual(
+    failures,
+    [],
+    `${failures.length} shipped .text-* utility(ies) below the kit's declared floor:\n` +
+      failures.map((f) => `  ✗ ${f}`).join('\n'),
+  );
+});
+
+test('law 13: the utility gate convicts a planted failing class and honours its skips', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'px-utils-'));
+  try {
+    const siteCss = (slug, files) => {
+      const dir = join(root, 'sites', slug, 'css');
+      mkdirSync(dir, { recursive: true });
+      const map = typeof files === 'string' ? { 'base.css': files } : files;
+      for (const [name, body] of Object.entries(map)) writeFileSync(join(dir, name), body);
+    };
+    const base =
+      ':root {\n  --color-bg: #080510;\n  --color-text: #f0e6d2;\n}\nbody {\n  color: var(--color-text);\n  background-color: var(--color-bg);\n}\n';
+
+    // (a) CONVICT: the finding's own coordinate shape — afrofuturism
+    //     `.text-surface` 1.08:1, a near-background label nobody ships yet.
+    siteCss('planted-ghost', base + '.text-surface {\n  color: #150f25;\n}\n');
+    const ghost = textUtilityFindings(null, 'planted-ghost', join(root, 'sites'));
+    assert.equal(ghost.length, 1, `planted failing utility must convict, got: ${ghost}`);
+    assert.match(
+      ghost[0],
+      /planted-ghost \.text-surface \(base\.css\): #150f25 on #080510 measures 1\.08:1, below the kit's declared 4\.5:1 floor \(phlix-website-037\)/,
+    );
+
+    // (b) CASCADE: the same class re-declared legibly in a LATER sheet is
+    //     the cascade the browser paints — acquit; the reverse convicts.
+    siteCss('planted-cured', {
+      'base.css': base + '.text-surface {\n  color: #150f25;\n}\n',
+      'theme.css': '.text-surface {\n  color: #c9b458;\n}\n',
+    });
+    assert.deepEqual(textUtilityFindings(null, 'planted-cured', join(root, 'sites')), []);
+    siteCss('planted-rebroken', {
+      'base.css': base + '.text-surface {\n  color: #c9b458;\n}\n',
+      'theme.css': '.text-surface {\n  color: #150f25;\n}\n',
+    });
+    assert.equal(
+      textUtilityFindings(null, 'planted-rebroken', join(root, 'sites')).length,
+      1,
+      'a later sheet that walks the utility back below AA must convict',
+    );
+
+    // (c) SKIP, not fail: a compound selector is context paint (its surface
+    //     is unknowable here) and an rgb() value is unresolvable — the same
+    //     documented skips as law 5's pairs.
+    siteCss(
+      'planted-compound',
+      base +
+        '.hero .text-surface {\n  color: #150f25;\n}\n.text-rgb {\n  color: rgb(21, 15, 37);\n}\n',
+    );
+    assert.deepEqual(textUtilityFindings(null, 'planted-compound', join(root, 'sites')), []);
+
+    // (d) FLOOR: the kit's own promise drives the verdict — a 5.85:1 utility
+    //     acquits at the AA default and convicts under an AAA promise.
+    siteCss('planted-floor', base + '.text-mid {\n  color: #8a8a8a;\n}\n');
+    const aa = { accessibility: { minimum_contrast: 'WCAG AA (4.5:1 body).' } };
+    const aaa = { accessibility: { minimum_contrast: 'WCAG AAA (7:1) body text.' } };
+    assert.deepEqual(textUtilityFindings(aa, 'planted-floor', join(root, 'sites')), []);
+    assert.equal(textUtilityFindings(aaa, 'planted-floor', join(root, 'sites')).length, 1);
+
+    // (e) The rule is SEPARATE from contrastPairFindings: law 5's text/link
+    //     verdicts are unchanged by a planted utility (check 26 stays check
+    //     26; the utility class is check 26d).
+    siteCss('planted-separate', base + '.text-surface {\n  color: #150f25;\n}\n');
+    assert.deepEqual(contrastPairFindings(null, 'planted-separate', join(root, 'sites')), []);
+    assert.equal(textUtilityFindings(null, 'planted-separate', join(root, 'sites')).length, 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

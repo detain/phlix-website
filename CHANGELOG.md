@@ -5,6 +5,32 @@ Keep a Changelog; versions follow SemVer.
 
 ## [Unreleased]
 
+- The a11y long tail closed (finding phlix-website-037, S-web-036): every
+  disclosure control that ships `aria-expanded` now names its region with
+  `aria-controls` — the finding's five zero-`aria-controls` kits (blitzkrieg,
+  obsidian-pulse, pop-art-explosion, retro-seventies, ricochet) plus the long
+  tail the acceptance generalises to (digital-combat-zone, library-amber,
+  mid-century-modern, neon-blossom, neon-noir, nordic-saga,
+  renaissance-atelier, velocity-rush, velocity-x: 74 more controls), and 95
+  pre-existing `aria-controls` references that named no id in their document
+  were re-pointed at the element the kit JS actually opens (the `.main-nav`
+  or its `ul`, per each site's own toggle idiom). New
+  `test/aria-disclosure.test.mjs` fences the pairing corpus-wide with a
+  perimeter non-vacuity floor and planted teeth. Defined-but-failing
+  `.text-*` utility classes — the finding's 15-kit invisible-text roster —
+  were swept: 28 failing unused utilities deleted (afrofuturism
+  `.text-surface` 1.08, synthetic-soul `.text-inverse` 1.13, +26), 3 failing
+  used ones rotated to AA literals (`game-cartridge .text-muted`,
+  `leaderboard-elite .text-muted`, `safari-dawn .text-eyebrow`), and 21
+  `::placeholder` colours sitting in the 3.4-4.5 band rotated just enough to
+  clear 4.5:1 on the input surface they paint. The contrast gate from
+  S-web-002 now covers the utility class:
+  `tools/contrast-pairs.mjs` gained `textUtilityFindings()` (every bare
+  `.text-*` class a kit defines, measured against the page background at the
+  kit's declared floor, cascade-aware, compound selectors and rgb() values
+  skipped by the documented law), wired into `tools/selfcheck.mjs` as check
+  26d, so a planted failing utility reddens CI; pinned by new laws 12-13 in
+  `test/contrast-token-pairs.test.mjs`.
 - The a11y and render gates' page-count budgets became per-site zero-fail
   burn-down targets (finding phlix-website-020, S-web-019): a new shared
   policy module `tools/site-ratchet.mjs` classifies a measured corpus by SITE
