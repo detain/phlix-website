@@ -471,6 +471,25 @@ function checkSite(slug) {
   }
   if (dangling.length === 0) notes.push('0 dangling var() refs');
 
+  // 21. Per-site logo presence (phlix-website-022, step
+  //     phlix-website::S-web-021).
+  //
+  // new_site_prompt.md §16 mandates img/logo.svg, yet 21 of the 138 site dirs
+  // shipped without one (spot-probed: apex-predator, storm-chaser,
+  // abyssal-garden, retro-8bit) while 117 carried it — the asymmetry is what
+  // made gallery/SITE cards degrade inconsistently. A deployable site (one
+  // with an index.html — the population --all walks and --site checks) must
+  // ship the file. The fallback generator is `node tools/gen-icons.mjs
+  // --logo-only`, which emits a palette-tinted monogram ONLY where the file
+  // is missing and never overwrites an authored logo; this check is the law
+  // that keeps the gap from re-opening on the next authoring wave.
+  if (!existsSync(join(dir, 'img', 'logo.svg'))) {
+    fail(
+      'img/logo.svg is missing — author it per new_site_prompt.md §16 or run ' +
+        '`node tools/gen-icons.mjs --logo-only --site <slug>` for the monogram fallback (phlix-website-022)',
+    );
+  }
+
   return { slug, fails, warns, notes };
 }
 

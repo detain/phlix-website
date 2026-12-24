@@ -16,9 +16,19 @@
  *   node tools/gen-icons.mjs                    # every site
  *   node tools/gen-icons.mjs --site <slug>       # one site
  *   node tools/gen-icons.mjs --dry-run
+ *   node tools/gen-icons.mjs --logo-only         # only the logo leg below
  *   node tools/gen-icons.mjs --sites-root <dir>  # walk DIR instead of sites/
  *                                                  (dry-run affordance for
  *                                                  tooling and tests)
+ *
+ * LOGO FALLBACK (S-web-021, finding phlix-website-022): 21 of the 138 site
+ * dirs shipped no `img/logo.svg` although new_site_prompt.md §16 mandates the
+ * asset, so gallery/SITE cards degraded inconsistently against the 117 that
+ * carry one. For every site missing the file this run emits a deterministic
+ * monogram fallback — the Phlix play-tile + wordmark tinted from the site's
+ * own shipped CSS palette — and NEVER overwrites an authored logo. The
+ * presence law lives in tools/selfcheck.mjs check 21; `--logo-only` runs just
+ * this leg without touching PNGs, manifests or page heads.
  *
  * Idempotent: PNGs are rewritten, and the <head> edit is skipped when the
  * manifest link is already present.
@@ -61,6 +71,10 @@ const only = siteFlag === -1 ? null : argv[siteFlag + 1];
  * tree from CI; the repo's own invocations run without the flag. */
 const sitesFlag = argv.indexOf('--sites-root');
 const SITES = sitesFlag === -1 ? join(ROOT, 'sites') : resolve(argv[sitesFlag + 1]);
+/* --logo-only runs ONLY the monogram logo leg (S-web-021): fills missing
+ * img/logo.svg without touching PNGs, manifests or page heads, and without
+ * the rsvg-convert probe — no rasterising happens on this leg. */
+const logoOnly = argv.includes('--logo-only');
 
 function have(bin) {
   try {
@@ -90,6 +104,73 @@ function cssVar(dir, name) {
   if (!existsSync(p)) return null;
   const m = readFileSync(p, 'utf8').match(new RegExp(`${name}:\\s*([^;]+);`));
   return m ? m[1].trim() : null;
+}
+
+/**
+ * First HEX value of a CSS custom property across the site's stylesheets.
+ * `base.css` is the canonical token home (§17) and is tried first; the rest
+ * of css/ follows in sorted order so a kit that keeps its palette in
+ * `theme.css` (blitzkrieg has no base.css at all) still resolves. Values that
+ * are not `#rgb`/`#rrggbb` (hsl(), var(), named colours) are skipped rather
+ * than parsed — the fallback only needs a colour that renders identically in
+ * an SVG attribute.
+ */
+function siteHexVar(dir, name) {
+  const cssDir = join(dir, 'css');
+  if (!existsSync(cssDir)) return null;
+  const files = readdirSync(cssDir)
+    .filter((f) => f.endsWith('.css'))
+    .sort((a, b) => (a === 'base.css' ? -1 : b === 'base.css' ? 1 : a.localeCompare(b)));
+  for (const f of files) {
+    const m = readFileSync(join(cssDir, f), 'utf8').match(
+      new RegExp(`${name}:\\s*(#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)\\s*;`),
+    );
+    if (m) {
+      const h = m[1].slice(1);
+      return `#${h.length === 3 ? h.split('').map((c) => c + c).join('') : h.toLowerCase()}`;
+    }
+  }
+  return null;
+}
+
+/** WCAG 2.x relative luminance of a `#rrggbb` string. */
+function hexLum(hex) {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The black/white foreground with the higher WCAG contrast against `hex`. */
+function readableOn(hex) {
+  const L = hexLum(hex);
+  return 1.05 / (L + 0.05) >= (L + 0.05) / 0.05 ? '#ffffff' : '#000000';
+}
+
+/**
+ * The monogram logo fallback for a site, tinted from its own palette. Shape
+ * mirrors the repo's canonical scaffold mark (scaffold-new-variants.mjs
+ * `logoSvg`): play triangle on an accent tile + Phlix wordmark, in the
+ * 120×40 viewBox the nav-logo slot uses. Webfonts cannot load inside an
+ * `<img src="…svg">`, so the wordmark speaks the generic sans stack — the
+ * same accepted trade as the `<text>` favicons rasterised above.
+ */
+export function monogramLogoSvg(dir) {
+  const accent =
+    siteHexVar(dir, '--color-accent') ?? siteHexVar(dir, '--color-primary') ?? '#e8ff47';
+  const bg = siteHexVar(dir, '--color-bg') ?? siteHexVar(dir, '--color-background');
+  const text =
+    siteHexVar(dir, '--color-heading') ??
+    siteHexVar(dir, '--color-text') ??
+    (bg ? readableOn(bg) : '#ffffff');
+  const glyph = readableOn(accent);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" width="120" height="40" role="img" aria-label="Phlix">
+  <title>Phlix</title>
+  <rect x="2" y="8" width="24" height="24" rx="5" fill="${accent}"/>
+  <path d="M11 15 L20 20 L11 25 Z" fill="${glyph}"/>
+  <text x="32" y="27" font-family="Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="${text}">Phlix</text>
+</svg>
+`;
 }
 
 /** `<meta name="theme-color">` — already per-kit and already correct. */
@@ -254,11 +335,12 @@ export function writeSiteManifest(dir, { dryRun = false } = {}) {
 }
 
 function main() {
-  // rsvg-convert is needed ONLY to raster PNGs, which --dry-run never writes.
-  // Gating the probe on the write path keeps `--dry-run` runnable on hosts
-  // without librsvg (CI gate boxes), which is what lets the manifest legs —
-  // including the refusal exit below — be exercised anywhere.
-  if (!dryRun && !have('rsvg-convert')) {
+  // rsvg-convert is needed ONLY to raster PNGs, which --dry-run never writes
+  // and --logo-only never runs. Gating the probe on the write path keeps
+  // `--dry-run` runnable on hosts without librsvg (CI gate boxes), which is
+  // what lets the manifest legs — including the refusal exit below — be
+  // exercised anywhere.
+  if (!dryRun && !logoOnly && !have('rsvg-convert')) {
     console.error('[gen-icons] rsvg-convert not found. Install librsvg2-bin and re-run.');
     process.exit(1);
   }
@@ -272,11 +354,25 @@ function main() {
   let pngCount = 0;
   let headCount = 0;
   let manifestCount = 0;
+  let logoCount = 0;
   let refusalCount = 0;
   const skipped = [];
 
   for (const slug of slugs) {
     const dir = join(SITES, slug);
+
+    // ── monogram logo fallback (S-web-021, finding phlix-website-022) ─────
+    // Runs BEFORE the favicon skip: a site missing favicon.svg is still a
+    // deployable site and still owes img/logo.svg (obsidian-pulse and
+    // pop-art-explosion are exactly that shape). An existing logo is authored
+    // data and is never overwritten — the same read/preserve rule as the
+    // manifest merge.
+    if (!existsSync(join(dir, 'img', 'logo.svg'))) {
+      if (!dryRun) writeFileSync(join(dir, 'img', 'logo.svg'), monogramLogoSvg(dir));
+      logoCount += 1;
+    }
+    if (logoOnly) continue;
+
     const svg = join(dir, 'img', 'favicon.svg');
     if (!existsSync(svg)) {
       skipped.push(`${slug}: no img/favicon.svg`);
@@ -373,7 +469,8 @@ function main() {
   for (const s of skipped) console.log(`  ⚠ ${s}`);
   console.log(
     `\n[gen-icons] ${dryRun ? 'would write' : 'wrote'} ${pngCount} PNG(s), ` +
-      `${manifestCount} manifest(s), wired ${headCount} page head(s) across ${slugs.length} site(s)`,
+      `${manifestCount} manifest(s), wired ${headCount} page head(s), ` +
+      `${logoCount} logo fallback(s) across ${slugs.length} site(s)`,
   );
   // Fail the run iff authored bytes were REFUSED (finding 3): automation that
   // exits 0 while silently declining to merge a site's manifest is how a
