@@ -187,6 +187,25 @@ jobs:
       - name: Build dist (input for the internal link gate)
         if: ${{ !cancelled() }}
         run: npm run build
+      # website-027 (step S-web-026): build determinism is the build's own
+      # stated contract (tools/build.mjs "Determinism holds…", tools/
+      # kit-tokens.mjs renderTokensCss "re-emission is byte-identical") and a
+      # dependency of the lighthouserc hashing — yet nothing measured it:
+      # test/asset-fingerprint.test.mjs law 2 pins the stamp MAP, not whole-
+      # tree byte identity. This leg builds the artifact twice in one
+      # workspace and `diff -r`s the two trees; any byte difference reddens
+      # the step (GitHub's bash -e default aborts on diff's exit 1, raw exit,
+      # no `|| true`). The SECOND build's dist/ is what the legs below
+      # consume — the first is snapshotted to dist-run-1 and never published.
+      # Mirrored byte-identically into pages.yml's gates job (deploy-gate.
+      # test.mjs pins the command sets against each other).
+      - name: Build determinism (build x2, diff -r)
+        if: ${{ !cancelled() }}
+        run: |
+          npm run build
+          cp -a dist dist-run-1
+          npm run build
+          diff -r dist-run-1 dist
       # S-website-02 chain, all consuming the dist built above (that is why
       # they sit AFTER the build, not beside the pre-build linters):
       #   a11y          — pa11y-ci over dist/**/*.html with the failing-PAGES

@@ -224,7 +224,8 @@ and points only the render-parity leg at it, so the ratchet measures against the
 browser build its floor was pinned on; every other leg keeps the runner's Chrome),
 `npm run format:check`, `npm run lint:html`, `npm run lint:css`,
 `npm run lint:js`, `npm run lint:es-floor`, `node scripts/audit-gate.mjs`,
-`npm run meta`, `npm run near-dup`, `npm run build`, `npm run test:unit`, `npm run a11y`,
+`npm run meta`, `npm run near-dup`, `npm run build`, the "Build determinism (build x2, diff -r)"
+leg (website-027 — a second build must reproduce the first byte-for-byte), `npm run test:unit`, `npm run a11y`,
 `npm run selfcheck`, `npm run render-check:all`, and
 `npm run linkcheck:internal`; `build` runs with `needs: gates` and `deploy`
 with `needs: build`, so a red gate means no Pages artifact is ever produced.

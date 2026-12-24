@@ -143,6 +143,17 @@ jobs:
       - name: Build dist (input for the internal link gate)
         if: ${{ !cancelled() }}
         run: npm run build
+      # website-027 (step S-web-026) mirror of lint.yml's determinism leg:
+      # build twice, `diff -r` the two trees, raw exit. The deploy-gate
+      # command-set law pins this job against lint.yml, so the leg must gate
+      # production deploys too, not just CI checks.
+      - name: Build determinism (build x2, diff -r)
+        if: ${{ !cancelled() }}
+        run: |
+          npm run build
+          cp -a dist dist-run-1
+          npm run build
+          diff -r dist-run-1 dist
       # Unit tests run AFTER the build: test/contrast-token-pairs.test.mjs law 3
       # reads dist/index.html (its fail-loud message documents that CI order),
       # mirroring lint.yml where the unit job now builds before `npm run
