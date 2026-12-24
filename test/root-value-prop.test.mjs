@@ -324,12 +324,14 @@ test('law 6: in the built artifact every link resolves and no card points at a 4
   // every built:true kit must exist in dist/ or its ./<slug>/index.html 404s.
   // Since R-WEBSITE-06 the manifest is a FILE (script-src 'self' refuses the
   // old inline injection), so the contract is measured where it now lives.
+  // (S-website-31: the manifest ref rides with its content fingerprint —
+  // require the stamped form, not just the path. S-web-013, finding
+  // phlix-website-014: the tag carries DEFER — the manifest parse must not
+  // block the head, and gallery.js reads it at DOMContentLoaded.)
   assert.match(
     html,
-    // S-website-31: the manifest ref rides with its content fingerprint —
-    // require the stamped form, not just the path.
-    /<script src="assets\/js\/kit-manifest\.js\?v=[0-9a-f]{8}"><\/script>/,
-    'dist/index.html lost its kit-manifest.js script reference',
+    /<script defer src="assets\/js\/kit-manifest\.js\?v=[0-9a-f]{8}"><\/script>/,
+    'dist/index.html lost its deferred kit-manifest.js script reference',
   );
   const manifestJs = readFileSync(join(dist, 'assets', 'js', 'kit-manifest.js'), 'utf8');
   assert.ok(

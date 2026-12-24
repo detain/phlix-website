@@ -8,10 +8,13 @@
 // (tools/kit-css-agreement.mjs) closes the loop by REDETECTING divergence; this
 // module closes it by removing the second copy as a source of truth: the build
 // now EMITS sites/<slug>/css/tokens.css from the kit, committed and generated,
-// loaded first by every page, so the kit values are literally on the page. The
-// hand-authored :root stays the override layer — it comes after tokens.css
-// where the page links it first, and its values agree with the kit's anyway
-// while the -05 fence stays green.
+// inlined into every page ahead of its first hand-authored stylesheet, so the
+// kit values are literally on the page — without the extra request. S-web-013
+// (finding phlix-website-014) retired the LINK form: the file is 122–401B and
+// pages were paying a fifth blocking stylesheet fetch for it. The hand-authored
+// :root stays the override layer — the inline block rides exactly where the
+// link used to sit, ahead of the hand layer, and the values agree with the
+// kit's anyway while the -05 fence stays green.
 //
 // The honest scope note: emitting cannot repair a site whose hand layer uses
 // token names this module does not recognize (--tf-* style dialects, renamed
@@ -25,7 +28,7 @@
 //   tools/build.mjs              emitKitTokensCss per built kit (before the site
 //                                is copied to dist/, so the file rides the same
 //                                copy+minify path as hand CSS), then
-//                                injectKitTokensLinks + checkTokensLinks on the
+//                                inlineKitTokens + checkTokensLinks on the
 //                                FINAL dist bytes;
 //   test/brand-kit-load.test.mjs checkTokensMirror against the committed tree —
 //                                a tampered, stale, or uncommitted generated
@@ -241,31 +244,57 @@ export function checkTokensMirror(entries, sitesDir) {
   return result;
 }
 
-/** A tokens.css reference on a page, with or without the fingerprint suffix. */
-function linksTokens(html) {
-  return /href="css\/tokens\.css(?:\?v=[0-9a-f]{8})?"/.test(html);
+/**
+ * The inline token layer's marker. A page carrying `<style data-kit-tokens>`
+ * has the kit layer in its bytes (the S-web-013 form); a page carrying only a
+ * css/tokens.css link is the disease that form cures.
+ */
+const TOKENS_INLINE_MARK = 'data-kit-tokens="1"';
+
+function inlinesTokens(html) {
+  return /<style\b[^>]*\bdata-kit-tokens\b/.test(html);
 }
 
 /**
- * The build's eighth transformation: reference css/tokens.css from every
- * emitted kit page. Inserted BEFORE the page's first hand-authored stylesheet
- * link (hand layer stays the cascade winner even on a future divergence), and
- * before fingerprinting runs, so the new ref gets ?v= stamped like every other
- * CSS link on the page. Pages with no stylesheet link at all (404 shims,
- * fixture stubs) take the </head> fallback; a page with no <head> would be a
+ * A css/tokens.css stylesheet LINK on a page, bare or fingerprint-stamped,
+ * either quote style. This is the fifth blocking request (finding
+ * phlix-website-014: a 122-401B file costing a full round-trip ahead of
+ * base.css) that S-web-013 retires — it must never survive into shipped
+ * bytes, so checkTokensLinks treats its presence as a violation.
+ */
+function linksTokens(html) {
+  return /<link\b[^>]*\bhref=["']css\/tokens\.css(?:\?v=[0-9a-f]{8})?["'][^>]*>/i.test(html);
+}
+
+/**
+ * The build's eighth transformation: inline each emitted site's generated
+ * css/tokens.css into every page under it as a `<style data-kit-tokens="1">`
+ * block, placed BEFORE the page's first hand-authored stylesheet link so the
+ * hand layer stays the cascade winner even on a future divergence — the exact
+ * position the retired LINK form occupied, now carried in the page's own bytes
+ * instead of a fifth blocking request. Any pre-existing tokens.css link (a
+ * hand-authored page that carried one) is removed first, wherever it sits:
+ * the inline block replaces it, the request dies. Pages with no stylesheet
+ * link at all take the </head> fallback; a page with no <head> would be a
  * layout law breach and throws.
  *
- * Returns {pages, injected, alreadyLinked, siteDirs} — the counts the summary
- * line prints and the site list the link check below consumes.
+ * The inlined bytes are the dist file's post-minify contents (the copy+minify
+ * stage ran before this transformation), so the page grows by the same 122-401B
+ * the request used to fetch — minus the request. style-src ships
+ * `'self' 'unsafe-inline'` (tools/csp.mjs), so the block executes by policy,
+ * and there is no URL to fingerprint: the content IS the bytes.
+ *
+ * Returns {pages, injected, alreadyInlined, linksRemoved, siteDirs} — the
+ * counts the summary line prints and the site list the link check consumes.
  */
-export function injectKitTokensLinks(distDir) {
+export function inlineKitTokens(distDir) {
   // siteDirs is the SUBJECT list of the link contract downstream, and the
-  // contract is exactly "every site the emitter produced a file for must load
-  // it". A site without a css/ tree is the -05 fence's declared skip class
-  // (emitKitTokensCss returns 'skipped', no file exists): it must appear in
-  // neither injection nor the contract — a built site whose CSS tree is absent
-  // (a fixture shape kit-css-agreement.test.mjs pins on purpose) must stay
-  // green, so the filter runs here, not just as a per-page guard.
+  // contract is exactly "every site the emitter produced a file for must carry
+  // its bytes inline". A site without a css/ tree is the -05 fence's declared
+  // skip class (emitKitTokensCss returns 'skipped', no file exists): it must
+  // appear in neither injection nor the contract — a built site whose CSS tree
+  // is absent (a fixture shape kit-css-agreement.test.mjs pins on purpose)
+  // must stay green, so the filter runs here, not just as a per-page guard.
   const siteDirs = readdirSync(distDir, { withFileTypes: true })
     .filter(
       (e) =>
@@ -276,32 +305,37 @@ export function injectKitTokensLinks(distDir) {
     )
     .map((e) => e.name)
     .sort();
-  const report = { pages: 0, injected: 0, alreadyLinked: 0, siteDirs };
-  const TAG = (indent) => `${indent}<link rel="stylesheet" href="css/${TOKENS_FILE}">\n`;
+  const report = { pages: 0, injected: 0, alreadyInlined: 0, linksRemoved: 0, siteDirs };
   for (const slug of siteDirs) {
-    // A site with no generated layer (the no-css-tree class emitKitTokensCss
-    // reports as 'skipped') must not receive a dead link, and its pages are
-    // not the link contract's subject — absence of a css/ tree is the -05
-    // fence's declared skip class, not a violation.
-    if (!existsSync(join(distDir, slug, 'css', TOKENS_FILE))) continue;
+    // The inline source is the minified dist copy of the committed generated
+    // layer — the same bytes the retired request used to carry. Trailing
+    // whitespace goes so the emitted line is exactly `indent + tag + \n`.
+    const css = readFileSync(join(distDir, slug, 'css', TOKENS_FILE), 'utf8').replace(/\s+$/, '');
+    const TAG = (indent) => `${indent}<style ${TOKENS_INLINE_MARK}>${css}</style>\n`;
     for (const file of readdirSync(join(distDir, slug)).filter((n) => n.endsWith('.html')).sort()) {
       const path = join(distDir, slug, file);
-      const html = readFileSync(path, 'utf8');
+      const orig = readFileSync(path, 'utf8');
+      let html = orig;
       report.pages += 1;
-      if (linksTokens(html)) {
-        report.alreadyLinked += 1;
-        continue;
+      // Retire the blocking form first: a whole-line strip (leading indent and
+      // trailing newline included) so removal cannot strand whitespace.
+      const stripped = html.replace(
+        /[ \t]*<link\b[^>]*\bhref=["']css\/tokens\.css(?:\?v=[0-9a-f]{8})?["'][^>]*>[ \t]*\n?/gi,
+        '',
+      );
+      if (stripped !== html) {
+        report.linksRemoved += 1;
+        html = stripped;
       }
-      let out;
-      const firstLink = /\b<base href="[^"]*">(?:\s|\n)*/i.exec(html);
-      if (html.includes('<base href=') && !firstLink) {
-        // A <base> rewrites every relative href on the page; an injected
-        // css/tokens.css would resolve against the base, not the site. A page
-        // like this must carry the link by hand (right after <base>); the
-        // link check downstream enforces that it actually does.
+      if (inlinesTokens(html)) {
+        // A page that hand-carries the inline layer (only ever a fixture or a
+        // deliberate authoring choice): honour it, never double-inline.
+        report.alreadyInlined += 1;
+        if (html !== orig) writeFileSync(path, html, 'utf8');
         continue;
       }
       const sheet = /[ \t]*<link\b[^>]*rel=["']stylesheet["'][^>]*>/i.exec(html);
+      let out;
       if (sheet) {
         const indent = /^[ \t]*(?=<link\b)/.exec(html.slice(sheet.index))?.[0] ?? '';
         out = html.slice(0, sheet.index) + TAG(indent) + html.slice(sheet.index);
@@ -309,7 +343,7 @@ export function injectKitTokensLinks(distDir) {
         const close = html.lastIndexOf('</head>');
         if (close === -1) {
           throw new Error(
-            `build: sites/${slug}/${file} has no stylesheet link and no </head> — cannot carry css/${TOKENS_FILE}`,
+            `build: sites/${slug}/${file} has no stylesheet link and no </head> — cannot carry the ${TOKENS_FILE} layer inline`,
           );
         }
         out = html.slice(0, close) + TAG('  ') + html.slice(close);
@@ -324,11 +358,12 @@ export function injectKitTokensLinks(distDir) {
 /**
  * The link contract, measured on the FINAL dist bytes after fingerprinting:
  * every emitted kit site must carry its generated tokens.css, and every page
- * under it must reference it (bare or ?v= stamped). linkcheck:internal would
- * catch a DEAD ref over HTTP but not a MISSING one, and the S253-style
- * byte-equality CI gates demand this build be deterministic — so the contract
- * fails the build, loudly, naming each offender. A <base>-bearing page (see
- * injectKitTokensLinks) must have been hand-linked for this to pass.
+ * under it must inline its layer (marker present) while NOT requesting the
+ * file as a stylesheet. linkcheck:internal would catch a DEAD ref over HTTP
+ * but not a MISSING — or now RESURRECTED — one, and the S253-style
+ * byte-equality CI gates demand this build be deterministic — so a page that
+ * quietly lost its inline block, or kept a hand-authored tokens.css link,
+ * fails the build here, loudly, naming each offender.
  */
 export function checkTokensLinks(distDir, siteDirs) {
   const misses = [];
@@ -336,8 +371,11 @@ export function checkTokensLinks(distDir, siteDirs) {
     const dir = join(distDir, slug);
     if (!existsSync(join(dir, `css/${TOKENS_FILE}`))) misses.push(`${slug}: css/${TOKENS_FILE} not in dist/`);
     for (const file of readdirSync(dir).filter((n) => n.endsWith('.html')).sort()) {
-      if (!linksTokens(readFileSync(join(dir, file), 'utf8'))) {
-        misses.push(`${slug}/${file}: no css/${TOKENS_FILE} reference`);
+      const html = readFileSync(join(dir, file), 'utf8');
+      if (linksTokens(html)) {
+        misses.push(`${slug}/${file}: still requests css/${TOKENS_FILE} as a blocking stylesheet (S-web-013 inlines it)`);
+      } else if (!inlinesTokens(html)) {
+        misses.push(`${slug}/${file}: no inline ${TOKENS_FILE} layer`);
       }
     }
   }

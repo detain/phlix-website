@@ -48,7 +48,7 @@ import { CSP_META_TAG } from './csp.mjs';
 import { kitAccent, kitColors, kitDisplayName } from './kit-schema.mjs';
 import { chipTextColor } from './legibility.mjs';
 import { checkCorpusAgreement } from './kit-css-agreement.mjs';
-import { emitKitTokensCss, injectKitTokensLinks, checkTokensLinks } from './kit-tokens.mjs';
+import { emitKitTokensCss, inlineKitTokens, checkTokensLinks } from './kit-tokens.mjs';
 import {
   collectKeywordDuplicates,
   deriveSiteMeta,
@@ -552,14 +552,16 @@ const yearStamp = expandYearTokens(DIST);
 // stamped tags ride untouched to the shipped artifact.
 const socialStamp = stampSocialMeta(DIST);
 
-// Eighth transformation (S-website-06, finding phlix-website-053): reference
-// each emitted site's generated css/tokens.css from every page under it.
-// Injected BEFORE the page's first hand-authored stylesheet link so the hand
-// layer stays the cascade winner even on a future divergence, and it runs
-// before the fingerprint pass so the new ref is ?v= stamped like every other
-// CSS link. Pages with no stylesheet link (404 shims, fixture stubs) take the
-// </head> fallback.
-const tokensInject = injectKitTokensLinks(DIST);
+// Eighth transformation (S-website-06, finding phlix-website-053; link form
+// retired by S-web-013, finding phlix-website-014): inline each emitted site's
+// generated css/tokens.css into every page under it as a
+// <style data-kit-tokens="1"> block. Placed BEFORE the page's first
+// hand-authored stylesheet link so the hand layer stays the cascade winner
+// even on a future divergence — the position the 122-401B request used to
+// occupy, now carried in the page's own bytes instead of costing a fifth
+// blocking stylesheet fetch. Pages with no stylesheet link (404 shims,
+// fixture stubs) take the </head> fallback.
+const tokensInject = inlineKitTokens(DIST);
 
 // script-src 'self' (R-WEBSITE-06): an inline island left in a shipped page is
 // dead code the CSP refuses to run. The build enforces the cure's invariant.
@@ -922,7 +924,8 @@ console.log(
     `+ kit tokens: ${tokensStats.emitted} sites/<slug>/css/tokens.css emitted ` +
     `(${tokensStats.created} new, ${tokensStats.rewritten} rewritten, ${tokensStats.unchanged} unchanged, ` +
     `${tokensStats.skipped} skipped) ` +
-    `+ token links: ${tokensInject.injected} injected / ${tokensInject.alreadyLinked} pre-linked ` +
+    `+ token links: ${tokensInject.injected} injected / ${tokensInject.alreadyInlined} pre-inlined ` +
+    `/ ${tokensInject.linksRemoved} blocking link(s) retired ` +
     `across ${tokensInject.pages} page(s) ` +
     `→ ${DIST}`,
 );
@@ -1422,9 +1425,13 @@ function indexPage(kits) {
   writeManifest('kit-manifest.js', `window.__PHLIX_KITS__=${JSON.stringify(kits)};`);
   // The ceremony rides before the manifest script (both land at </head>): the
   // meta block is head content, the script is head content that follows it.
+  // S-web-013 (finding phlix-website-014): the manifest parse is not needed to
+  // paint the head, so it rides DEFER like the page's other head scripts —
+  // gallery.js reads window.__PHLIX_KITS__ at DOMContentLoaded, after all
+  // deferred scripts execute.
   return stampRootMeta(html).replace(
     '</head>',
-    `  <script src="assets/js/kit-manifest.js"></script>\n</head>`,
+    `  <script defer src="assets/js/kit-manifest.js"></script>\n</head>`,
   );
 }
 
@@ -1537,7 +1544,11 @@ function errorPage(kits) {
     'error-manifest.js',
     `window.__PHLIX_404__=${JSON.stringify({ base: BASE_PATH, kits })};`,
   );
-  return html.replace('</head>', `  <script src="${manifestSrc}"></script>\n</head>`);
+  // S-web-013 (finding phlix-website-014): defer, same law as the root
+  // kit-manifest — the shim script already rides defer in the 404 template,
+  // and a deferred manifest executes before DOMContentLoaded, so the shim
+  // always sees window.__PHLIX_404__ while the head still paints unblocked.
+  return html.replace('</head>', `  <script defer src="${manifestSrc}"></script>\n</head>`);
 }
 
 function fixSymlinks(dir, distDir = DIST) {
