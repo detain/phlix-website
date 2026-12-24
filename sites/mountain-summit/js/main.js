@@ -27,15 +27,13 @@
     navToggle.addEventListener('click', function () {
       var expanded = navToggle.getAttribute('aria-expanded') === 'true';
       navToggle.setAttribute('aria-expanded', String(!expanded));
-      navMenu.setAttribute('aria-expanded', String(!expanded));
       document.body.classList.toggle('nav-open');
     });
 
     // Close on Escape
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && navMenu.getAttribute('aria-expanded') === 'true') {
+      if (e.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
         navToggle.setAttribute('aria-expanded', 'false');
-        navMenu.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('nav-open');
         navToggle.focus();
       }
@@ -45,7 +43,6 @@
     document.addEventListener('click', function (e) {
       if (!navToggle.contains(e.target) && !navMenu.contains(e.target)) {
         navToggle.setAttribute('aria-expanded', 'false');
-        navMenu.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('nav-open');
       }
     });

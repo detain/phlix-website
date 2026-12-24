@@ -11,19 +11,35 @@ Keep a Changelog; versions follow SemVer.
   obsidian-pulse, pop-art-explosion, retro-seventies, ricochet) plus the long
   tail the acceptance generalises to (digital-combat-zone, library-amber,
   mid-century-modern, neon-blossom, neon-noir, nordic-saga,
-  renaissance-atelier, velocity-rush, velocity-x: 74 more controls), and 95
+  renaissance-atelier, velocity-rush, velocity-x: 74 more controls), and 63
   pre-existing `aria-controls` references that named no id in their document
-  were re-pointed at the element the kit JS actually opens (the `.main-nav`
-  or its `ul`, per each site's own toggle idiom). New
+  were cured by giving the target element the id the ref already named (the
+  `.main-nav` or its `ul`, per each site's own toggle idiom; r1 correction —
+  the sweep first published 95 "re-pointed", the parent tree measures 63 and
+  no ref changed, now pinned by disclosure law 5 against the parent tree).
+  mountain-summit's 9 pages shipped `aria-expanded` on the `<ul role="list">`
+  the toggle mirrors — not a supported attribute for that role, so the state
+  announced nothing — and the mirror is deleted: the button's `aria-expanded`
+  carries the state and the slide-in repaint moved to `body.nav-open`. New
   `test/aria-disclosure.test.mjs` fences the pairing corpus-wide with a
-  perimeter non-vacuity floor and planted teeth. Defined-but-failing
-  `.text-*` utility classes — the finding's 15-kit invisible-text roster —
-  were swept: 28 failing unused utilities deleted (afrofuturism
-  `.text-surface` 1.08, synthetic-soul `.text-inverse` 1.13, +26), 3 failing
-  used ones rotated to AA literals (`game-cartridge .text-muted`,
-  `leaderboard-elite .text-muted`, `safari-dawn .text-eyebrow`), and 21
-  `::placeholder` colours sitting in the 3.4-4.5 band rotated just enough to
-  clear 4.5:1 on the input surface they paint. The contrast gate from
+  perimeter non-vacuity floor, the mirror ban and planted teeth.
+  Defined-but-failing `.text-*` utility classes — the finding's 15-kit
+  invisible-text roster — were swept: 28 failing unused utilities deleted
+  (afrofuturism `.text-surface` 1.08, synthetic-soul `.text-inverse` 1.13,
+  +26; pixel-quest `.text-subtitle` sat grouped with `h4, .h4` and the
+  deletion merged the headings into the body rule — r1 cure restored the
+  `h4, .h4` block), 3 failing used ones rotated to AA literals
+  (`game-cartridge .text-muted`, `leaderboard-elite .text-muted`,
+  `safari-dawn .text-eyebrow`), and 21 `::placeholder` colours sitting in the
+  3.4-4.5 band rotated just enough to clear 4.5:1 on the input surface they
+  paint — 9 of which kept a same-block `opacity: 0.6-0.7` that blended the
+  rendered text back to 2.34-2.90:1 (r1 major); those nine now ship
+  `opacity: 1` and the claim is measured, not asserted:
+  `tools/contrast-pairs.mjs` gained `placeholderClaimFindings()` (every
+  `::placeholder` rule stamped `website-037: AA placeholder on #hex` is
+  re-measured against its own surface with its own opacity applied), wired
+  into `tools/selfcheck.mjs` as check 26e and pinned by
+  `test/contrast-token-pairs.test.mjs` law 14. The contrast gate from
   S-web-002 now covers the utility class:
   `tools/contrast-pairs.mjs` gained `textUtilityFindings()` (every bare
   `.text-*` class a kit defines, measured against the page background at the

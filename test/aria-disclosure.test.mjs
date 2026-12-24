@@ -26,16 +26,28 @@
 //      variant-copy-truth denominator lesson, the same perimeter idiom as
 //      mobile-acquisition-structure.test.mjs);
 //   2. PAIRING: every <button>/<a>/<summary>/<input>/<span> tag that carries
-//      aria-expanded also carries a non-empty aria-controls; a bare element
-//      mirroring state on a non-control (a <ul aria-expanded> the site JS
-//      flips alongside its toggle) is outside the reviewed class — the law
-//      speaks about controls;
+//      aria-expanded also carries a non-empty aria-controls;
+//   2b. MIRROR BAN (r1 minor): a NON-control element carrying aria-expanded
+//      (a <ul aria-expanded> mirroring its toggle's state) announces nothing —
+//      aria-expanded is not a supported attribute for role=list — so it
+//      convicts. mountain-summit's 9 pages shipped exactly this shape, and the
+//      original population carveout would have passed it forever; the cure
+//      deleted the mirror (the toggle button already names the menu via
+//      aria-controls, and the slide-in repaint moved to body.nav-open);
 //   3. RESOLUTION: every id named by an aria-controls exists as an id= in the
 //      SAME document (the wiring is worthless if it points at nothing —
-//      the sweep also cured 95 dangling pre-existing refs this way);
-//   4. teeth: a planted unpaired control and a planted dangling reference
-//      convict; the honest pair, the non-control mirror and the multi-id
-//      reference acquit — the matcher may never go silently blind.
+//      the sweep also cured 63 dangling pre-existing refs this way, by giving
+//      the target element the id the ref already named; law 5 pins the
+//      published count to the parent tree);
+//   4. teeth: a planted unpaired control, a planted dangling reference and a
+//      planted non-control mirror convict; the honest pair and the multi-id
+//      reference acquit — the matcher may never go silently blind;
+//   5. DOC TRUTH (r1 minor, the S-web-025 idiom): the dangling-ref count the
+//      CHANGELOG publishes must equal the number re-derived from the landing
+//      commit's parent tree — the sweep published 95 "re-pointed"; the parent
+//      measures 63 dangling refs and no ref was re-pointed (the mechanism was
+//      adding the id to the target). A hand-stamped digit drifts; this one
+//      cannot.
 //
 // STATED BOUNDARIES: the law scans the committed sites/ sources that
 // tools/build.mjs copies verbatim into the gitignored dist/ (same source
@@ -46,7 +58,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
@@ -58,6 +71,9 @@ const TRACKED = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' 
 
 // The control tags whose aria-expanded state promises a managed region.
 const CONTROL = /<(button|a|summary|input|span)\b[^>]*>/gs;
+const CONTROL_SET = new Set(['button', 'a', 'summary', 'input', 'span']);
+// Every opening tag in a document (2b's mirror population).
+const ANYTAG = /<([a-z][a-z0-9-]*)\b[^>]*>/gi;
 
 /** Pure rule: findings for one document. */
 function disclosureFindings(html, label) {
@@ -80,6 +96,14 @@ function disclosureFindings(html, label) {
         findings.push(`${label}: aria-controls="${ref}" names no id in the document`);
       }
     }
+  }
+  for (const m of html.matchAll(ANYTAG)) {
+    if (!/aria-expanded/.test(m[0])) continue;
+    const tag = m[1].toLowerCase();
+    if (CONTROL_SET.has(tag)) continue;
+    findings.push(
+      `${label}: <${tag}> carries aria-expanded but is not a disclosure control — the state is announced nowhere (aria-expanded is not supported on the element's implicit role)`,
+    );
   }
   return findings;
 }
@@ -138,14 +162,18 @@ test('disclosure law 4 (teeth): planted half-wiring convicts, honest shapes acqu
     ),
     [],
   );
-  // (e) ACQUIT: a non-control mirroring state (mountain-summit's <ul>) is
-  //     outside the reviewed class.
+  // (e) CONVICT (r1 minor): a non-control mirroring state — mountain-summit's
+  //     <ul aria-expanded> shape. aria-expanded is not a supported attribute
+  //     for role=list, so the state is announced nowhere; the law's population
+  //     is every aria-expanded-bearing tag, not just the five control tags.
   assert.deepEqual(
     disclosureFindings(
       '<button aria-controls="m" aria-expanded="false"></button><ul id="m" aria-expanded="false"></ul>',
       'mirror',
     ),
-    [],
+    [
+      "mirror: <ul> carries aria-expanded but is not a disclosure control — the state is announced nowhere (aria-expanded is not supported on the element's implicit role)",
+    ],
   );
   // (f) ACQUIT: the space-separated multi-id reference, each resolved.
   assert.deepEqual(
@@ -155,4 +183,64 @@ test('disclosure law 4 (teeth): planted half-wiring convicts, honest shapes acqu
     ),
     [],
   );
+});
+
+test('disclosure law 5 (doc truth): the CHANGELOG-published dangling-ref count equals the parent tree measured now', () => {
+  // S-web-036 r1 minor: impl.json, the commit message and CHANGELOG.md all
+  // published "95 pre-existing dangling aria-controls refs re-pointed". The
+  // parent tree measures 63, and no ref was re-pointed — the cure ADDED the
+  // id each ref already named to its target element. The repo's doc-truth law
+  // (S-web-025, commit 459c2ab1, test/readme-truth.test.mjs) binds a published
+  // count to a generator, not to prose: this re-derives the digit from the
+  // landing commit's parent tree every run, so the CHANGELOG cannot drift.
+  const LANDING = 'a6d052529bffefdd9e56fdef3fb35e3a4c3cace4';
+  const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
+  const claimed = Number(
+    /and (\d+)\s+pre-existing `?aria-controls`? references/is.exec(changelog)?.[1],
+  );
+  assert.ok(
+    Number.isInteger(claimed) && claimed > 0,
+    'CHANGELOG must publish the swept dangling aria-controls count ("and N pre-existing `aria-controls` references")',
+  );
+
+  // Extract the parent tree's sites/ into a throwaway root (same idiom as
+  // test/readme-truth.test.mjs: never read the repo's own dist/ — csp-gate
+  // law 5 rebuilds it inside the same concurrent `node --test` run).
+  const root = mkdtempSync(join(tmpdir(), 'px-dangling-'));
+  try {
+    execFileSync('sh', ['-c', `git archive ${LANDING}^ sites | tar -x -C ${root}`], {
+      cwd: ROOT,
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    const siteDir = join(root, 'sites');
+    const kits = readdirSync(siteDir);
+    let dangling = 0;
+    for (const kit of kits) {
+      const walk = (dir) => {
+        for (const ent of readdirSync(dir, { withFileTypes: true })) {
+          const p = join(dir, ent.name);
+          if (ent.isDirectory()) {
+            walk(p);
+            continue;
+          }
+          if (!ent.name.endsWith('.html')) continue;
+          const html = readFileSync(p, 'utf8');
+          const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+          for (const m of html.matchAll(/aria-controls="([^"]*)"/g)) {
+            for (const ref of m[1].trim().split(/\s+/).filter(Boolean)) {
+              if (!ids.has(ref)) dangling += 1;
+            }
+          }
+        }
+      };
+      walk(join(siteDir, kit));
+    }
+    assert.equal(
+      dangling,
+      claimed,
+      `CHANGELOG publishes ${claimed} dangling aria-controls refs at the parent of ${LANDING.slice(0, 8)}; the tree measures ${dangling}`,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
