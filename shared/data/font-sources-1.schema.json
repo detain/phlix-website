@@ -101,7 +101,12 @@
           "description": "SHA-256 digest of the vendored pool file; --download verifies pool bytes against it and --check re-verifies the whole pool."
         },
         "sourceWeight": { "type": "number" },
-        "clamped": { "type": "boolean" }
+        "clamped": { "type": "boolean" },
+        "unicodeRange": {
+          "type": "string",
+          "pattern": "^U\\+[0-9A-F]{4}(-[0-9A-F]{4})?(, ?U\\+[0-9A-F]{4}(-[0-9A-F]{4})?)*$",
+          "description": "The codepoint slice the vendored binary covers, captured verbatim from the css2 @font-face block this file was downloaded from (S-web-012, finding phlix-website-013). Optional: faces recorded before that step carry none, and --emit then declares LATIN_UNICODE_RANGE for them, which is the same slice -- the pool only ever accepts a block starting at U+0000-00FF."
+        }
       }
     }
   }

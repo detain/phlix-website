@@ -83,6 +83,21 @@ const SOURCES_FILE = join(ROOT, 'shared', 'data', 'font-sources.json');
 /** Relative href from sites/<slug>/css/*.css to the published pool at /assets/fonts/. */
 const WEB_PREFIX = '../../assets/fonts';
 
+/** The printWidth the repo's .prettierrc.json pins — prettier owns these files. */
+const PRINT_WIDTH = 100;
+
+/**
+ * The basic-latin codepoint set, in the spelling Google's css2 latin slice
+ * declares. Every vendored pool binary IS that slice — `latinFaces` only ever
+ * downloads a block whose range starts at `U+0000-00FF` — and faces recorded
+ * before S-web-012 carry no captured range, so this is the fallback the emitted
+ * `unicode-range` declares for them: the contract the file was vendored to
+ * satisfy, not a guess. (finding phlix-website-013)
+ */
+const LATIN_UNICODE_RANGE =
+  'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, ' +
+  'U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD';
+
 /**
  * A modern browser UA is required: fonts.googleapis.com content-negotiates and
  * only hands back WOFF2 `src:` URLs to UAs it believes support them. With node's
@@ -236,6 +251,41 @@ function cssNum(value) {
   const m = String(value).trim().match(/^(-?(?:\d+\.?\d*|\.\d+))([a-z%]*)$/i);
   if (!m) return String(value).trim();
   return `${Number(m[1])}${m[2]}`;
+}
+
+/**
+ * The `unicode-range` declaration as prettier would print it (S-web-012).
+ *
+ * The latin slice's 19 ranges do not fit a printWidth-100 line, and prettier
+ * owns formatting of sites/**\/*.css — a raw one-liner here would rewrap under
+ * `format:check` and every regenerated site would ship dirty. So emit the
+ * wrapped shape directly: name on its own line, then a greedy fill at printWidth
+ * with a two-space continuation indent, exactly what prettier produces for this
+ * declaration (pinned by test/font-unicode-preload.test.mjs, which runs the
+ * real prettier over the real generated block).
+ */
+function unicodeRangeDecl(range, indent = '  ') {
+  const oneLine = `${indent}unicode-range: ${range};`;
+  if (oneLine.length <= PRINT_WIDTH) return [oneLine];
+  const cont = `${indent}  `;
+  const items = range
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const out = [`${indent}unicode-range:`];
+  let line = '';
+  for (const [i, item] of items.entries()) {
+    const piece = i === items.length - 1 ? `${item};` : `${item},`;
+    const cand = line ? `${line} ${piece}` : `${cont}${piece}`;
+    if (line && cand.length > PRINT_WIDTH) {
+      out.push(line);
+      line = `${cont}${piece}`;
+    } else {
+      line = cand;
+    }
+  }
+  out.push(line);
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -426,11 +476,12 @@ async function buildSources(kits) {
     const faces = {};
     for (const want of wanted) {
       const sw = resolveWeight(want);
-      const url = latin.get(String(sw));
-      if (!url) {
+      const hit = latin.get(String(sw));
+      if (!hit) {
         problems.push(`${family}: css2 returned no basic-latin face for weight ${sw}`);
         continue;
       }
+      const { url, range } = hit;
       const file = `${familySlug(upstream)}-${sw}-latin.woff2`;
       const already = join(POOL_DIR, file);
       const pooled = existsSync(already) && statSync(already).size > 0;
@@ -443,6 +494,11 @@ async function buildSources(kits) {
       faces[want] = {
         file,
         url,
+        // The basic-latin slice's codepoint range, captured verbatim from the
+        // css2 block (S-web-012). Faces recorded before this field existed
+        // carry none and `--emit` falls back to LATIN_UNICODE_RANGE — the same
+        // slice, since latinFaces only ever accepts a block starting there.
+        unicodeRange: range,
         // Carry the hash of an already-vendored binary: regenerating sources on
         // a populated pool must not silently drop the integrity contract.
         ...(pooled ? { sha256: sha256File(already) } : {}),
@@ -510,15 +566,22 @@ async function buildSources(kits) {
  * no subset comments at all. The one reliable signal in both shapes is the
  * unicode-range: exactly one block per weight starts at `U+0000-00FF`, which is
  * the basic-latin slice.
+ *
+ * The slice's full range is captured alongside the url (S-web-012, finding
+ * phlix-website-013): it is the very signal this function uses to pick the
+ * block, and `--emit` used to drop it on the floor, so every shipped
+ * `@font-face` pointed at a latin-subset file while declaring no range — the
+ * browser then had no way to know the file is latin-only.
  */
 function latinFaces(css) {
   const out = new Map();
   for (const m of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     const body = m[1];
-    if (!/unicode-range:\s*U\+0000-00FF\b/i.test(body)) continue;
+    const range = (body.match(/unicode-range:\s*([^;]+);/) || [])[1]?.trim();
+    if (!range || !/^U\+0000-00FF\b/i.test(range)) continue;
     const weight = (body.match(/font-weight:\s*([^;]+);/) || [])[1]?.trim();
     const url = (body.match(/url\(\s*([^)\s]+?)\s*\)/) || [])[1]?.replace(/^['"]|['"]$/g, '');
-    if (weight && url) out.set(weight, url);
+    if (weight && url) out.set(weight, { url, range });
   }
   return out;
 }
@@ -817,6 +880,10 @@ function managedBlock(kit, sources) {
         family: r.family,
         weight: realWeight,
         file: face.file,
+        // Registry faces recorded before S-web-012 carry no captured range;
+        // they are latin-subset binaries all the same, so the constant states
+        // the slice they were vendored to satisfy.
+        range: face.unicodeRange || LATIN_UNICODE_RANGE,
       });
     }
   }
@@ -836,6 +903,7 @@ function managedBlock(kit, sources) {
     lines.push(`  font-weight: ${f.weight};`);
     lines.push('  font-display: swap;');
     lines.push(`  src: url('${WEB_PREFIX}/${f.file}') format('woff2');`);
+    lines.push(...unicodeRangeDecl(f.range));
     lines.push('}');
   }
 
@@ -858,9 +926,12 @@ function managedBlock(kit, sources) {
 
   // prettier owns formatting of sites/**/*.css at printWidth 100 and would rewrap
   // anything longer, which would then fail `npm run format:check`. No kit produces
-  // such a line today; warn loudly rather than silently emitting one.
+  // such a line today (unicode-range rides pre-wrapped by unicodeRangeDecl());
+  // warn loudly rather than silently emitting one.
   for (const l of lines) {
-    if (l.length > 100) console.warn(`[fonts] ${kit.slug}: generated line exceeds 100 cols: ${l}`);
+    if (l.length > PRINT_WIDTH) {
+      console.warn(`[fonts] ${kit.slug}: generated line exceeds ${PRINT_WIDTH} cols: ${l}`);
+    }
   }
   return { css: `${lines.join('\n')}\n`, faces, unresolved, clamped, vars };
 }
@@ -941,7 +1012,36 @@ function stripFontLinks(html) {
   return { html: out, removed };
 }
 
-function emitSite(slug, sources, kit, { dryRun, stripAll }) {
+/**
+ * Prove the generated block survives the repo's own prettier gate byte-for-byte
+ * before it is spliced into a stylesheet (S-web-012).
+ *
+ * `unicodeRangeDecl` hand-wraps at printWidth because prettier owns
+ * sites/**\/*.css and `format:check` is a CI gate; a drift between the two — a
+ * longer range, a prettier update — would otherwise land in every regenerated
+ * site at once and only surface as a red CI run. Catching it here means `--emit`
+ * refuses to write a block it knows the formatter will move.
+ */
+async function assertPrettierStable(css, file) {
+  let prettier;
+  try {
+    prettier = await import('prettier');
+  } catch (err) {
+    console.warn(`[fonts] prettier unavailable (${err.message}); block not format-verified`);
+    return;
+  }
+  const opts = (await prettier.resolveConfig(file)) ?? {};
+  const formatted = await prettier.format(css, { ...opts, filepath: file });
+  if (formatted === css) return;
+  const first = formatted.split('\n').findIndex((l, i) => l !== css.split('\n')[i]);
+  throw new Error(
+    `${relative(ROOT, file)}: the generated @font-face block is not prettier-stable — ` +
+      `format:check would red every regenerated site (first moved line: ${first + 1}: ` +
+      `${formatted.split('\n')[first]})`,
+  );
+}
+
+async function emitSite(slug, sources, kit, { dryRun, stripAll }) {
   const dir = join(SITES_DIR, slug);
   if (!existsSync(join(dir, 'index.html'))) {
     console.warn(`[fonts] ${slug}: no sites/${slug}/index.html — skipping`);
@@ -970,6 +1070,7 @@ function emitSite(slug, sources, kit, { dryRun, stripAll }) {
   // 2. write the managed @font-face block into base.css and merge the kit's role
   //    variables into that stylesheet's existing :root
   const block = managedBlock(kit, sources);
+  await assertPrettierStable(block.css, base);
   summary.faces = block.faces.size;
   summary.unresolved = block.unresolved;
   summary.clamped = block.clamped ?? [];
@@ -1198,7 +1299,7 @@ if (has('--emit')) {
       console.warn(`[fonts] no brand kit for site "${slug}" — skipping`);
       continue;
     }
-    emitSite(slug, sources, kit, { dryRun, stripAll });
+    await emitSite(slug, sources, kit, { dryRun, stripAll });
   }
 }
 

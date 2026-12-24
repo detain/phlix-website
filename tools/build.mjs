@@ -7,7 +7,7 @@
 
 // Static build: for every brand kit in brand-kits/*.js, copy its hand-authored
 // site (sites/<slug>/) into dist/<slug>/. Authoring artifacts are dropped; the
-// pages themselves receive exactly nine transformations — kit token <link>
+// pages themselves receive exactly ten transformations — kit token <link>
 // injection (S-website-06), CSP <meta>
 // injection, CSS minification, JSON-LD Organization normalization,
 // ?v=<sha8> fingerprinting of same-tree CSS/JS references, per-kit
@@ -15,9 +15,10 @@
 // phlix-website-009 + phlix-website-024, step S-website-10), build-time
 // `{{YEAR}}` substitution in emitted HTML (finding phlix-website-011, step
 // S-website-11), the root landing's canonical/og/twitter ceremony stamp
-// (finding phlix-website-010, step S-website-11), and the corpus-wide
+// (finding phlix-website-010, step S-website-11), the corpus-wide
 // og:locale/og:site_name/twitter:site top-off (finding phlix-website-029,
-// step S-web-028) — and nothing else.
+// step S-web-028), and the per-kit hero-face `rel="preload" as="font"` stamp
+// (finding phlix-website-013, step S-web-012) — and nothing else.
 // The build also generates the root dist/index.html gallery,
 // 404.html, robots.txt, sitemap.xml and assets/js/kit-manifest.js; the gallery
 // marks which kits have an authored site and which are still awaiting one.
@@ -345,6 +346,11 @@ const kitSummaries = [];
 // check runs after the loop (and after the completeness gate) on this set.
 const agreementEntries = [];
 const errorKits = {};
+// S-web-012 (finding phlix-website-013): the hero face each BUILT kit page must
+// preload, keyed by slug. Collected in the loop because the kit object is the
+// only place the role exists — the preload pass runs over dist/ much later and
+// reads nothing but the shipped CSS to turn {family, weight} into a filename.
+const heroFaces = new Map();
 // Every kit that could not be turned into a usable object, with the reason.
 // Collected rather than thrown on first sight so one run reports ALL of them;
 // three separate red builds to find three broken kits is how they accumulate.
@@ -406,6 +412,9 @@ for (const file of kitFiles) {
     metaDerive.titles += derived.titles;
     metaDerive.descriptions += derived.descriptions;
     metaDerive.keywords += derived.keywords;
+
+    const hero = kitHeroFace(kit);
+    if (hero) heroFaces.set(slug, hero);
   }
 
   // Per-kit data for the root 404 shim: which kits own a themed 404 page, and
@@ -576,6 +585,15 @@ const fontUrlScan = assertFontUrlsResolve(DIST);
 // string-aware minifyCss, writeManifest); test/asset-fingerprint.test.mjs pins
 // byte-stable double builds, exact sha8 agreement, and per-asset independence.
 const assetStamp = stampAssetFingerprints(DIST);
+
+// Tenth transformation (S-web-012, finding phlix-website-013): name each built
+// kit page's hero face in <head> with `rel="preload" as="font"`, so the preload
+// scanner starts the WOFF2 fetch beside the stylesheet instead of one CSS
+// round-trip later (the audit measured zero preloads corpus-wide). It runs last
+// among the HTML rewrites on purpose — the href is a .woff2 the fingerprint pass
+// never touches, and the tag rides behind the CSP meta so `font-src 'self'`
+// governs it (see stampHeroFontPreloads).
+const heroPreloads = stampHeroFontPreloads(DIST, heroFaces);
 
 // The link contract, measured on the FINAL dist bytes after fingerprinting:
 // every emitted site must ship its generated tokens.css and every page under
@@ -891,6 +909,7 @@ console.log(
     `(${inlineScan.exempt} data-only script blocks exempt) ` +
     `+ font-url gate: ${fontUrlScan.checked} relative url(s) across ${fontUrlScan.files} dist CSS file(s) all resolve ` +
     `+ asset fingerprint: ${assetStamp.refs} css/js ref(s) → ${assetStamp.assets} file hash(es) across ${assetStamp.pages} page(s) ` +
+    `+ hero font preload: ${heroPreloads.faces} face(s) preloaded on ${heroPreloads.pages} kit page(s) (S-web-012) ` +
     `+ meta derivation: ${metaDerive.changedPages}/${metaDerive.pages} kit page(s) re-voiced ` +
     `(titles ${metaDerive.titles}, descriptions ${metaDerive.descriptions}, keywords ${metaDerive.keywords}) ` +
     `+ root meta ceremony: canonical/og/twitter stamped on dist/index.html ` +
@@ -1602,6 +1621,187 @@ function injectCspMeta(dir) {
     writeFileSync(file, html.slice(0, at) + `\n` + CSP_META_TAG + html.slice(at), 'utf8');
   }
   return files.length;
+}
+
+/**
+ * The hero face of one kit: `{ family, weight }` — the face the first paint
+ * actually needs (S-web-012, finding phlix-website-013).
+ *
+ * Role order is `headline`, then `display`, then `body`, because that is what
+ * the shipped CSS consumes for the h1: every built site's base.css carries
+ * `font-family: var(--font-headline)` on its heading rules, and the corpus's
+ * role-less kits (android-dreams, and the six whose `fonts{}` never made it
+ * past a different dialect) still name their hero in `display`.
+ *
+ * The WEIGHTS are the role's declared ones, in ascending order, and the face
+ * stamped is the first of them the site's OWN shipped CSS declares: h1 rules
+ * in the corpus use 300–700, and of the 63 built kits whose h1 carries a
+ * readable weight, 51 use the role's lightest declared weight and 12 a heavier
+ * one the role also declares — so the lightest is the right first guess, but a
+ * handful of sites (holographic-future, void-walker) vend only part of the
+ * weight ladder their kit names, and a preload for a file no stylesheet points
+ * at would burn bandwidth on a face the page never paints. Weights the role
+ * does not declare are never candidates: that is the same lie the vendor-fonts
+ * clamp guard refuses.
+ *
+ * Both kit font dialects are read: `family`/`weight` (the shape 71 kits and
+ * tools/vendor-fonts.mjs speak) and `name`/`weights` (the older shape a few
+ * kits carry). A kit naming no resolvable family yields null and its site is
+ * simply unstamped.
+ */
+function kitHeroFace(kit) {
+  const fonts = kit && typeof kit === 'object' ? kit.fonts : null;
+  if (!fonts || typeof fonts !== 'object') return null;
+  for (const role of ['headline', 'display', 'body']) {
+    const spec = fonts[role];
+    if (!spec || typeof spec !== 'object') continue;
+    const family = typeof spec.family === 'string' ? spec.family : typeof spec.name === 'string' ? spec.name : null;
+    if (!family) continue;
+    const declared = Array.isArray(spec.weight) ? spec.weight : Array.isArray(spec.weights) ? spec.weights : [spec.weight ?? spec.weights];
+    const weights = declared
+      .filter((w) => w != null && /^\d+$/.test(String(w).trim()))
+      .map((w) => String(+String(w).trim()))
+      .filter((w, i, all) => all.indexOf(w) === i)
+      .sort((a, b) => +a - +b);
+    return { family, weights: weights.length ? weights : ['400'] };
+  }
+  return null;
+}
+
+/**
+ * The hero-face preload pass (finding phlix-website-013, S-web-012).
+ *
+ * The audit measured ZERO `rel="preload"` anywhere in dist/: every kit page
+ * discovers its hero face only when the browser has parsed, downloaded and
+ * applied base.css — one full stylesheet round-trip deep into the critical
+ * path. The cure is the standard one: name the file in <head> and let the
+ * preload scanner start the fetch beside the CSS.
+ *
+ * Scope is deliberately narrow, and each limit is a measured one:
+ *
+ *  - ONE face per page: the hero face. The kit's `headline` role is what the
+ *    corpus's h1 rules actually consume (`font-family: var(--font-headline)`
+ *    in every built site's base.css), so its lightest weight the site's own
+ *    CSS really declares is what the first paint needs. Preloading every face
+ *    a kit declares would spend bandwidth on faces below the fold and re-grow
+ *    the TBT cost the root gallery's own preload experiment measured and
+ *    refused (test/csp-gate.test.mjs law 8: paired CI runs, preload made TBT
+ *    worse, not better). That refusal is scoped to the gallery page, which
+ *    rides a SINGLE ranged variable face for Syne — five per-weight preloads
+ *    against one variable binary is exactly the re-decode shape that
+ *    regressed; the kit pages ship static per-weight binaries, where one
+ *    preload names one fetch. The root landing and the root 404 shim are
+ *    therefore NOT stamped.
+ *  - kit pages only, and only a page whose stylesheet really declares the
+ *    face at that weight: the href is resolved from the @font-face block in
+ *    the site's OWN CSS (managed vendor-fonts block or hand-authored layer),
+ *    so a preload can never name a file the stylesheet does not use.
+ *  - only a face whose pool binary actually ships in dist/assets/fonts/.
+ *
+ * The href is `../assets/fonts/...` — the exact scheme the corpus's own kit
+ * pages already speak for pool binaries (the `../assets/fonts/barlow-*` refs
+ * across sites/ HTML): the pool publishes at the DIST ROOT, and a page at
+ * `dist/<slug>/x.html` reaches it one level up. All kit pages are top-level
+ * files, so the one depth holds corpus-wide with no BASE_PATH coupling. The
+ * stamp runs after the fingerprint pass and its href carries no `?v=` — fonts
+ * are content-named upstream and GitHub Pages revalidates them; a stamped
+ * preload would imply a cache law this pass does not own.
+ *
+ * Returns { pages, faces } so the build summary states the denominator. A page
+ * whose hero face cannot be resolved is a miss, not a failure: unbuilt-shape
+ * fixtures and the root tree are simply unstamped, and the kit-page law in
+ * test/font-unicode-preload.test.mjs convicts a real corpus that lost its
+ * stamps by shrinking the page count, not by throwing here.
+ */
+function stampHeroFontPreloads(distDir, heroFacesBySlug) {
+  const TAG = (href) => `  <link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>\n`;
+
+  // slug → the hero woff2 filename, resolved from each site's shipped CSS
+  // against the kit's declared hero weights, lightest declared first.
+  const heroBySite = new Map();
+  for (const [slug, want] of heroFacesBySlug) {
+    const cssDir = join(distDir, slug, 'css');
+    if (!want || !existsSync(cssDir)) continue;
+    let file = null;
+    for (const weight of want.weights) {
+      file = heroFaceFile(cssDir, want.family, weight);
+      if (file) break;
+    }
+    if (!file) continue;
+    const abs = join(distDir, 'assets', 'fonts', file);
+    if (!existsSync(abs) || !statSync(abs).isFile()) continue;
+    heroBySite.set(slug, file);
+  }
+
+  let pages = 0;
+  const faces = new Set();
+  for (const [slug, block] of heroBySite) {
+    const dir = join(distDir, slug);
+    for (const name of readdirSync(dir).filter((n) => n.endsWith('.html')).sort()) {
+      const file = join(dir, name);
+      const html = readFileSync(file, 'utf8');
+      if (/rel=["']preload["'][^>]*as=["']font["']/i.test(html)) {
+        throw new Error(
+          `build: ${slug}/${name} already carries a font preload — refusing to double-inject ` +
+            `(S-web-012: the build is the single preload emitter for kit pages).`,
+        );
+      }
+      // Position is the point, and it is the CSP meta, not <head>: a meta CSP
+      // governs only what appears AFTER it during parsing (see injectCspMeta),
+      // so a preload stamped head-first would be the one fetch on the page the
+      // shipped `font-src 'self'` cannot reach. Ride immediately behind the
+      // tag — earliest lawful slot, and still ahead of every stylesheet link.
+      const csp = html.indexOf(CSP_META_TAG);
+      if (csp === -1) {
+        throw new Error(
+          `build: ${slug}/${name} carries no CSP meta to follow — the hero-face preload ` +
+            `(S-web-012) must ride after the policy that governs it.`,
+        );
+      }
+      const at = csp + CSP_META_TAG.length;
+      writeFileSync(file, html.slice(0, at) + '\n' + TAG(`../assets/fonts/${block}`) + html.slice(at), 'utf8');
+      pages += 1;
+      faces.add(block);
+    }
+  }
+  return { pages, faces: faces.size };
+}
+
+/**
+ * The woff2 filename the site's own shipped CSS declares for `family` at
+ * `weight`, read from every stylesheet under the site's css/ tree.
+ *
+ * The declaration order inside an @font-face block varies across the corpus
+ * (the hand-authored layer puts `src` before `font-weight`), so the block is
+ * matched on its family and weight and then mined for the pool url — never on
+ * one fixed property order. The url is read quoted OR unquoted: this runs over
+ * dist/, and minifyCss has already dropped the quotes the source carried.
+ */
+function heroFaceFile(cssDir, family, weight) {
+  const sheets = [];
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.css')) sheets.push(p);
+    }
+  };
+  walk(cssDir);
+  for (const sheet of sheets.sort()) {
+    const css = readFileSync(sheet, 'utf8');
+    for (const m of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+      const body = m[1];
+      const declaredFamily = (body.match(/font-family:\s*([^;]+);/) || [])[1]
+        ?.trim()
+        .replace(/^['"]|['"]$/g, '');
+      const declaredWeight = (body.match(/font-weight:\s*([^;]+);/) || [])[1]?.trim();
+      if (declaredFamily !== family || declaredWeight !== String(weight)) continue;
+      const url = (body.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/) || [])[1];
+      const file = url?.match(/assets\/fonts\/([a-z0-9-]+\.woff2)/)?.[1];
+      if (file) return file;
+    }
+  }
+  return null;
 }
 
 /**
