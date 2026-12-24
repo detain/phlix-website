@@ -62,17 +62,24 @@
 //      component-scoped block (.lantern-dot--1 tints one widget) is not a
 //      document view and stays out of scope.
 //   6. HOVER PAIRINGS (finding phlix-website-003, step
-//      phlix-website::S-web-003): every depth-0 `:hover` rule that re-colours
-//      a label must clear the WCAG AA body floor (4.5:1) against the LITERAL
-//      surface that re-coloured text actually paints on — see
-//      `hoverPairFindings()` below for the surface ladder and the
-//      cascade-winner rule. `hoverPairFindings()` is a separate law: it does
-//      NOT feed `contrastPairFindings()`, so check 26's text/link verdicts
-//      are unchanged by it.
+//      phlix-website::S-web-003): every :hover STATE the shipped DOM can
+//      produce must clear the WCAG AA body floor (4.5:1) — measured PER
+//      PAINTED ELEMENT, and for BOTH repaint classes: a hover that
+//      re-colours the label AND a hover that repaints the surface under an
+//      unchanged label (r1 verdict: the colour-only subject set missed 9
+//      shipped surface-repaint degradations, and the per-rule acquittal hid
+//      ~1.5k sub-AA states). See `hoverPairFindings()` below for the
+//      base-vs-hover state comparison, the cascade-winner rule and the
+//      surface walk, which reads the HOVER-state backgrounds so the
+//      measured surface is the painted one. `hoverPairFindings()` is a
+//      separate law: it does NOT feed `contrastPairFindings()`, so check
+//      26's text/link verdicts are unchanged by it.
 //
-// Wired into tools/selfcheck.mjs as check 26 and pinned corpus-wide by
+// Wired into tools/selfcheck.mjs as check 26 (text/link), 26b (hover states)
+// and 26c (hover-shade derivation drift) and pinned corpus-wide by
 // test/contrast-token-pairs.test.mjs law 5 (teeth in law 6); the hover law 6
-// is pinned by test/contrast-token-pairs.test.mjs laws 7-8.
+// is pinned by test/contrast-token-pairs.test.mjs laws 7-8 (teeth) and its
+// drift tripwire by laws 9-10.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -136,13 +143,22 @@ function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
+/** Blank out `{`/`}` INSIDE comments (three shipped kits write `fonts{}` in
+ *  prose) so the keepComments walk stays brace-balanced without losing the
+ *  text the hover-shade tripwire reads. */
+function maskCommentBraces(src) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[{}]/g, ' '));
+}
+
 /**
  * Depth-0 rule blocks of a stylesheet: [{sel, body}]. At-rule preludes
  * (@media/@supports/@keyframes/@font-face/@import/@charset) and everything
- * nested inside them are excluded — law 4.
+ * nested inside them are excluded — law 4. `keepComments` leaves the author
+ * comments in the rule bodies: the hover-shade drift tripwire reads a claim
+ * that lives in a comment, and every other reader wants them gone.
  */
-export function topLevelRules(src) {
-  const css = stripComments(src);
+export function topLevelRules(src, { keepComments = false } = {}) {
+  const css = keepComments ? maskCommentBraces(src) : stripComments(src);
   const out = [];
   let buf = '';
   for (let i = 0; i < css.length; i++) {
@@ -356,36 +372,52 @@ export function contrastPairFindings(kit, slug, sitesDir) {
  * exactly when the mouse is on it). pa11y never sees it: the hover state is
  * mouse-only and unmeasured by any default-view audit.
  *
- * The law: every depth-0 :hover rule that declares `color` must clear the
- * WCAG AA body floor (4.5:1) against the literal surface its re-coloured text
- * actually paints on. The surface ladder, in order:
+ * The law (round-1 shape, per the r1 verdict of this step): measure every
+ * shipped DOM element in its DEFAULT state and in its :HOVER state, and
+ * convict the element whose hover-state label falls below the WCAG AA body
+ * floor (4.5:1) on the hover-state surface a browser would paint under it.
+ * PER PAINTED ELEMENT, not per rule — the r1 sweep counted 1,545 shipped
+ * hover states below AA that a per-rule acquittal hides, because "legible on
+ * SOME surface" acquits the rule everywhere else it lands — and the subject
+ * set covers BOTH repaint classes: a hover that re-colours the label AND a
+ * hover that repaints the background under an unchanged label (9 verified
+ * surface-only degradations, e.g. library-amber `.btn-fab:hover`).
  *
- *   1. HOVER'S OWN BACKGROUND — when the :hover rule itself sets a
- *      background, the label re-paints on it: a literal #hex (or resolvable
- *      var/named colour) is the surface; a gradient/rgba background is
- *      unresolvable and the rule SKIPS (the law never guesses through
- *      gradients, same rule as law 1's skip).
- *   2. THE ELEMENT'S OWN BASE BACKGROUND — when the hover rule leaves the
- *      background alone (`background: transparent` explicitly clears it and
- *      falls through to the DOM), the base rule for the same selector
- *      (selector text minus `:hover`) supplies the surface, literal-or-skip.
- *   3. THE SHIPPED DOM — otherwise the surface is found the way a browser
- *      finds it: parse the site's own pages, match the elements the hover
- *      rule paints (winning the hover-cascade: a more specific — or
- *      !important-bearing — :hover colour rule outranks this one, and a
- *      non-hover !important colour on the node locks the label against every
- *      hover rule, the .skip-link idiom), then walk self-to-root for the
- *      nearest literal background. A node whose nearest painter is a
- *      gradient is unmeasurable and drops out; with no painter at all the
- *      label sits on the page background. The rule convicts only when EVERY
- *      surface its painted elements land on is below the floor — a hover
- *      colour that is legible somewhere is a style choice, not the finding.
- *      A hover rule that matches no shipped element (JS-injected markup) is
- *      measured only through ladder steps 1-2.
+ * For one node the hover state is built the way the browser builds it:
+ *
+ *   * LABEL — the winning `color` over every rule that paints the node, in
+ *     both states (!important, then specificity — pseudo-classes counted,
+ *     so `a:hover` outranks a base class — then cascade order), inherited
+ *     from the nearest ancestor that declares one when the node paints no
+ *     label of its own. The hover state differs only when a :hover rule
+ *     actually OUTRANKS the base winner, which is what makes a non-hover
+ *     `color: … !important` lock (the .skip-link cure idiom) acquit by
+ *     cascade rather than by a special case.
+ *   * SURFACE — walk self-to-root for the nearest painting background, with
+ *     each ancestor's winner taken from the HOVER-state cascade, so a hover
+ *     fill painted by any rule (this one or another) is the denominator
+ *     (r1 minor: the old walk skipped every :hover rule and measured the
+ *     base panel under a hover-painted label). `transparent`/`none` clears
+ *     that ancestor's paint and the walk continues; a gradient/rgb() painter
+ *     is unmeasurable and the node drops out (never guessed, same rule as
+ *     law 1's skip); with no painter at all the label sits on the page
+ *     background.
+ *
+ * A node enters the law only when its hover state repaints something it
+ * paints: no :hover winner for its label and none for its surface means the
+ * mouse changes nothing here. Findings are deduplicated by rule + pairing,
+ * so nine identical nav links are one finding, and each names the winning
+ * selector, its sheet, the fg, the surface, the measured ratio, which
+ * repaint convicted and the finding id.
+ *
+ * A hover rule that matches NO shipped element (JS-injected markup, or a
+ * component the site's HTML does not carry) is measured through the rule's
+ * own background, or the background of the base rule for the same selector,
+ * falling back to the page background — the r1 law's ladder 1-2, kept so a
+ * DOM-less hover cannot dodge the floor.
  *
  * Pure over the shipped tree: no kit data, no declared floor — the hover
- * floor is the WCAG AA law (4.5:1) for every kit, promise or not. Findings
- * name the selector, sheet, fg, surface, measured ratio and the finding id.
+ * floor is the WCAG AA law (4.5:1) for every kit, promise or not.
  */
 
 /** The hover law's floor: WCAG AA body text, non-negotiable by kit prose. */
@@ -455,6 +487,15 @@ function nodeMatches(node, comp) {
   return Boolean(comp.tag || comp.classes.length);
 }
 
+/** The node's ancestor context (`body > .site-footer > div`), class names
+ *  only where they exist: what a scoped cure rule must be written against. */
+function ancestorChain(node) {
+  const parts = [];
+  for (let m = node.parent; m; m = m.parent)
+    parts.unshift(m.tag + (m.classes.length ? '.' + m.classes.join('.') : ''));
+  return parts.join(' > ');
+}
+
 /** Loose descendant test: every leading compound finds SOME ancestor. */
 function chainMatches(node, comps) {
   let i = comps.length - 2;
@@ -462,10 +503,16 @@ function chainMatches(node, comps) {
   return i < 0;
 }
 
-/** Cascade rank of a selector: (ids, class-ish, elements) as a single int. */
+/** Cascade rank of a selector: (ids, class-ish, elements) as a single int.
+ *  Pseudo-classes (`:hover`) count in the class column exactly as CSS says
+ *  they do — r1 (S-web-003) found the old reading collapsed them to nothing,
+ *  so the site-wide `a:hover` (0,1,1) lost to `.skip-link` (0,1,0) and the
+ *  state the law measured was not the state the browser paints. */
 function specificity(sel) {
-  const c = sel.replace(/::[\w-]+/g, '').replace(/:[\w-]+(\([^)]*\))?/g, ':');
-  let s = 0;
+  const bare = sel.replace(/::[\w-]+/g, '');
+  const pseudoClasses = (bare.match(/:[\w-]+(\([^)]*\))?/g) || []).length;
+  const c = bare.replace(/:[\w-]+(\([^)]*\))?/g, '');
+  let s = 10 * pseudoClasses;
   s += 100 * (c.match(/#[\w-]+/g) || []).length;
   s += 10 * (c.match(/\.[\w-]+/g) || []).length;
   s += 10 * (c.match(/\[[^\]]+\]/g) || []).length;
@@ -483,14 +530,29 @@ function hoverImportant(body, prop) {
   return new RegExp(`(?:^|;)\\s*${prop}\\s*:[^;]*!important`, 'i').test(body);
 }
 
+/** The background a rule paints: `background-color` first, then the
+ *  shorthand — the same precedence law 1's reader uses. */
+function bgDecl(body) {
+  return hoverDecl(body, 'background-color') ?? hoverDecl(body, 'background');
+}
+
+function bgImportant(body) {
+  return hoverImportant(body, 'background-color') || hoverImportant(body, 'background');
+}
+
+const CLEARS_PAINT = /^(transparent|none)$/i;
+
 /**
- * Measure one site's shipped :hover label pairings against the 4.5:1 floor.
- * Returns one string per convicting rule, e.g.
- *   `desert-mirage .footer-col a:hover (components.css): hover #87ceeb on
- *   #edd9b8 measures 1.26:1, below the 4.5:1 hover floor (phlix-website-003)`
- * — empty array means every measurable hover re-colour clears AA.
+ * Every hover state the shipped tree can produce, measured: one record per
+ * painted element whose :hover repaints its label or the surface under it,
+ * carrying the winning rule (`sel`, `file`), the hover-state label (`fg`),
+ * the hover-state surface (`surface`), which repaint it is (`kind`), the
+ * measured `ratio` and the painted element (`tag`, `classes`). Passing states
+ * are included — the gate below convicts on `ratio`, and the cure sweep needs
+ * to see what a candidate fix would measure. Returns [] for a site with no
+ * css/ tree.
  */
-export function hoverPairFindings(slug, sitesDir) {
+export function hoverSubjectStates(slug, sitesDir) {
   const dir = join(sitesDir, slug, 'css');
   if (!existsSync(dir)) return [];
   const view = shippedView(slug, sitesDir);
@@ -505,7 +567,9 @@ export function hoverPairFindings(slug, sitesDir) {
         .find((val) => expandHex(val)),
     );
 
-  // All depth-0 rules in cascade order (sheetOrder), comma selectors split.
+  // All depth-0 rules in cascade order (sheetOrder), comma selectors split,
+  // each carrying its own cascade index and rank so `outranks` stays O(1)
+  // (the r1 law recomputed specificity and indexOf'd the rule list per node).
   const rules = [];
   for (const file of sheetOrder(dir)) {
     const src = readFileSync(join(dir, file), 'utf8');
@@ -518,24 +582,34 @@ export function hoverPairFindings(slug, sitesDir) {
           sel,
           body: r.body,
           file,
+          idx: rules.length,
           comps,
           target: comps[comps.length - 1],
           pseudo: /::[\w-]+/.test(sel),
           hover: sel.includes(':hover'),
           otherPseudo: /:(focus|active|visited|link)/.test(sel),
+          color: hoverDecl(r.body, 'color'),
+          bg: bgDecl(r.body),
+          spec: specificity(sel),
+          paintedNode: false,
         });
       }
   }
-  // A rule beats `beaten` on a node when its colour/bg declaration wins the
-  // cascade: !important first, then specificity, then later declaration.
+  // A rule beats `b` on a node when its declaration wins the cascade:
+  // !important first, then specificity (pseudo-classes counted), then later
+  // declaration. Importance is what retires the old `colorLocked()` special
+  // case — a non-hover `color: … !important` outranks every hover rule here.
   const outranks = (a, b, prop) => {
-    const ai = hoverImportant(a.body, prop);
-    const bi = hoverImportant(b.body, prop);
+    const ai = prop === 'background' ? bgImportant(a.body) : hoverImportant(a.body, 'color');
+    const bi = prop === 'background' ? bgImportant(b.body) : hoverImportant(b.body, 'color');
     if (ai !== bi) return ai;
-    const as = specificity(a.sel);
-    const bs = specificity(b.sel);
-    if (as !== bs) return as > bs;
-    return rules.indexOf(a) > rules.indexOf(b);
+    if (a.spec !== b.spec) return a.spec > b.spec;
+    return a.idx > b.idx;
+  };
+  const wins = (current, candidate, prop) => {
+    if (current === null) return candidate;
+    if (candidate === null) return current;
+    return outranks(candidate, current, prop) ? candidate : current;
   };
   const paints = (node, r) => nodeMatches(node, r.target) && chainMatches(node, r.comps);
 
@@ -545,103 +619,232 @@ export function hoverPairFindings(slug, sitesDir) {
   for (const f of readdirSync(siteDir))
     if (f.endsWith('.html')) nodes.push(...parseElements(readFileSync(join(siteDir, f), 'utf8')));
 
-  // Per-node memo: the hover rule that wins its colour, whether a non-hover
-  // !important colour locks the label, and the surface it paints on.
-  const hoverColorRules = rules.filter((r) => r.hover && !r.pseudo && hoverDecl(r.body, 'color'));
-  const winnerCache = new Map();
-  const hoverWinnerFor = (node) => {
-    if (winnerCache.has(node)) return winnerCache.get(node);
-    let w = null;
-    for (const r of hoverColorRules) {
+  // Per-node cascade memo: the winning colour / background rule in the
+  // DEFAULT state (no :hover rule counted) and in the HOVER state (every rule
+  // counted, so a hover wins only by outranking the base).
+  const stateCache = new Map();
+  const stateOf = (node) => {
+    if (stateCache.has(node)) return stateCache.get(node);
+    let colorBase = null;
+    let colorHover = null;
+    let bgBase = null;
+    let bgHover = null;
+    for (const r of rules) {
+      if (r.pseudo || r.otherPseudo) continue; // pseudo-elements / other states
+      if (r.color == null && r.bg == null) continue;
       if (!paints(node, r)) continue;
-      if (w === null || outranks(r, w, 'color')) w = r;
+      r.paintedNode = true;
+      if (r.color != null) {
+        if (r.hover) colorHover = wins(colorHover, r, 'color');
+        else colorBase = wins(colorBase, r, 'color');
+      }
+      if (r.bg != null) {
+        if (r.hover) bgHover = wins(bgHover, r, 'background');
+        else bgBase = wins(bgBase, r, 'background');
+      }
     }
-    winnerCache.set(node, w);
-    return w;
+    const st = {
+      colorBase,
+      bgBase,
+      colorHover: wins(colorBase, colorHover, 'color'),
+      bgHover: wins(bgBase, bgHover, 'background'),
+    };
+    stateCache.set(node, st);
+    return st;
   };
-  const lockedCache = new Map();
-  const colorLocked = (node) => {
-    if (lockedCache.has(node)) return lockedCache.get(lockedCache);
-    const v = rules.some(
-      (r) => !r.hover && !r.pseudo && hoverImportant(r.body, 'color') && hoverDecl(r.body, 'color') && paints(node, r),
-    );
-    lockedCache.set(node, v);
-    return v;
-  };
-  const surfaceCache = new Map();
-  const surfaceOf = (node) => {
-    // literal hex | 'NL' (gradient/rgba painter) | null (no painter anywhere)
-    if (surfaceCache.has(node)) return surfaceCache.get(node);
+
+  // The label the node paints: its own winning colour, else the one it
+  // inherits (CSS colour is inherited; the r1 law never needed the walk
+  // because it only measured rules that declare `color` themselves).
+  const labelOf = (node, state) => {
     for (let m = node; m; m = m.parent) {
-      let hex = null;
-      let nonlit = null;
-      for (const r of rules) {
-        if (r.hover || r.pseudo || r.otherPseudo) continue;
-        const b = hoverDecl(r.body, 'background-color') ?? hoverDecl(r.body, 'background');
-        if (b == null || /^(transparent|none)$/i.test(b)) continue;
-        if (!paints(m, r)) continue;
-        const h = asFg(b);
-        if (h) hex = h;
-        else nonlit = nonlit ?? b;
-      }
-      if (hex || nonlit) {
-        surfaceCache.set(node, hex || 'NL');
-        return hex || 'NL';
-      }
+      const st = stateOf(m);
+      const w = state === 'hover' ? st.colorHover : st.colorBase;
+      if (w) return asFg(w.color);
     }
-    surfaceCache.set(node, null);
+    return null;
+  };
+  // literal hex | 'NL' (gradient/rgb painter) | null (no painter anywhere)
+  const surfaceOf = (node, state) => {
+    for (let m = node; m; m = m.parent) {
+      const st = stateOf(m);
+      const w = state === 'hover' ? st.bgHover : st.bgBase;
+      if (!w) continue;
+      if (CLEARS_PAINT.test(w.bg)) continue; // this state clears the ancestor's paint
+      return asFg(w.bg) ?? 'NL';
+    }
     return null;
   };
 
-  const findings = [];
-  for (const r of hoverColorRules) {
-    const fg = asFg(hoverDecl(r.body, 'color'));
-    if (!fg) continue; // law-1 skip vocabulary: rgb()/calc() hover paint
-    const ownBg = hoverDecl(r.body, 'background-color') ?? hoverDecl(r.body, 'background');
-    const check = (surface, label) => {
-      const got = wcagRatio(fg, surface);
-      if (got != null && got < HOVER_FLOOR)
-        findings.push(
-          `${slug} ${r.sel} (${r.file}): hover ${fg} on ${surface}${label} measures ${got.toFixed(2)}:1, below the ${HOVER_FLOOR}:1 hover floor (phlix-website-003)`,
-        );
-    };
-    // ladder 1: the hover repaints its own background
-    if (ownBg != null && !/^(transparent|none)$/i.test(ownBg)) {
-      const h = asFg(ownBg);
-      if (h) check(h, '');
+  const subjects = [];
+  const report = (r, fg, surface, kind, node, own) => {
+    const ratio = wcagRatio(fg, surface);
+    if (ratio == null) return; // unmeasurable pair: nothing to report either way
+    subjects.push({
+      sel: r.sel,
+      file: r.file,
+      fg,
+      surface,
+      kind,
+      ratio,
+      tag: node ? node.tag : null,
+      classes: node ? node.classes : null,
+      chain: node ? ancestorChain(node) : null,
+      // The node's own label rule when the node carries BOTH its own colour
+      // and its own background — a chip (`.skip-link`, `.btn-fab`), however
+      // the two declarations are split across rules. Such a pairing is tuned
+      // to itself, so a site-wide hover that overrides the label is the
+      // defect and the cure is the lock, not a re-tint of every link.
+      ownChip: own ? own.sel : null,
+      ownChipFile: own ? own.file : null,
+    });
+  };
+
+  // Pass A — the shipped DOM decides, per painted element (r1 major 2: the
+  // per-rule "legible on SOME surface" acquittal hid 1,545 sub-AA states).
+  for (const n of nodes) {
+    const st = stateOf(n);
+    const labelChanged = st.colorHover !== st.colorBase;
+    const surfaceChanged = st.bgHover !== st.bgBase;
+    if (!labelChanged && !surfaceChanged) continue; // the hover paints nothing here
+    const fg = labelOf(n, 'hover');
+    if (!fg) continue; // law-1 skip vocabulary: rgb()/calc() label paint
+    const surface = surfaceOf(n, 'hover');
+    if (surface === 'NL') continue; // gradient between label and root: unmeasurable
+    const bg = surface || pageBg;
+    if (!bg) continue;
+    // A label re-colour is the r1 finding class; a surface re-fill under an
+    // unchanged label is the same defect (r1 major 1) and is attributed to
+    // the rule that repainted it.
+    // A chip carries its own label AND its own painted surface — a rule
+    // declaring `background: transparent` paints nothing and is not a chip.
+    const own = st.colorBase && st.bgBase && !CLEARS_PAINT.test(st.bgBase.bg) ? st.colorBase : null;
+    report(
+      labelChanged ? st.colorHover : st.bgHover,
+      fg,
+      bg,
+      labelChanged ? 'label repaint' : 'surface repaint',
+      n,
+      own,
+    );
+  }
+
+  // Pass B — a hover rule no shipped element paints (JS-injected markup, or a
+  // component this site's HTML does not carry) is measured through the rule's
+  // own background, then the base rule for the same selector, then the page
+  // background: the r1 law's ladder 1-2, kept so a DOM-less hover cannot dodge
+  // the floor. A rule that painted at least one node was measured above.
+  const baseBySel = new Map();
+  for (const r of rules) if (!r.hover && !r.otherPseudo && !r.pseudo) baseBySel.set(r.sel, r); // last wins
+  for (const r of rules) {
+    if (!r.hover || r.pseudo || r.otherPseudo || r.paintedNode) continue;
+    if (r.color == null && r.bg == null) continue;
+    const baseSel = r.sel.replace(/:hover/g, '').replace(/\s+/g, ' ').trim();
+    const base = baseBySel.get(baseSel) ?? null;
+    const raw = r.color ?? (base ? base.color : null);
+    if (raw == null) continue; // nothing states the label this hover paints on
+    const fg = asFg(raw);
+    if (!fg) continue; // law-1 skip vocabulary
+    if (r.bg != null && !CLEARS_PAINT.test(r.bg)) {
+      const h = asFg(r.bg);
+      if (h) report(r, fg, h, r.color != null ? 'label repaint' : 'surface repaint');
       continue; // gradient hover background: unverifiable, skip
     }
-    // ladder 2: the element's own base rule carries the background
-    if (ownBg == null) {
-      const baseSel = r.sel.replace(/:hover/g, '').replace(/\s+/g, ' ').trim();
-      let base = null;
-      for (const q of rules)
-        if (q.sel === baseSel && !q.hover && !q.otherPseudo) base = q; // last wins
-      const baseBg = base ? hoverDecl(base.body, 'background-color') ?? hoverDecl(base.body, 'background') : null;
-      if (baseBg != null && !/^(transparent|none)$/i.test(baseBg)) {
-        const h = asFg(baseBg);
-        if (h) check(h, '');
-        continue; // gradient base background: unverifiable, skip
+    if (base && base.bg != null && !CLEARS_PAINT.test(base.bg)) {
+      const h = asFg(base.bg);
+      if (h) report(r, fg, h, r.color != null ? 'label repaint' : 'surface repaint');
+      continue; // gradient base background: unverifiable, skip
+    }
+    if (pageBg) report(r, fg, pageBg, r.color != null ? 'label repaint' : 'surface repaint');
+  }
+  return subjects;
+}
+
+/**
+ * The hover gate: one string per convicting pairing, e.g.
+ *   `desert-mirage .footer-col a:hover (components.css): hover #87ceeb on
+ *   #edd9b8 measures 1.26:1, below the 4.5:1 hover floor (label repaint;
+ *   phlix-website-003)`
+ * — empty array means every measurable hover state clears AA. Identical
+ * painted elements (nine nav links on the same panel) are one finding: the
+ * key is the rule, the pairing and the repaint class, not the node.
+ */
+export function hoverPairFindings(slug, sitesDir) {
+  const findings = [];
+  const seen = new Set();
+  for (const s of hoverSubjectStates(slug, sitesDir)) {
+    if (s.ratio >= HOVER_FLOOR) continue; // measured, clears AA
+    const key = `${s.sel}|${s.file}|${s.fg}|${s.surface}|${s.kind}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push(
+      `${slug} ${s.sel} (${s.file}): hover ${s.fg} on ${s.surface} measures ${s.ratio.toFixed(2)}:1, below the ${HOVER_FLOOR}:1 hover floor (${s.kind}; phlix-website-003)`,
+    );
+  }
+  return findings;
+}
+
+/**
+ * Hover-shade drift tripwire (r1 minor: ~20 hover declarations were re-bound
+ * from kit tokens to literals, with nothing fencing a later palette edit).
+ *
+ * The cure idiom names its source token — `--color-primary-hover` defined in
+ * a `:root` block as the AA shade `of var(--color-primary)`. That name is a
+ * claim: the shade derives from that token. This law reads the claim and
+ * reddens when the palette moves out from under it:
+ *
+ *   1. the hover token's own value must still be a literal #hex (a hover
+ *      token re-pointed at a gradient/rgb() stops being measurable);
+ *   2. the named source token must still exist in the shipped cascade (a
+ *      rename orphans the literal in silence — the exact drift r1 named);
+ *   3. the shade must still DIFFER from its source: a hover state that
+ *      equals the base state is a dead interaction, and the degenerate
+ *      `--color-primary-hover: var(--color-primary)` spelling is how a
+ *      palette edit turns one into the other.
+ *
+ * The AA arithmetic of the resulting pairing is law 7's job (hoverPairFindings
+ * measures the hover state per element); this fence keeps the DERIVATION
+ * honest so a future palette change cannot make these hovers meaningless
+ * without reddening.
+ */
+export function hoverTokenDriftFindings(slug, sitesDir) {
+  const dir = join(sitesDir, slug, 'css');
+  if (!existsSync(dir)) return [];
+  const view = shippedView(slug, sitesDir);
+  if (!view) return [];
+  const findings = [];
+  // The claim lives in a CSS comment, so this reader must NOT strip them.
+  const CLAIM =
+    /(--[\w-]+-hover)\s*:\s*(#[0-9a-fA-F]{3,8})\s*;?\s*\/\*[^*]*website-003:\s*AA hover shade of\s+var\((--[\w-]+)\)[^*]*\*\//g;
+  for (const file of sheetOrder(dir)) {
+    if (file === 'tokens.css') continue; // generated layer: kit values, not hand claims
+    const src = readFileSync(join(dir, file), 'utf8');
+    for (const r of topLevelRules(src, { keepComments: true })) {
+      if (!/:root/.test(r.sel)) continue;
+      for (const m of r.body.matchAll(CLAIM)) {
+        const [, token, shade, source] = m;
+        const shadeHex = expandHex(shade);
+        if (!shadeHex) {
+          findings.push(
+            `${slug} ${token} (${file}): hover shade ${shade} is not a measurable #hex (phlix-website-003)`,
+          );
+          continue;
+        }
+        const sourceVal = view.tokens[source];
+        if (sourceVal === undefined) {
+          findings.push(
+            `${slug} ${token} (${file}): hover shade ${shadeHex} claims to derive from ${source}, which no longer exists in the shipped cascade — palette drift re-derives the shade (phlix-website-003)`,
+          );
+          continue;
+        }
+        const sourceHex = expandHex(sourceVal);
+        if (!sourceHex) continue; // the source itself is non-literal: nothing to compare
+        if (sourceHex === shadeHex) {
+          findings.push(
+            `${slug} ${token} (${file}): hover shade equals its source ${source} (${sourceHex}) — the hover state is now invisible; re-derive it (phlix-website-003)`,
+          );
+        }
       }
-    }
-    // ladder 3: the shipped DOM decides
-    const startAtParent = ownBg != null; // `background: transparent` clears the element's own paint
-    const surfaces = new Map();
-    for (const n of nodes) {
-      if (!paints(n, r)) continue;
-      if (hoverWinnerFor(n) !== r) continue;
-      if (colorLocked(n)) continue;
-      let s = startAtParent ? (n.parent ? surfaceOf(n.parent) : null) : surfaceOf(n);
-      if (s === 'NL') continue; // gradient between label and root: unmeasurable
-      if (!s) s = pageBg;
-      if (s) surfaces.set(s, (surfaces.get(s) || 0) + 1);
-    }
-    if (!surfaces.size) continue; // nothing shipped to measure
-    const ratios = [...surfaces.keys()].map((s) => [s, wcagRatio(fg, s)]).filter((x) => x[1] != null);
-    if (!ratios.length) continue;
-    if (ratios.every(([, g]) => g < HOVER_FLOOR)) {
-      const worst = ratios.reduce((a, b) => (b[1] < a[1] ? b : a));
-      check(worst[0], ` (every shipped surface it paints on is below ${HOVER_FLOOR}:1)`);
     }
   }
   return findings;

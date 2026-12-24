@@ -35,7 +35,11 @@ import { danglingVarRefs } from './dangling-var.mjs';
 import { kitDesignTokenDivergences } from './kit-schema.mjs';
 import { cssRootTokens } from './kit-css-agreement.mjs';
 import { spacingAgreementFindings } from './kit-tokens.mjs';
-import { contrastPairFindings, hoverPairFindings } from './contrast-pairs.mjs';
+import {
+  contrastPairFindings,
+  hoverPairFindings,
+  hoverTokenDriftFindings,
+} from './contrast-pairs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITES = join(ROOT, 'sites');
@@ -619,17 +623,29 @@ function checkSite(slug) {
   //     test/contrast-token-pairs.test.mjs laws 5-6.
   for (const f of KIT_CONTRAST.get(slug) ?? []) fail(f);
 
-  // 26b. Measured :hover label pairings vs the 4.5:1 AA hover floor
+  // 26b. Measured :hover pairings vs the 4.5:1 AA hover floor
   //      (website-003 High, step phlix-website::S-web-003).
   //
-  //      Mouse-only regression class pa11y never sees: a :hover rule that
-  //      re-colours a label into (near) the surface it paints on — the
-  //      finding's desert-mirage `.footer-col a:hover` #87ceeb-on-#edd9b8
-  //      1.26:1 coordinate. Pure rule in tools/contrast-pairs.mjs
-  //     (hoverPairFindings(); surface ladder + cascade-winner + shipped-DOM
-  //      resolution documented there); corpus-wide teeth pinned by
+  //      Mouse-only regression class pa11y never sees: a :hover state whose
+  //      label lands (near) on the surface it paints on — the finding's
+  //      desert-mirage `.footer-col a:hover` #87ceeb-on-#edd9b8 1.26:1
+  //      coordinate, and (r1) the surface-repaint twin that re-fills the
+  //      background under an unchanged label. Measured PER PAINTED ELEMENT in
+  //      the hover state the browser would paint. Pure rule in
+  //      tools/contrast-pairs.mjs (hoverPairFindings(); base-vs-hover cascade,
+  //      hover-state surface walk and shipped-DOM resolution documented
+  //      there); corpus-wide teeth pinned by
   //      test/contrast-token-pairs.test.mjs laws 7-8.
   for (const f of KIT_HOVER.get(slug) ?? []) fail(f);
+
+  // 26c. Hover-shade drift: every `--color-*-hover` token that claims to be
+  //      the AA shade OF a palette token must still derive from one
+  //      (r1 minor: the cure re-bound ~20 hover declarations from kit tokens
+  //      to literals, and kit-css-agreement compares :root blocks only, so a
+  //      palette edit could walk a hover out from under its derivation in
+  //      silence). Pure rule in tools/contrast-pairs.mjs
+  //      (hoverTokenDriftFindings()); teeth pinned by law 9.
+  for (const f of KIT_HOVER_DRIFT.get(slug) ?? []) fail(f);
 
   return { slug, fails, warns, notes };
 }
@@ -999,6 +1015,19 @@ for (const slug of slugs) {
     if (findings.length) KIT_HOVER.set(slug, findings);
   } catch (err) {
     KIT_HOVER.set(slug, [String(err?.message ?? err)]);
+  }
+}
+
+// slug -> hover-shade drift findings (check 26c, phlix-website-003 r1 minor).
+// Reads the `--color-*-hover` derivation claims in the shipped CSS; no DOM
+// parse, so it is cheap next to the hover law above.
+const KIT_HOVER_DRIFT = new Map();
+for (const slug of slugs) {
+  try {
+    const findings = hoverTokenDriftFindings(slug, SITES);
+    if (findings.length) KIT_HOVER_DRIFT.set(slug, findings);
+  } catch (err) {
+    KIT_HOVER_DRIFT.set(slug, [String(err?.message ?? err)]);
   }
 }
 
