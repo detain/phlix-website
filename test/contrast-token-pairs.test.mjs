@@ -103,6 +103,15 @@
 //      (the finding's 1.08 coordinate shape), honours the cascade cure in a
 //      later sheet, keeps compound selectors and rgb() values out of the
 //      subject set, and lets the kit's declared floor drive the verdict.
+//  14. PLACEHOLDER-CLAIM CONTRAST (S-web-036 r1 major, phlix-website-037):
+//      every `::placeholder` rule stamped with the `website-037: AA
+//      placeholder on #hex` claim must clear 4.5:1 EFFECTIVELY — the rule's
+//      own same-block opacity applied as the blend a browser paints. The
+//      sweep rotated 21 placeholder colours past 4.5:1 raw, but 9 rules kept
+//      `opacity: 0.6-0.7` and rendered at 2.34-2.90:1 while the comment
+//      claimed AA. Pure rule in tools/contrast-pairs.mjs
+//      (placeholderClaimFindings()); wired into selfcheck check 26e; teeth
+//      planted below.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -126,6 +135,7 @@ import {
   hoverPairFindings,
   hoverSubjectStates,
   hoverTokenDriftFindings,
+  placeholderClaimFindings,
   textUtilityFindings,
   topLevelRules,
   shippedView,
@@ -1161,6 +1171,101 @@ test('law 13: the utility gate convicts a planted failing class and honours its 
     siteCss('planted-separate', base + '.text-surface {\n  color: #150f25;\n}\n');
     assert.deepEqual(contrastPairFindings(null, 'planted-separate', join(root, 'sites')), []);
     assert.equal(textUtilityFindings(null, 'planted-separate', join(root, 'sites')).length, 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('law 14: every stamped ::placeholder AA claim clears 4.5:1 with its own opacity applied', () => {
+  // Non-vacuity: the S-web-036 sweep stamped 21 `website-037: AA placeholder
+  // on #hex` claims corpus-wide; the law must READ them all, not nothing.
+  let stamped = 0;
+  for (const slug of siteSlugsWithCss()) {
+    const dir = join(SITES, slug, 'css');
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith('.css')) continue;
+      for (const r of topLevelRules(readFileSync(join(dir, f), 'utf8'), { keepComments: true })) {
+        if (r.sel.includes('::placeholder') && /website-037:\s*AA placeholder on/.test(r.body)) {
+          stamped += 1;
+        }
+      }
+    }
+  }
+  assert.ok(stamped >= 21, `law 14 must sweep the stamped placeholder claims, read ${stamped}`);
+  const failures = [];
+  for (const slug of siteSlugsWithCss()) {
+    failures.push(...placeholderClaimFindings(slug, SITES));
+  }
+  assert.deepEqual(
+    failures,
+    [],
+    `${failures.length} ::placeholder rule(s) whose AA claim fails after its own opacity:\n` +
+      failures.map((f) => `  ✗ ${f}`).join('\n'),
+  );
+});
+
+test('law 14 teeth: an opacity that collapses the stamped claim convicts, honest shapes acquit', () => {
+  const root = mkdtempSync(join(tmpdir(), 'px-place-'));
+  try {
+    const siteCss = (slug, body) => {
+      const dir = join(root, 'sites', slug, 'css');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        join(dir, 'components.css'),
+        ':root {\n  --color-bg: #0a0a0a;\n}\nbody {\n  background-color: var(--color-bg);\n}\n' +
+          body,
+      );
+    };
+    // (a) CONVICT: the r1 shape — the literal clears 4.59:1 raw, but the
+    //     same-block opacity blends it toward the surface and the claim dies.
+    siteCss(
+      'planted-blended',
+      '.form-input::placeholder {\n  color: #597da1; /* website-037: AA placeholder on #0a0a0a */\n  opacity: 0.6;\n}\n',
+    );
+    const blended = placeholderClaimFindings('planted-blended', join(root, 'sites'));
+    assert.equal(blended.length, 1, `opacity-collapsed claim must convict, got: ${blended}`);
+    assert.match(blended[0], /paints #394f65 and measures 2\.34:1 \(raw 4\.59:1\)/);
+
+    // (b) ACQUIT: the r1 cure — opacity 1 paints the literal, raw == effective.
+    siteCss(
+      'planted-solid',
+      '.form-input::placeholder {\n  color: #597da1; /* website-037: AA placeholder on #0a0a0a */\n  opacity: 1;\n}\n',
+    );
+    assert.deepEqual(placeholderClaimFindings('planted-solid', join(root, 'sites')), []);
+
+    // (c) ACQUIT: no opacity at all (the 12 honest rotations).
+    siteCss(
+      'planted-bare',
+      '.form-input::placeholder {\n  color: #597da1; /* website-037: AA placeholder on #0a0a0a */\n}\n',
+    );
+    assert.deepEqual(placeholderClaimFindings('planted-bare', join(root, 'sites')), []);
+
+    // (d) NOT THE SUBJECT: a placeholder rule with no stamped claim (the law
+    //     measures claims, it does not invent them).
+    siteCss(
+      'planted-uncalled',
+      '.form-input::placeholder {\n  color: #101010;\n  opacity: 0.3;\n}\n',
+    );
+    assert.deepEqual(placeholderClaimFindings('planted-uncalled', join(root, 'sites')), []);
+
+    // (e) SKIP, not fail: an rgb() value is unresolvable — the documented skip
+    //     shared with law 12.
+    siteCss(
+      'planted-rgb',
+      '.form-input::placeholder {\n  color: rgb(89, 125, 161); /* website-037: AA placeholder on #0a0a0a */\n  opacity: 0.6;\n}\n',
+    );
+    assert.deepEqual(placeholderClaimFindings('planted-rgb', join(root, 'sites')), []);
+
+    // (f) The claim's OWN surface drives the verdict, not the page background:
+    //     a light placeholder stamped against a light surface convicts even on
+    //     a dark-bodied kit (apex-predator's #0a0a0a vs the claim's #3d4449).
+    siteCss(
+      'planted-surface',
+      '.form-input::placeholder {\n  color: #aab2b5; /* website-037: AA placeholder on #3d4449 */\n  opacity: 0.6;\n}\n',
+    );
+    const wrongSurface = placeholderClaimFindings('planted-surface', join(root, 'sites'));
+    assert.equal(wrongSurface.length, 1, `claim surface must drive the verdict: ${wrongSurface}`);
+    assert.match(wrongSurface[0], /#aab2b5 on #3d4449 at opacity 0\.6/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

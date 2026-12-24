@@ -926,3 +926,84 @@ export function hoverTokenDriftFindings(slug, sitesDir) {
   }
   return findings;
 }
+
+/* ── placeholder-claim contrast (law 14: phlix-website-037, step phlix-website::S-web-036 r1) ──
+ *
+ * The r1 finding: S-web-036 rotated 21 `::placeholder` colours into the AA band
+ * and the commit/CHANGELOG/impl all claimed each "clears 4.5:1 on the input
+ * surface it paints". Nine of those rules kept an `opacity` declaration in the
+ * SAME block, so the browser paints the colour blended toward the surface and
+ * the EFFECTIVE ratio collapsed to 2.34-2.90:1 — the claim was false at ship
+ * time. Nothing measured it: law 5 reads body/link pairs, law 12 reads bare
+ * `.text-*` utilities, and a `::placeholder` rule is neither.
+ *
+ * This is the same idiom as the hover-shade drift tripwire above: a comment
+ * states a measured claim, and the fence re-measures it. Every depth-0 rule
+ * whose selector paints `::placeholder` and whose block carries the
+ * `website-037: AA placeholder on #hex` claim is re-checked — the rule's own
+ * colour against the claim's own surface, with the rule's own same-block
+ * `opacity` applied as the blend a browser renders (effective = mix of colour
+ * and surface by opacity). A claim that no longer holds reddens; a rule without
+ * a claim is not this law's subject (the sweep stamps its claims as it rotates,
+ * so a silently-added placeholder colour is law 12/selfcheck territory, not a
+ * false claim here). Unresolvable colour values (rgb(), var() chains that do
+ * not land on a hex) are the documented skip.
+ */
+export const PLACEHOLDER_FLOOR = WCAG_AA_BODY;
+
+/** sRGB blend of `fg` over `bg` at alpha `op` — what the pixels become. */
+function blendOver(fgHex, bgHex, op) {
+  const a = expandHex(fgHex);
+  const b = expandHex(bgHex);
+  if (!a || !b) return null;
+  const ch = (i) => {
+    const f = parseInt(a.slice(1 + i * 2, 3 + i * 2), 16);
+    const base = parseInt(b.slice(1 + i * 2, 3 + i * 2), 16);
+    return Math.round(f * op + base * (1 - op))
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${ch(0)}${ch(1)}${ch(2)}`;
+}
+
+export function placeholderClaimFindings(slug, sitesDir) {
+  const dir = join(sitesDir, slug, 'css');
+  if (!existsSync(dir)) return [];
+  const view = shippedView(slug, sitesDir);
+  if (!view) return [];
+  const findings = [];
+  // The claim rides the colour line INSIDE the rule block, so this reader must
+  // NOT strip comments (same keepComments walk as the hover drift tripwire).
+  const CLAIM = /website-037:\s*AA placeholder on\s+(#[0-9a-fA-F]{3,6})/;
+  for (const file of sheetOrder(dir)) {
+    if (file === 'tokens.css') continue; // generated layer: kit values, not hand claims
+    const src = readFileSync(join(dir, file), 'utf8');
+    for (const r of topLevelRules(src, { keepComments: true })) {
+      if (!r.sel.includes('::placeholder')) continue;
+      const cm = CLAIM.exec(r.body);
+      if (!cm) continue; // no AA claim stamped: not this law's subject
+      const surface = expandHex(cm[1]);
+      // Declarations are read from the comment-STRIPPED body: the claim
+      // comment sits between the `color: …;` semicolon and `opacity:`, and
+      // declaration() may not cross it (the same reason hoverTokenDrift
+      // reads claims and other readers strip comments — here a rule needs
+      // both views of one block).
+      const decls = stripComments(r.body);
+      const colorDecl = declaration(decls, 'color');
+      const fg = colorDecl ? asHex(view, colorDecl) : null;
+      if (!fg || !surface) continue; // documented skip: unmeasurable value
+      const opM = declaration(decls, 'opacity');
+      const op = opM == null ? 1 : Number(opM);
+      if (!Number.isFinite(op) || op <= 0 || op > 1) continue; // non-numeric opacity: skip
+      const painted = op >= 1 ? fg : blendOver(fg, surface, op);
+      const raw = wcagRatio(fg, surface);
+      const eff = op >= 1 ? raw : wcagRatio(painted, surface);
+      if (eff != null && eff < PLACEHOLDER_FLOOR) {
+        findings.push(
+          `${slug} ${r.sel.replace(/\s+/g, ' ')} (${file}): ${fg} on ${surface} at opacity ${opM ?? '1'} paints ${painted} and measures ${eff.toFixed(2)}:1 (raw ${raw.toFixed(2)}:1), below the ${PLACEHOLDER_FLOOR}:1 floor its own comment claims (phlix-website-037)`,
+        );
+      }
+    }
+  }
+  return findings;
+}
