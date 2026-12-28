@@ -796,7 +796,10 @@ const SWEEP_PATH_TOKEN =
 // Platform/meta files pages cannot reference but that must ship, with the law
 // that requires each of them.
 const SWEEP_ALLOW = [
-  { re: /^_headers$/, why: 'hosting config read by Pages, not by pages' },
+  // S-web-008 (finding phlix-website-009): no `_headers` entry — the build no
+  // longer copies the root file into dist/ (GitHub Pages would only publish it
+  // as a fetchable file, never read it as config), so there is nothing here to
+  // allow. A future headers-capable front re-introducing the copy re-adds it.
   {
     // Authoring contract §10: every kit ships its own protocol trio; the root
     // copies are the only ones crawlers functionally fetch, but per-site copies

@@ -294,7 +294,7 @@ enforce from the artifact alone from what only a fronting host could do
 | Surface                             | Form                                                                                                      | Live on GitHub Pages?                                                                                                          |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `tools/build.mjs` + `tools/csp.mjs` | CSP as `<meta http-equiv>` injected into **every** page emitted to `dist/` (725 HTML files, pinned to a fresh build by `test/readme-truth.test.mjs`) | **Yes** — this is the shipped CSP                                                                                              |
-| `_headers` (copied into `dist/`)    | CSP header + `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`          | Only if the origin is ever fronted by a headers-supporting host (Cloudflare Pages/Workers, nginx, …) — kept ready for that day |
+| `_headers` (repo root; **not** copied into `dist/` since S-web-008, 2026-12-28) | CSP header + `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`          | Only if the origin is ever fronted by a headers-supporting host (Cloudflare Pages/Workers, nginx, …) that reads this file as config — kept ready for that day |
 | `tools/dev-server.mjs`              | The header form served locally during `npm run dev`                                                       | Yes (dev only)                                                                                                                 |
 
 **HOST-CONFIG TODO — tracked owner decision (opened 2026-12-03; finding
@@ -310,8 +310,23 @@ deliberately a decision row, not prose that silently expires: the owner picks
 one of the three below and stamps the choice with its date on this row. Until
 a stamp lands, the decision is OPEN.
 
+**Repo-side action landed 2026-12-28 (S-web-008, owner go ruling 2026-12-28):**
+the misleading publicly-fetchable `dist/_headers` copy is gone —
+`tools/build.mjs` no longer copies this file into `dist/`. A `curl -I` probe of
+the live surface the same day confirmed why the copy was a lie: GitHub Pages
+serves no `X-Content-Type-Options`/`X-Frame-Options`/`Referrer-Policy` on any
+response, yet published the comment-stripped copy as a plain fetchable file at
+`/_headers` (HTTP 200, `application/octet-stream`) — config-shaped bytes
+claiming an enforcement the host cannot deliver. The root file stays checked in
+as the exact config to activate on the day option 1 or 2 lands; the
+front/move/accept choice itself remains an owner action outside this repo and
+is still OPEN.
+
 1. **Front the Pages host** (Cloudflare Pages/Workers, nginx, …) so
-   `dist/_headers` is actually served — zero source change, all four go live.
+   `_headers` is actually read as config — all four go live. (Since S-web-008
+   the build no longer copies the file into `dist/`; a front that reads its
+   deploy root — e.g. Cloudflare Pages — needs the copy restored or an
+   equivalent config placed there.)
    When a front exists, wire a served-headers probe into the Lighthouse
    workflow (the `phlix-website-029` fix leg) so the directives can never lapse
    back to inert unnoticed.

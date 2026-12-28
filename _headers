@@ -37,11 +37,14 @@
 #   feature. X-Frame-Options mirrors this as SAMEORIGIN (DENY framed the same
 #   contradiction).
 #
-# HOST-CONFIG TODO — what GitHub Pages CANNOT deliver, even with this file in
-# dist/: the three response headers below (X-Content-Type-Options,
-# X-Frame-Options, Referrer-Policy) and the CSP's own frame-ancestors
-# directive (browsers ignore frame-ancestors inside a meta tag) all stay inert
-# until a headers-capable front serves this file. This is tracked as an OPEN
+# HOST-CONFIG TODO — what GitHub Pages CANNOT deliver: the three response
+# headers below (X-Content-Type-Options, X-Frame-Options, Referrer-Policy) and
+# the CSP's own frame-ancestors directive (browsers ignore frame-ancestors
+# inside a meta tag) all stay inert until a headers-capable front serves this
+# file. Since S-web-008 (2026-12-28) the build no longer even copies it into
+# dist/ — GitHub Pages would only publish it as a fetchable file, never read it
+# as config, and the copy read as false enforcement (curl -I probe same day:
+# headers absent on every response, /_headers returned 200). This stays an OPEN
 # owner-decision row — see "HOST-CONFIG TODO — tracked owner decision" in
 # README.md (single authority for the front/move/accept choice and its stamp);
 # do not restate the decision options here, only this pointer.

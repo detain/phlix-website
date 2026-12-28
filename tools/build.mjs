@@ -617,21 +617,17 @@ const urls = sitemapUrls(null, ROOT);
 writeFileSync(join(DIST, 'sitemap.xml'), buildSitemap(urls, ROOT), 'utf8');
 writeFileSync(join(DIST, 'robots.txt'), robotsTxt(), 'utf8');
 
-// The `_headers` file is emitted for a headers-supporting origin only (it is
-// inert on GitHub Pages — kept because it is the config to activate if the
-// site is ever fronted by Cloudflare). The live, shipped policy is the meta
-// tag injected above; both forms come from tools/csp.mjs.
-if (existsSync(resolve(ROOT, '_headers'))) {
-  // Comment-stripped copy: the authoring prose (host caveat, measurement
-  // notes) stays in the repo file; the deployed artifact carries directives only.
-  const stripped = readFileSync(resolve(ROOT, '_headers'), 'utf8')
-    .split('\n')
-    .filter((l) => !/^\s*#/.test(l))
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .replace(/^\n+/, '');
-  writeFileSync(join(DIST, '_headers'), stripped, 'utf8');
-}
+// S-web-008 (finding phlix-website-009): the build deliberately does NOT copy
+// `_headers` into dist/. GitHub Pages ignores the file as configuration yet
+// serves any file in dist/, so the deployed copy was publicly fetchable at
+// /_headers — comment-stripped, reading as bare enforced directives with none
+// of the root file's host caveat. A curl -I probe on 2026-12-28 confirmed the
+// live shape: the three headers absent from every response while /_headers
+// returned 200. That artifact claimed an enforcement the host cannot deliver;
+// it is retired. The live, shipped policy remains the meta tag injected above
+// (tools/csp.mjs), and the root `_headers` stays checked in as the exact
+// config to activate on the day a headers-capable front exists — see the
+// README "HOST-CONFIG TODO — tracked owner decision" row.
 
 const builtCount = kitSummaries.filter((k) => k.built).length;
 const themed404Count = Object.values(errorKits).filter((k) => k.has404).length;
