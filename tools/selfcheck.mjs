@@ -333,15 +333,15 @@ function checkSite(slug) {
   if (!existsSync(join(dir, 'img', 'og.png'))) fail('img/og.png is missing');
 
   // 13. Required per-site docs (§9).
-  for (const doc of ['SITE.md', 'BUILD_LOG.md', 'robots.txt', 'sitemap.xml']) {
+  // S-web-029 (finding phlix-website-030): robots.txt + sitemap.xml left this
+  // list. RFC 9309 fetches robots.txt — and its `Sitemap:` line — at the HOST
+  // root only, so per-kit copies in the source tree were inert bytes that only
+  // rotted (the phlix-website-016/-017 census); they are pruned from sites/
+  // and dropped by tools/build.mjs keepInSite. The crawler surfaces that ship
+  // are all build-generated: dist/robots.txt + dist/sitemap.xml and the
+  // per-kit dist/<slug>/sitemap.xml slices.
+  for (const doc of ['SITE.md', 'BUILD_LOG.md']) {
     if (!existsSync(join(dir, doc))) fail(`missing ${doc}`);
-  }
-  // robots.txt must point at this kit's own sitemap, not the root one (§10).
-  if (existsSync(join(dir, 'robots.txt'))) {
-    const rt = readFileSync(join(dir, 'robots.txt'), 'utf8');
-    if (!rt.includes(`/${slug}/sitemap.xml`)) {
-      fail(`robots.txt does not reference /${slug}/sitemap.xml (§10)`);
-    }
   }
 
   // 14. JS budget for opt-in experience code (§2A, ~15 KB).
@@ -801,12 +801,14 @@ const SWEEP_ALLOW = [
   // as a fetchable file, never read it as config), so there is nothing here to
   // allow. A future headers-capable front re-introducing the copy re-adds it.
   {
-    // Authoring contract §10: every kit ships its own protocol trio; the root
-    // copies are the only ones crawlers functionally fetch, but per-site copies
-    // are required by check 13 below and covered by check-meta.mjs rule 3
-    // (sites/<slug>/404.html deliberately not exempt, reached via root shim).
+    // Root + per-kit protocol files. Since S-web-029 the per-kit crawler PAIRS
+    // in sites/ are gone (RFC 9309 gives a project-path robots.txt no crawler
+    // effect), but the build still emits dist/robots.txt + dist/sitemap.xml
+    // plus regenerated dist/<slug>/sitemap.xml slices, and every kit's
+    // 404.html ships — none of those is page-referenced, all are required.
+    // (check-meta.mjs rule 3 covers the 404 URLs separately.)
     re: /^(?:[^/]+\/)?(?:robots\.txt|sitemap\.xml|404\.html)$/,
-    why: 'protocol trio (authoring contract §10 / check 13 / check-meta rule 3)',
+    why: 'protocol files (build-generated root pair + per-kit sitemap slices / check-meta rule 3)',
   },
   {
     re: /^assets\/fonts\/(?:OFL\.txt|THIRD-PARTY-NOTICES\.md)$/,

@@ -23,10 +23,12 @@
 //      derived per source, not a uniform stamp. The fixture's two commits carry
 //      two different fixed dates and BOTH must show up, which is what keeps a
 //      one-date blanket from satisfying the equality vacuously.
-//   C. SHALLOW CLONE (r1 MAJOR-3): the Pages deploy builds from a depth-1
-//      checkout, where the graft commit lists the whole tree under ONE
-//      committer date — every <lastmod> would read "deployed today", the exact
-//      undifferentiated mass the feature removes. Shallow ⇒ bare.
+//   C. SHALLOW CLONE (r1 MAJOR-3): a depth-1 checkout lists the whole tree
+//      under ONE graft committer date — every <lastmod> would read "deployed
+//      today", the exact undifferentiated mass the feature removes. Shallow ⇒
+//      bare. (S-web-029: the Pages PUBLISH build now checks out with
+//      fetch-depth: 0, so the deployed map carries real per-page dates; the
+//      shallow shape stays the audit jobs' corpora and must stay bare.)
 //   D. REAL CHECKOUT SPOT: whatever this repo happens to be (full history in a
 //      dev clone, shallow in CI, absent in a tarball), the root entry's tag is
 //      either byte-equal to its own `git log -1 %cI` or absent — never any

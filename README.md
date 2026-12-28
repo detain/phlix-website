@@ -67,8 +67,6 @@ phlix-website/
 │   ├── 404.html
 │   ├── SITE.md               kit brief the site was built from
 │   ├── BUILD_LOG.md
-│   ├── robots.txt
-│   ├── sitemap.xml
 │   ├── css/
 │   ├── js/
 │   ├── img/                  site-specific brand artwork
@@ -366,21 +364,37 @@ references may exist in either policy form or on the gallery page.
 
 Nothing in this repo records whether the site is registered and verified in
 Google Search Console, so the estate cannot tell whether the published sitemap
-is consumed at all. The sitemap and `robots.txt` carry the correct pointers —
-`Sitemap:` lives in every generated `robots.txt`, and site-wide and per-kit
-sitemaps carry per-page `<lastmod>` values derived from each source page's git
+is consumed at all. The repo-side signals are now honest about their real
+surface (S-web-029, finding `phlix-website-030`): RFC 9309 gives `robots.txt` —
+and the `Sitemap:` line inside it — crawler meaning only at the **host root**,
+and GitHub Pages serves this project at a path (`<host>/<repo>/…`), so the
+`Sitemap:` pointer in the build-generated `dist/robots.txt` is itself only read
+if the property is ever served from a domain root. The 138 committed
+per-kit `sites/<slug>/robots.txt` + `sitemap.xml` pairs were therefore measured
+cruft — never fetched, and rotting silently (the `phlix-website-016`/`-017`
+census) — and are pruned; `tools/build.mjs` `keepInSite` drops the names so
+they cannot ride back in, and `tools/scaffold-new-variants.mjs` no longer
+writes them. What still ships, all build-generated from what actually builds:
+`dist/robots.txt` + `dist/sitemap.xml` at the deploy root, and a regenerated
+`dist/<slug>/sitemap.xml` slice per emitted kit. Site-wide and per-kit maps
+carry per-page `<lastmod>` values derived from each source page's git
 committer date (`git log -1 --format=%cI`) **when the build runs from a
-full-history git checkout** — there a re-crawl sees a real freshness signal
-instead of 645 undifferentiated entries across near-identical kits. Shallow
-checkout builds (how the Pages deploy runs) and fixture builds emit the bare
-`<loc>` form instead: a one-graft-date clone would stamp every page "deployed
-today", which is noise dressed as signal, and an absent tag beats a false one.
+full-history git checkout** — and since S-web-029 the Pages publish build
+(`build` job, `.github/workflows/pages.yml`) is exactly that: it checks out
+with `fetch-depth: 0`, so the DEPLOYED map carries the freshness signal the
+README used to describe only for dev clones. Shallow audit builds (the
+`gates`/`lighthouse` legs) and fixture builds still emit the bare `<loc>`
+form: a one-graft-date clone would stamp every page "deployed today", which
+is noise dressed as signal, and an absent tag beats a false one.
 `test/sitemap-lastmod.test.mjs` gates both shapes. Whether anyone is listening
 is an **owner action outside the repo**: register the property (DNS TXT on the
 origin is the GitHub-Pages-compatible path), submit `<site.url>/sitemap.xml`,
 and stamp the outcome and date on this row — mirroring how the HOST-CONFIG TODO
 above is kept honest. Until a stamp lands, treat every SEO signal in this repo
-as best-effort-by-crawl, not Console-confirmed.
+as best-effort-by-crawl, not Console-confirmed. On today's project-path host
+the only crawler-facing lever left is host-level (Search Console property on
+the domain, or a move to a custom-domain root, which is the same front/move
+decision the HOST-CONFIG TODO above records).
 
 ## Trademarks and nominative use
 

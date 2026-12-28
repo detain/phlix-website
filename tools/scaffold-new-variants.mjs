@@ -28,7 +28,9 @@
  * and dev-server / preview-all (live render via render.mjs).
  *
  * Per variant it writes: css/{base,theme,components}.css, js/main.js,
- * img/logo.svg, the 8 pre-rendered HTML pages, robots.txt, sitemap.xml.
+ * img/logo.svg, the 8 pre-rendered HTML pages. (robots.txt + sitemap.xml
+ * dropped at S-web-029 — per-kit crawler pairs are inert per RFC 9309; the
+ * build generates every crawler surface that ships.)
  *
  * Theming is derived entirely from the kit's brand tokens:
  *   - colors  -> a light/dark palette (bg/text/accent + derived muted/border/surface/cta)
@@ -565,12 +567,6 @@ function logoSvg(pal) {
 `;
 }
 
-const sitemapXml = (slug) => `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${PAGES.map((p) => `  <url><loc>/variants/${slug}/${p === 'index' ? '' : p + '.html'}</loc></url>`).join('\n')}
-</urlset>
-`;
-
 /* ── HTML templating (self-contained; flat classes match the CSS above) ──── */
 const esc = (s) =>
   String(s ?? '')
@@ -808,8 +804,11 @@ for (const slug of allSlugs) {
   writeFileSync(resolve(dir, 'css/components.css'), componentsCss(kit));
   writeFileSync(resolve(dir, 'js/main.js'), mainJs);
   writeFileSync(resolve(dir, 'img/logo.svg'), logoSvg(pal));
-  writeFileSync(resolve(dir, 'robots.txt'), 'User-agent: *\nAllow: /\n');
-  writeFileSync(resolve(dir, 'sitemap.xml'), sitemapXml(slug));
+  // S-web-029 (finding phlix-website-030): no per-kit robots.txt / sitemap.xml
+  // any more. RFC 9309 fetches robots.txt (and reads its `Sitemap:` line) at
+  // the host root only, so a kit-directory pair is inert bytes; the crawler
+  // surfaces are build-generated (dist/robots.txt, dist/sitemap.xml and the
+  // per-kit dist/<slug>/sitemap.xml slices).
   for (const page of PAGES)
     writeFileSync(resolve(dir, `${page}.html`), buildPage(slug, CONTENT, page, pal, kit, arch));
   count++;

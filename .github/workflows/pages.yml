@@ -232,7 +232,17 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
+      # S-web-029 (finding phlix-website-030): THIS checkout is the publish
+      # path, so it carries `fetch-depth: 0`. tools/gen-sitemap.mjs derives
+      # each <lastmod> from `git log` and ships the bare <loc> form when the
+      # checkout is shallow (default depth 1) — so before this input existed,
+      # the deployed sitemap NEVER carried the freshness signal the README
+      # described. Full history makes the deployed map's promise true; the
+      # gates/lighthouse jobs above stay shallow on purpose — their dists are
+      # audit corpora, never published.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24

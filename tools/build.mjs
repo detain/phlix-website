@@ -613,7 +613,15 @@ checkTokensLinks(DIST, tokensInject.siteDirs);
 // the tree it just built — and buildSitemap's <lastmod> walk reads that foreign
 // history too (r1 MAJOR-2: the root-gallery entry leaked the real checkout's
 // index.html date into a /tmp fixture's sitemap).
-const urls = sitemapUrls(null, ROOT);
+//
+// This root pair is the ONLY crawler surface the deploy emits (S-web-029,
+// finding phlix-website-030): RFC 9309 reads `Sitemap:` from the host-root
+// robots.txt alone, so the committed per-kit `sites/<slug>/robots.txt` +
+// `sitemap.xml` pairs this used to leave to keepInSite were inert bytes that
+// rotted silently — they are pruned from the source tree, and the per-kit
+// dist/<slug>/sitemap.xml slices below are regenerated from THIS build every
+// time, never copied from a stale committed file.
+const urls = sitemapUrls(ROOT);
 writeFileSync(join(DIST, 'sitemap.xml'), buildSitemap(urls, ROOT), 'utf8');
 writeFileSync(join(DIST, 'robots.txt'), robotsTxt(), 'utf8');
 
@@ -792,10 +800,13 @@ if (missingOg.length) {
 //      SLICE of this build's root walker. The committed per-kit sources used to
 //      ship verbatim through keepInSite and were never regenerated — they still
 //      advertised pages that never existed, other kits' URLs, and noindex 404
-//      pages. Build output now overwrites the stale copy in dist/; the source
-//      file stays the regen-agent's authored-pages artifact (gen-sitemap --site),
-//      pinned by test/sitemap-per-kit.test.mjs. A built kit owning zero <loc> in
-//      the list that describes it is a walker/prefix fork, not a fluke — throw.
+//      pages. keepInSite now drops those committed names outright (S-web-029
+//      pruned the per-kit crawler pairs from sites/: RFC 9309 gives a
+//      project-path robots.txt no crawler effect at all), and this leg is the
+//      second line of defense: the slice is regenerated from THIS build every
+//      time, pinned by test/sitemap-per-kit.test.mjs. A built kit owning zero
+//      <loc> in the list that describes it is a walker/prefix fork, not a
+//      fluke — throw.
 //  (B) every shipped 404 landing keeps the template discipline the audit found
 //      missing on seven kits: a noindex robots meta (error pages must not get
 //      indexed) and an <h1> (the code headline is the page's landmark). Kits
@@ -1149,6 +1160,15 @@ function keepInSite(src) {
   const base = basename(src);
   if (base.startsWith('.')) return false;
   if (base === 'reviews') return false;
+  // S-web-029 (finding phlix-website-030): the per-kit crawler pairs were
+  // pruned out of sites/, and this leg keeps the prune durable. RFC 9309
+  // fetches robots.txt — and reads its `Sitemap:` line — at the HOST root
+  // only, so a kit-directory copy is inert bytes wherever it ships; and a
+  // committed per-kit sitemap.xml is exactly the stale-artifact class the
+  // phlix-website-016/-017 census convicted. The crawler surfaces that mean
+  // something are all build-generated: dist/robots.txt + dist/sitemap.xml
+  // (the host-root pair) and the regenerated dist/<slug>/sitemap.xml slices.
+  if (base === 'robots.txt' || base === 'sitemap.xml') return false;
   // Directories are walked (their files are judged individually); everything
   // else must carry a known-deployable extension. An allowlist, not a name
   // denylist: a new authoring stray (NOTES.md, README.md, ...) stays out of

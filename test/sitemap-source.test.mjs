@@ -38,8 +38,9 @@
 //   2. An authored-but-kitless site is absent from the sitemap — the whole point
 //      of the change, and non-vacuous by construction.
 //   3. A build run against a fixture describes the FIXTURE, never this checkout.
-//   4. `--site <slug>` still reads the SOURCE tree — a regen agent writes a
-//      per-kit sitemap before any build exists.
+//   4. The `--site <slug>` regen mode is GONE (S-web-029, finding
+//      phlix-website-030): per-kit crawler pairs in the source tree are inert
+//      per RFC 9309, so the CLI refuses the flag instead of writing one.
 //   5. An empty dist/ THROWS instead of emitting a zero-entry <urlset>, with a
 //      control arm proving the same call succeeds once dist/ has a page.
 //   6. The site-wide sitemap carries the root gallery (`SITE_URL/`) exactly
@@ -221,17 +222,26 @@ test('a build aimed at a fixture describes the fixture, not this checkout', () =
   assert.deepEqual([...slugs].sort(), DEPLOYED.slice().sort());
 });
 
-test('--site <slug> still reads the source tree, not dist/', () => {
-  // The discriminating case is a slug that exists in sites/ but NOT in dist/:
-  // a dist/ scan returns nothing for it, a sites/ scan returns its pages.
-  const dir = makeFixture({ deployed: DEPLOYED, authoredOnly: AUTHORED_ONLY });
-  assert.equal(runBuild(dir).code, 0);
-
-  const slug = AUTHORED_ONLY[0];
-  const urls = sitemapUrls(slug, dir);
-  assert.ok(urls.length > 0, `sitemapUrls('${slug}') returned nothing — it is reading dist/`);
-  assert.ok(urls.every((u) => u.startsWith(`${SITE_URL}/${slug}/`)));
-  assert.ok(!urls.some((u) => u.endsWith('/404.html')));
+test('--site <slug> is refused: the per-kit regen mode was pruned at S-web-029', () => {
+  // The mode used to write sites/<slug>/{sitemap.xml,robots.txt} — pairs RFC
+  // 9309 gives no crawler effect on a project-path host, and which rotted
+  // silently (phlix-website-016/-017). The CLI must fail LOUD with an
+  // explanation, not write the files back into existence.
+  let code = 0;
+  let out;
+  try {
+    out = execFileSync(
+      process.execPath,
+      [join(ROOT, 'tools', 'gen-sitemap.mjs'), '--site', 'alpha-kit'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+  } catch (e) {
+    code = e.status ?? 1;
+    out = `${e.stdout ?? ''}${e.stderr ?? ''}`;
+  }
+  assert.notEqual(code, 0, 'gen-sitemap --site exited 0 — it still writes per-kit crawler pairs');
+  assert.match(out, /--site was removed/);
+  assert.match(out, /RFC 9309/);
 });
 
 test('an empty dist/ throws instead of emitting a zero-entry sitemap', () => {
@@ -239,19 +249,19 @@ test('an empty dist/ throws instead of emitting a zero-entry sitemap', () => {
   tempRoots.push(dir);
   mkdirSync(join(dir, 'dist'), { recursive: true });
 
-  assert.throws(() => sitemapUrls(null, dir), /Refusing to emit an empty sitemap/);
+  assert.throws(() => sitemapUrls(dir), /Refusing to emit an empty sitemap/);
 
   // Control arm: the same call against the same root succeeds the moment dist/
   // has a page, so the throw above is caused by emptiness and nothing else.
   mkdirSync(join(dir, 'dist', 'only-site'), { recursive: true });
   writeFileSync(join(dir, 'dist', 'only-site', 'index.html'), page, 'utf8');
-  assert.deepEqual(sitemapUrls(null, dir), [`${SITE_URL}/only-site/`]);
+  assert.deepEqual(sitemapUrls(dir), [`${SITE_URL}/only-site/`]);
 
   // m4: with the root gallery artifact present, the site-wide list carries
   // `${SITE_URL}/` exactly once alongside the kit pages. The arm above proves
   // no root entry is invented when dist/index.html does not exist.
   writeFileSync(join(dir, 'dist', 'index.html'), page, 'utf8');
-  assert.deepEqual(sitemapUrls(null, dir), [`${SITE_URL}/`, `${SITE_URL}/only-site/`]);
+  assert.deepEqual(sitemapUrls(dir), [`${SITE_URL}/`, `${SITE_URL}/only-site/`]);
 
   // A root-only dist (zero kit pages) is still a describable site: the gallery
   // itself ships, so the empty-sitemap refusal must not fire for it.
@@ -259,5 +269,5 @@ test('an empty dist/ throws instead of emitting a zero-entry sitemap', () => {
   tempRoots.push(solo);
   mkdirSync(join(solo, 'dist'), { recursive: true });
   writeFileSync(join(solo, 'dist', 'index.html'), page, 'utf8');
-  assert.deepEqual(sitemapUrls(null, solo), [`${SITE_URL}/`]);
+  assert.deepEqual(sitemapUrls(solo), [`${SITE_URL}/`]);
 });

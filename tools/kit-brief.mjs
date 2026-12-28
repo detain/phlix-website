@@ -644,7 +644,6 @@ p(`## Before you report`);
 p();
 p('```bash');
 p(`node tools/gen-og.mjs --site ${slug}`);
-p(`node tools/gen-sitemap.mjs --site ${slug}`);
 p(`node tools/selfcheck.mjs --site ${slug}      # must PASS`);
 p(`node tools/render-check.mjs --site ${slug}   # must PASS (takes a few minutes)`);
 p('```');

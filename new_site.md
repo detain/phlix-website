@@ -69,8 +69,6 @@ sites/<slug>/
 │   ├── favicon.svg         square favicon (brand primary color)
 │   ├── og.png              1200×630 social share image (or og.svg → png)
 │   └── PROMPTS.md          exact prompts that (re)generate every image asset
-├── robots.txt              references the site's sitemap
-├── sitemap.xml             one <url> per page, absolute canonical URLs
 ├── SITE.md                 human design rationale (concept, palette, type, motion)
 └── BUILD_LOG.md            what was built + any deviations/notes
 ```
@@ -490,8 +488,12 @@ Vanilla, dependency-free, `defer`-loaded. Responsibilities:
 - Descriptive anchor text (no "click here").
 - **JSON-LD** `SoftwareApplication` block on the home page (name, description,
   applicationCategory, operatingSystem, offers/price=0, license).
-- Each site ships its own **`sitemap.xml`** (all 8 canonical pages, absolute URLs
-  — **not** `404.html`, which is `noindex`) and **`robots.txt`** referencing it.
+- No per-kit `sitemap.xml` / `robots.txt` to author (S-web-029): RFC 9309
+  fetches `robots.txt` — and reads its `Sitemap:` line — at the **host root**
+  only, so kit-directory copies were inert. The build generates every crawler
+  surface that ships: `dist/robots.txt` + `dist/sitemap.xml` (host root) and a
+  regenerated `dist/<slug>/sitemap.xml` slice per emitted kit, all derived from
+  what actually builds — authored-but-kitless pages never appear.
 
 ---
 
@@ -618,7 +620,7 @@ config; prefix deliberately-unused params with `_`). Do not mix stylelint majors
 
 A brand-kit site is **done** only when **all** are true:
 
-1. All 8 pages + `404.html` (§2A) + css/js/img + robots.txt + sitemap.xml +
+1. All 8 pages + `404.html` (§2A) + css/js/img +
    SITE.md + BUILD_LOG.md exist and validate.
 2. `npm run lint`, `npm run linkcheck`, and `npm run a11y` pass clean.
 3. **Accessibility** WCAG 2.2 AA met (§12); **SEO** complete (§10); **social
@@ -717,10 +719,9 @@ rasterised `og.png` in the meta. Regenerate just your own kit:
 
 ```bash
 node tools/gen-og.mjs --site <slug>
-node tools/gen-sitemap.mjs --site <slug>
 ```
 
-Both flags were added for this program precisely so you never have to write
+The flag was added for this program precisely so you never have to write
 outside your own directory. Requires `librsvg2-bin` (`rsvg-convert`); ImageMagick's
 internal SVG renderer cannot handle the brand SVGs' patterns and filters.
 

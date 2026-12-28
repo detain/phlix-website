@@ -1,14 +1,15 @@
 // Guard: per-kit sitemaps are prefixed slices of the walker that describes them,
-// and the S-website-15 build gates (per-kit emission, 404 discipline,
-// deployed-only links) really fire.
+// the S-website-15 build gates (per-kit emission, 404 discipline,
+// deployed-only links) really fire, and no per-kit crawler pair exists in the
+// source tree any more.
 //
 // Run with `npm run test:unit` (`node --test "test/**/*.test.mjs"`), which the
 // `unit` job in .github/workflows/lint.yml executes on every push and PR — on a
 // CLEAN CHECKOUT, so every build-behaviour test here constructs its own fixture
 // and runs the REAL tools/build.mjs against it, exactly like test/sitemap-source.test.mjs
-// establishes. The one test that reads this checkout's real files (the source
-// sitemap census, T1) needs no build: committed `sites/<slug>/sitemap.xml` exist
-// in the checkout itself.
+// establishes. The two census tests (T1) read this checkout's real `sites/`
+// directly: they assert the ABSENCE of committed crawler pairs, which needs no
+// build.
 //
 // WHY THIS FILE EXISTS
 // --------------------
@@ -21,14 +22,17 @@
 // index page card once pointed at a site directory that is never deployed.
 //
 // The cure has three legs, each pinned here:
-//   1. The build now overwrites every emitted kit's dist/sitemap.xml with the
-//      slice of its own `<loc>`s from the root walker — stale source copies
-//      cannot ship. (Exact page-set per kit, discriminated against the other
-//      kit's pages and against the root list.)
-//   2. The committed source sitemaps themselves are regenerated to the same
-//      canonical walker form and stay pinned: every `<loc>` carries its own
-//      slug, no 404 pages — with a planted-bad-loc control proving the
-//      validator is not vacuous.
+//   1. The build regenerates every emitted kit's dist/sitemap.xml as the slice
+//      of its own `<loc>`s from the root walker — a stale copy cannot ship.
+//      (Exact page-set per kit, discriminated against the other kit's pages and
+//      against the root list.)
+//   2. S-web-029 (finding phlix-website-030) pruned the source pairs outright:
+//      RFC 9309 fetches robots.txt — and reads its `Sitemap:` line — at the
+//      HOST root only, so 138 committed `sites/<slug>/robots.txt` +
+//      `sitemap.xml` pairs were inert bytes that rotted silently. The census is
+//      now an ABSENCE law, `keepInSite` drops the two names so a stray cannot
+//      ride the copy into dist/, and the regen tool (`gen-sitemap --site`) is
+//      gone. A planted stale pair still cannot ship (T3).
 //   3. The two template gates fire on planted defects: a themed 404 without
 //      noindex/<h1>, and a shipped page linking an undeployed slug.
 
@@ -85,8 +89,10 @@ function sitemapLocs(file) {
 /**
  * Minimal buildable project root, same shape as test/sitemap-source.test.mjs's
  * fixture, plus deliberate-defect switches for the gate tests:
- *  - staleSitemap: commit a hand-rotted sitemap.xml into that kit's SOURCE dir
- *    (the disease: shipped verbatim unless the build overwrites it);
+ *  - staleSitemap: commit a hand-rotted per-kit crawler PAIR (sitemap.xml +
+ *    robots.txt) into that kit's SOURCE dir — the disease S-web-029 pruned,
+ *    planted here to prove keepInSite + the regenerated slice keep it out of
+ *    dist/ even if someone re-authors one;
  *  - badThemed404: give that kit a 404.html without noindex/<h1>;
  *  - deadLinkIn: give that kit's about.html an href to `${deadTarget}/`.
  */
@@ -122,12 +128,18 @@ function makeFixture({
     );
     if (staleSitemap === slug) {
       // The historical disease, committed verbatim: a foreign slug, a 404 page,
-      // and none of this kit's real pages.
+      // and none of this kit's real pages — plus the inert robots.txt whose
+      // `Sitemap:` line pointed at that rotted map.
       writeFileSync(
         join(dir, 'sites', slug, 'sitemap.xml'),
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
           `  <url>\n    <loc>${SITE_URL}/some-other-era/</loc>\n  </url>\n` +
           `  <url>\n    <loc>${SITE_URL}/${slug}/404.html</loc>\n  </url>\n</urlset>\n`,
+        'utf8',
+      );
+      writeFileSync(
+        join(dir, 'sites', slug, 'robots.txt'),
+        `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/${slug}/sitemap.xml\n`,
         'utf8',
       );
     }
@@ -165,56 +177,57 @@ function runBuild(cwd) {
 const DEPLOYED = ['alpha-kit', 'beta-kit'];
 const AUTHORED_ONLY = ['gamma-authored'];
 
-test('every committed sites/<slug>/sitemap.xml is slug-prefixed and 404-free (source census)', () => {
-  // This is the pin the step demands: no per-kit sitemap loc lacks its slug.
-  // Reads the CHECKOUT (committed artifacts), so it is meaningful on a clean
-  // CI checkout with no build — the files under test ARE the inputs.
-  const files = globSync('sites/*/sitemap.xml', { cwd: ROOT }).sort();
-  assert.ok(files.length > 0, 'no committed per-kit sitemaps to census');
-  const offenders = [];
-  for (const rel of files) {
-    const slug = rel.split('/')[1];
-    const violations = locViolations(readFileSync(join(ROOT, rel), 'utf8'), slug);
-    if (violations.length) offenders.push(`${rel}:\n    ${violations.join('\n    ')}`);
-  }
-  assert.deepEqual(offenders, [], `${offenders.length} committed sitemap(s) break the per-kit law`);
-});
-
-test('the census validator convicts a planted bad loc (non-vacuity of the pin above)', () => {
-  // Without this control the test above could be silently unfalsifiable: an
-  // empty file list, a wrong glob, or a validator that never returns findings
-  // all read as "green" while the disease ships.
-  const anyReal = globSync('sites/*/sitemap.xml', { cwd: ROOT }).sort()[0];
-  assert.ok(anyReal, 'no committed per-kit sitemaps to plant against');
-  const slug = anyReal.split('/')[1];
-  const good = readFileSync(join(ROOT, anyReal), 'utf8');
+test('no committed sites/<slug>/robots.txt or sitemap.xml exists (S-web-029 absence census)', () => {
+  // The pairs were pruned: RFC 9309 fetches robots.txt — and reads its
+  // `Sitemap:` line — at the HOST root only, so a project-path kit directory's
+  // copies are inert bytes, and the committed maps rotted silently (the
+  // phlix-website-016/-017 census). This pins the prune on the CHECKOUT, so it
+  // is meaningful on a clean CI checkout with no build — the files under test
+  // are the ones a stray regen could re-commit.
+  const sitemaps = globSync('sites/*/sitemap.xml', { cwd: ROOT }).sort();
+  const robots = globSync('sites/*/robots.txt', { cwd: ROOT }).sort();
+  // Non-vacuity: the census globs a tree that genuinely holds site dirs, so an
+  // empty answer means "pruned", not "the glob never matched anything".
+  const siteDirs = globSync('sites/*/index.html', { cwd: ROOT });
+  assert.ok(siteDirs.length > 0, 'no sites/ tree to census — the pin would be vacuous');
   assert.deepEqual(
-    locViolations(good, slug),
+    sitemaps,
     [],
-    'the real file the tooth plants into is not canonical',
+    `${sitemaps.length} committed per-kit sitemap(s) survived the prune`,
   );
-  const planted = good.replace(/<loc>[^<]+<\/loc>/, `<loc>${SITE_URL}/planted-foreign-slug/</loc>`);
-  const violations = locViolations(planted, slug);
-  assert.ok(violations.length > 0, 'validator waved through a planted foreign-slug loc');
-  // A planted 404 page must be convicted by the same law.
-  const planted404 = good.replace(/<loc>[^<]+<\/loc>/, `<loc>${SITE_URL}/${slug}/404.html</loc>`);
-  assert.ok(
-    locViolations(planted404, slug).some((v) => v.includes('404')),
-    'validator waved through a planted 404 loc',
-  );
+  assert.deepEqual(robots, [], `${robots.length} committed per-kit robots.txt survived the prune`);
 });
 
-test('the build overwrites stale per-kit sitemaps with exact per-kit slices of the walker', () => {
+test('keepInSite drops a re-committed crawler pair, and the shipped per-kit map is the regenerated slice', () => {
+  // The absence census above can only watch the checkout; this proves the
+  // durable half of the law — a planted pair in the SOURCE tree cannot ship.
+  // Before S-web-029 the stale copy rode keepInSite verbatim into dist/ (the
+  // validator below convicted exactly that content, so the plant is the real
+  // disease, not a strawman).
   const dir = makeFixture({
     deployed: DEPLOYED,
     authoredOnly: AUTHORED_ONLY,
     staleSitemap: 'alpha-kit',
   });
+  // Prove the input exists in sites/ before the build judges it.
+  assert.ok(existsSync(join(dir, 'sites', 'alpha-kit', 'sitemap.xml')));
+  assert.ok(existsSync(join(dir, 'sites', 'alpha-kit', 'robots.txt')));
+  // And the planted map is what the validator convicts — non-vacuity of the
+  // slice checks below.
+  assert.ok(
+    locViolations(readFileSync(join(dir, 'sites', 'alpha-kit', 'sitemap.xml'), 'utf8'), 'alpha-kit')
+      .length > 0,
+    'the planted stale sitemap is not actually defective — the build test is vacuous',
+  );
+
   const built = runBuild(dir);
   assert.equal(built.code, 0, `expected a clean build, got:\n${built.out}`);
 
-  // The stale committed copy really was in the source tree and shipped into
-  // dist/ before this law existed — prove the input, then prove the overwrite.
+  // The inert robots.txt is never copied; the committed sitemap never survives.
+  assert.ok(
+    !existsSync(join(dir, 'dist', 'alpha-kit', 'robots.txt')),
+    'keepInSite shipped a per-kit robots.txt — RFC 9309-inert bytes on the public host',
+  );
   const alphaXml = join(dir, 'dist', 'alpha-kit', 'sitemap.xml');
   assert.ok(existsSync(alphaXml), 'the build emitted no per-kit sitemap for alpha-kit');
   const alphaLocs = sitemapLocs(alphaXml);
@@ -224,9 +237,10 @@ test('the build overwrites stale per-kit sitemaps with exact per-kit slices of t
     'alpha-kit sitemap is not the exact slice of its own shipped pages',
   );
   assert.ok(
-    !alphaLocs.some((u) => u.includes('planted-foreign-slug') || u.includes('some-other-era')),
+    !alphaLocs.some((u) => u.includes('some-other-era') || u.endsWith('/404.html')),
     'the stale committed sitemap survived the build into dist/',
   );
+  assert.deepEqual(locViolations(readFileSync(alphaXml, 'utf8'), 'alpha-kit'), []);
 
   // Both kits slice independently: alpha's file must not carry beta's pages and
   // vice versa (a root-list copy into each kit would satisfy "a sitemap exists"
