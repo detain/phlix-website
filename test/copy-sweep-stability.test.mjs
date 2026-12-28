@@ -108,6 +108,20 @@
 //        license spellings, a license-less node, an @graph-nested node, a
 //        non-app node carrying a license), reports an unparseable block without
 //        rewriting it, and a re-run is a no-op.
+//   LAW 13 (P23 footer attribution SSOT — website-033, S-web-032) — REGRESSION.
+//        ONE attribution template corpus-wide: every shipped copyright head
+//        speaks `© {{YEAR}} Phlix` — zero literal-year heads (the January
+//        time-bomb the finding measured at 1,105 files), zero personal
+//        `Joe Huss` heads, zero maintainer emails on the HTML surface outside
+//        the @copyright source-header class, and zero `email` keys in any
+//        shipped JSON-LD block (the contactPoint scraper surface the owner
+//        ruling replaced with the GitHub/disclosure routes). The arms keep
+//        their teeth on planted drift (a personal head carrying the entity
+//        email, a bare personal head, a year range, a literal-year project
+//        head), the contact wire convicts a planted mailto by name without
+//        rewriting it, and a re-run is a no-op. The @copyright header is a
+//        CONTROL: header copy survives a live sweep byte-identical and silent
+//        on both counters — the carve is never accidental inertness.
 //
 // STATED BOUNDARIES (disclosed, not hidden): law 1 proves zero-COUNTER
 // stability; laws 2/4 prove zero-WRITE stability on copies. A counter that
@@ -182,6 +196,11 @@ const MUTATING_COUNTERS = [
   // P22 (website-028, S-web-027): the ld+json normalization arm — non-zero
   // means a live run would still rewrite a JSON-LD description or license.
   'ldJsonCured',
+  // P23 (website-033, S-web-032): the footer attribution SSOT arms — non-zero
+  // means a live run would still re-cast a footer head (personal attribution
+  // or a rotting literal year).
+  'footerAttribution',
+  'footerYearTokens',
 ];
 
 function runTool(cwd, extraArgs) {
@@ -1304,6 +1323,233 @@ test('law 12: every shipped SoftwareApplication node speaks the SSOT description
     // Idempotence — REGRESSION. Re-running is a no-op (the acceptance clause).
     const again = runTool(dir, ['--dry-run']);
     assert.equal(again.ldJsonCured, 0, 'the ld+json arm is not idempotent');
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+});
+
+// ── LAW 13 ────────────────────────────────────────────────────────────────────
+// P23 (website-033, S-web-032): the footer attribution SSOT. The owner ruling
+// of 2026-12-28 (RULINGS.tsv bulk go) decided all three of the finding's axes
+// — one attribution form, the rolling build token on every head, and REPLACE
+// the maintainer email on the public surface — and this law pins each decision
+// corpus-wide, keeps the two sweep arms and the contact wire honest, and
+// controls the @copyright header carve so the email exemption can never be
+// silent inertness.
+const HTML_CARRIERS = TOOL_GLOBS.filter((rel) => rel.endsWith('.html'));
+
+test('law 13: one footer attribution template corpus-wide, the arms keep their teeth, the header carve is a control, and the wire never rewrites (S-web-032)', () => {
+  // ── corpus pins — REGRESSION. The shipped HTML surface speaks one form.
+  let heads = 0;
+  let literalHeads = 0;
+  let personalHeads = 0;
+  let offTemplateHeads = [];
+  let emailLinesOffClass = [];
+  for (const rel of HTML_CARRIERS) {
+    const t = readFileSync(join(ROOT, rel), 'utf8');
+    for (const m of t.matchAll(/(?:©|&copy;)\s*(\{\{YEAR\}\}|20\d\d)/g)) {
+      heads++;
+      if (m[1] !== '{{YEAR}}') literalHeads++;
+    }
+    for (const m of t.matchAll(/(?:©|&copy;)[^<\n]{0,40}Joe\s+Huss/g)) {
+      personalHeads++;
+    }
+    for (const m of t.matchAll(/(?:©|&copy;)\s*\{\{YEAR\}\}\s*([A-Za-zÀ-ɏ]+)/g)) {
+      if (m[1] !== 'Phlix') offTemplateHeads.push(`${rel}: ${m[1]}`);
+    }
+    t.split('\n').forEach((line, i) => {
+      if (line.includes('detain@interserver.net') && !line.includes('@copyright')) {
+        emailLinesOffClass.push(`${rel}:${i + 1}`);
+      }
+    });
+  }
+  assert.ok(
+    heads >= 1100,
+    `the ©-head census sees ${heads} heads, under the 1100 floor (measured 1,160 at the S-web-032 tip) — the scan went blind`,
+  );
+  assert.equal(
+    literalHeads,
+    0,
+    `${literalHeads} literal-year © head(s) still rot in January — the P23 year arm lost its perimeter`,
+  );
+  assert.equal(
+    personalHeads,
+    0,
+    `${personalHeads} personal "Joe Huss" © head(s) still ship — the attribution SSOT regrew`,
+  );
+  assert.deepEqual(
+    offTemplateHeads,
+    [],
+    `every © {{YEAR}} head must name Phlix, off-template: ${offTemplateHeads.join(', ')}`,
+  );
+  assert.deepEqual(
+    emailLinesOffClass,
+    [],
+    `maintainer email published on the HTML surface outside the @copyright header class: ${emailLinesOffClass.join(', ')}`,
+  );
+  // The JSON-LD scraper surface: the ruling REPLACED the contact email, so no
+  // shipped entity graph may carry an `email` key (the one hand-authored
+  // contactPoint node went by hand in the same commit as the P23 arms).
+  for (const rel of HTML_CARRIERS) {
+    assert.doesNotMatch(
+      readFileSync(join(ROOT, rel), 'utf8'),
+      /"email"\s*:/,
+      `${rel} still publishes an email key in its entity graph`,
+    );
+  }
+
+  // ── structural — REGRESSION. The arms exist as named constructions.
+  const src = readFileSync(TOOL, 'utf8');
+  const code = src
+    .split('\n')
+    .filter((l) => !/^\s*(?:\/\/|\*|\/\*)/.test(l))
+    .join('\n');
+  for (const name of [
+    'ATTRIB_HEAD_RE',
+    'sweepAttribution',
+    'LITERAL_YEAR_HEAD_RE',
+    'sweepYearToken',
+    'HEADER_COPYRIGHT_EMAIL_RE',
+    'KIT_AUTHORSHIP_EMAIL_RE',
+    'sweepContactEmail',
+  ]) {
+    assert.ok(
+      new RegExp(`\\b${name}\\b`).test(code),
+      `P23 construction ${name} vanished from the tool — law 13's teeth pins below can no longer convict`,
+    );
+  }
+
+  const dir = scratchTree();
+  try {
+    // ── teeth — REGRESSION. Planted drift cures to the canon, in one pass.
+    const rel = 'sites/synth/attrib.html';
+    writeFileSync(
+      join(dir, rel),
+      [
+        '<!doctype html><html><body>',
+        '<p class="footer-copyright">&copy; 2026 Joe Huss &lt;detain@interserver.net&gt;. MPL-2.0.</p>',
+        '<p>&copy; 2026 Joe Huss. Site built on the platform.</p>',
+        '<p>© 2024–2026 Joe Huss</p>',
+        '<p>© 2026 Phlix — Server and Hub under MPL-2.0.</p>',
+        '</body></html>\n',
+      ].join('\n'),
+    );
+    const dry = runTool(dir, ['--dry-run']);
+    // Three personal heads (the entity email rides the SAME match, so the
+    // contact policy lands with the attribution), one literal project head.
+    assert.equal(
+      dry.footerAttribution,
+      3,
+      `expected 3 personal-head cures, got ${dry.footerAttribution} — the attribution arm went shape-blind`,
+    );
+    assert.equal(
+      dry.footerYearTokens,
+      1,
+      `expected 1 literal-year tokenization, got ${dry.footerYearTokens}`,
+    );
+    assert.deepEqual(
+      dry.contactEmailResiduals,
+      [],
+      'the entity email must be consumed by the attribution cure, not left for the wire',
+    );
+    const live = runTool(dir);
+    assert.equal(live.footerAttribution, 3, 'live attribution count drifted from dry count');
+    assert.equal(live.footerYearTokens, 1, 'live year count drifted from dry count');
+    const cured = readFileSync(join(dir, rel), 'utf8');
+    for (const canon of [
+      '&copy; {{YEAR}} Phlix. MPL-2.0.',
+      '&copy; {{YEAR}} Phlix. Site built on the platform.',
+      '© {{YEAR}} Phlix</p>',
+      '© {{YEAR}} Phlix — Server and Hub under MPL-2.0.',
+    ]) {
+      assert.ok(cured.includes(canon), `the live sweep did not land the canon: ${canon}`);
+    }
+    assert.ok(!/Joe\s+Huss/.test(cured), 'a personal head survived its own cure');
+    assert.ok(!cured.includes('detain@interserver.net'), 'the entity email survived the cure');
+    const again = runTool(dir, ['--dry-run']);
+    assert.equal(again.footerAttribution, 0, 'the attribution cure re-matched its own output');
+    assert.equal(again.footerYearTokens, 0, 'the year tokenization is not idempotent');
+
+    // ── header carve — CONTROL. The @copyright license-header class (and the
+    // brand-kit author/maintainer keys) is source notice, not contact copy:
+    // it must survive a LIVE run byte-identical and stay silent on both
+    // counters AND the wire.
+    const headerRel = 'sites/synth/js/main.js';
+    mkdirSync(join(dir, 'sites', 'synth', 'js'), { recursive: true });
+    writeFileSync(
+      join(dir, 'sites', 'synth', 'js', 'main.js'),
+      [
+        '/**',
+        ' * synth kit.',
+        ' *',
+        ' * @copyright 2026 Joe Huss <detain@interserver.net>',
+        ' */',
+        '',
+      ].join('\n'),
+    );
+    writeFileSync(
+      join(dir, 'brand-kits', 'synth.js'),
+      [
+        'export default {',
+        '  meta: {',
+        '    author: "Joe Huss <detain@interserver.net>",',
+        '    maintainer: "Joe Huss <detain@interserver.net>",',
+        '  },',
+        '};',
+        '',
+      ].join('\n'),
+    );
+    const before = hashTree(dir, [headerRel, 'brand-kits/synth.js']);
+    const carve = runTool(dir, ['--dry-run']);
+    assert.equal(carve.footerAttribution, 0, 'the attribution arm reached into the header class');
+    assert.equal(
+      carve.footerYearTokens,
+      0,
+      'the year arm reached into the header class (or the scratch root index.html grew a © head — the synthetic carriers must stay glyph-free for this control to mean anything)',
+    );
+    assert.deepEqual(
+      carve.contactEmailResiduals,
+      [],
+      'the wire convicted the exempt source-notice class',
+    );
+    const live2 = runTool(dir);
+    assert.equal(live2.footerAttribution, 0, 'the LIVE run cured header copy');
+    const after = hashTree(dir, [headerRel, 'brand-kits/synth.js']);
+    for (const f of [headerRel, 'brand-kits/synth.js']) {
+      assert.equal(before.get(f), after.get(f), `${f} was rewritten — the carve is not inert`);
+    }
+
+    // ── the wire — REGRESSION. A contact email OUTSIDE the classes is NAMED
+    // per file, never silently rewritten (a data edit is not a text swap).
+    const wireRel = 'sites/synth/contact.html';
+    writeFileSync(
+      join(dir, wireRel),
+      [
+        '<!doctype html><html><body>',
+        '<!-- @copyright 2026 Joe Huss <detain@interserver.net> -->',
+        '<p>Support: <a href="mailto:detain@interserver.net">write us</a></p>',
+        '</body></html>\n',
+      ].join('\n'),
+    );
+    const wire = runTool(dir, ['--dry-run']);
+    assert.deepEqual(
+      wire.contactEmailResiduals,
+      [`${wireRel}: 1`],
+      `the wire must name the planted mailto once, got ${JSON.stringify(wire.contactEmailResiduals)}`,
+    );
+    assert.equal(wire.footerAttribution, 0, 'a bare mailto is not an attribution head');
+    const wireBefore = hashTree(dir, [wireRel]);
+    const live3 = runTool(dir);
+    assert.deepEqual(
+      live3.contactEmailResiduals,
+      [`${wireRel}: 1`],
+      'the wire must survive the live run — it reports, it does not invent a cure',
+    );
+    assert.equal(
+      wireBefore.get(wireRel),
+      hashTree(dir, [wireRel]).get(wireRel),
+      'the live run rewrote report-only contact copy — the wire is never a hidden sweeper',
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
   }

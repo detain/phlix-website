@@ -12,6 +12,11 @@
 //   1. The declared numbers are the seat's numbers (threshold 0.55 = the
 //      reviewer's cited cluster floor; the grandfather list is named, sorted
 //      and duplicate-free).
+//   1b. The S-web-032 re-pin (12711 -> 12869) is AUDITED, not asserted: the
+//       year fold changes no shipped text (a tokenized clone of the live
+//       corpus re-scores to the SAME total), the fold cannot launder a stale
+//       literal year, and the fold is idempotent — so the instrument leg can
+//       never be invoked twice to absorb fresh copy drift.
 //   2. The scanner CONVICTS planted shapes (identical bodies, cross-family
 //      immunity, short-page carve-out, unlisted clone, budget rise, vanished
 //      family, empty corpus) and ACQUITS the honest shapes.
@@ -29,7 +34,15 @@
 //      exist so the deploy-gate mirror law has a twin to pin.
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -88,7 +101,16 @@ test('the declared budget constants are the seat numbers', () => {
   assert.equal(SIMILARITY_THRESHOLD, 0.55, 'threshold is the reviewer-cited cluster floor');
   assert.equal(CEILING_SIMILARITY, 0.995);
   assert.equal(MIN_TRIGRAMS, 50);
-  assert.equal(BODY_NEAR_DUP_PAIR_BUDGET, 12711, 'measured 2026-12-24 at tip ea50cd1e');
+  // Founding measurement 12711 (2026-12-24, tip ea50cd1e); re-pinned UP to
+  // 12869 by the S-web-032 footer SSOT — the one audited exception, decomposed
+  // +147 instrument / +11 owner-ruled in tools/near-dup.mjs and pinned by law
+  // 1b below. The live-measurement equality law (law 3) keeps this honest: a
+  // constant that drifts from the tree goes red.
+  assert.equal(
+    BODY_NEAR_DUP_PAIR_BUDGET,
+    12869,
+    're-pinned 2026-12-28 at the S-web-032 tip (founding measurement 12711)',
+  );
   assert.deepEqual(
     [...NEAR_DUP_FAMILIES],
     [
@@ -102,6 +124,78 @@ test('the declared budget constants are the seat numbers', () => {
       'about.html',
       '404.html',
     ],
+  );
+});
+
+// ─── 1b. The S-web-032 re-pin is audited, not asserted ────────────────────────
+//
+// tools/near-dup.mjs re-pinned its only-downward budget UP 12711 -> 12869 when
+// the owner-ruled footer SSOT landed. A rise on a burn-down number is the exact
+// failure mode this gate exists to catch, so the re-pin carries its proof here
+// instead of in prose: the +147 instrument leg is reproduced from the LIVE tree
+// (tokenize every © head, re-scan, get the same total — i.e. zero shipped-text
+// change), and the fold is fenced so it cannot be waved a second time to absorb
+// fresh copy drift.
+
+/** Rewrite every ©/&copy; head on a page to the `{{YEAR}}` token, whatever its
+ *  source dialect (literal year, year range, personal or project attribution).
+ *  This is exactly what the P23 sweep does to the corpus, applied here as a
+ *  pure function so the head control needs no git access. */
+function tokenizeEveryHead(html) {
+  return String(html).replace(
+    /(©|&copy;)\s*(?:20\d\d(?:\s*[–—-]\s*20\d\d)?\s*)?(?:Joe\s+Huss\b(?:\s*(?:&lt;|<)[^<>]*(?:&gt;|>))?)?/g,
+    '$1 {{YEAR}}',
+  );
+}
+
+test('law 1b: the year fold is a measurement artifact only — the live corpus re-scored with every head tokenized measures the same total', () => {
+  const live = scanCorpus();
+  assert.equal(
+    live.totalPairs,
+    BODY_NEAR_DUP_PAIR_BUDGET,
+    'the budget must equal the live measurement (law 3 pins this too; 1b depends on it)',
+  );
+
+  // Head control: a scratch copy of the corpus in which EVERY © head speaks the
+  // token. If the fold is honest, the pair count is identical — the +147 the
+  // re-pin note attributes to the instrument is source dialect, not copy.
+  const dir = mkdtempSync(join(tmpdir(), 'neardup-fold-'));
+  tempRoots.push(dir);
+  const slugs = readdirSync(join(ROOT, 'sites'), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+  for (const slug of slugs) {
+    for (const family of NEAR_DUP_FAMILIES) {
+      const src = join(ROOT, 'sites', slug, family);
+      if (!existsSync(src)) continue;
+      const dst = join(dir, slug, family);
+      mkdirSync(dirname(dst), { recursive: true });
+      writeFileSync(dst, tokenizeEveryHead(readFileSync(src, 'utf8')));
+    }
+  }
+  const tokenized = scanCorpus({ sitesDir: dir });
+  assert.equal(
+    tokenized.totalPairs,
+    live.totalPairs,
+    `folding the year dialect moved the count (${live.totalPairs} -> ${tokenized.totalPairs}) — the fold is a boilerplate exemption, not a measurement fix, and the re-pin note is false`,
+  );
+
+  // Idempotence: re-scanning the already-tokenized scratch tree must be a
+  // fixed point (the fold cannot compound a second rise).
+  const again = scanCorpus({ sitesDir: dir });
+  assert.equal(again.totalPairs, tokenized.totalPairs, 'the fold is not idempotent');
+
+  // The fold must not launder currency: a stale LITERAL year is real shipped
+  // text and stays distinct in the fingerprint.
+  const stale = bodyText('<body><p>© 2024 Phlix</p></body>');
+  const fresh = bodyText('<body><p>© 2026 Phlix</p></body>');
+  const token = bodyText('<body><p>© {{YEAR}} Phlix</p></body>');
+  assert.match(stale, /2024/, 'a literal stale year vanished from the fingerprint');
+  assert.notEqual(stale, fresh, 'the fold collapsed a stale literal year to the run year');
+  assert.equal(
+    token,
+    bodyText(`<body><p>© ${new Date().getFullYear()} Phlix</p></body>`),
+    `the token must fold to the run year the reader sees, got: ${token}`,
   );
 });
 

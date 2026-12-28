@@ -230,6 +230,36 @@
  *     canonical values cannot re-match, and an untouched block is returned
  *     byte-identical.
  *
+ *  P23 footer attribution SSOT (website-033, S-web-032): the merged finding
+ *     measured three drift axes on the shipped copyright line — personal
+ *     attribution (`© 2026 Joe Huss …` heads on 11 sites), a year policy
+ *     frozen mid-migration (1,105 literal `© 2026` heads rot in January
+ *     against 55 `{{YEAR}}` tokens), and the maintainer email published in
+ *     footer copy plus one JSON-LD contactPoint. The owner ruling of
+ *     2026-12-28 (RULINGS.tsv, bulk go) decided all three axes: ONE
+ *     attribution form — `© {{YEAR}} Phlix`, the corpus-dominant project
+ *     voice, with each kit's own tail sentence kept; the build year token
+ *     on EVERY head (tools/build.mjs expandYearTokens ships the run year,
+ *     tools/check-meta.mjs rule 10 already reads the token as the honest
+ *     long-term shape); and REPLACE the exposed email — the contact routes
+ *     on the public surface are GitHub (sameAs and the about-page links)
+ *     and the security-disclosure policy (P4's footer li), never a
+ *     harvested address. Attribution cures first (its pattern consumes
+ *     the name AND the entity email, so the contact policy lands in the
+ *     same sweep), then the year arm tokenizes every remaining literal
+ *     head (a `2024–2026` range collapses to the rolling token — none
+ *     ship today; the shape must not rot later). A report-only wire names
+ *     any email surviving on a shipped page outside the source-notice classes:
+ *     the license-header stamp (site css and js assets, brand-kits/, and the
+ *     copies inlined into two 404 pages) and the brand-kit spec author/
+ *     maintainer keys are copyright/build-input notice, not contact copy, and
+ *     stay untouched. The single hand-authored contactPoint node
+ *     (sites/neon-blossom/index.html) was deleted in the same commit as
+ *     the wire that convicts its class on regrowth. Idempotent: cured
+ *     heads speak the token, which neither pattern can re-match.
+ *     test/copy-sweep-stability.test.mjs law 13 pins the template
+ *     corpus-wide, the teeth on planted drift, and the wire.
+ *
  * House doctrine (carved by tools/fix-license-facts.mjs PASS 2): matching is
  * whitespace-tolerant because Prettier owns wrapping and mid-sentence breaks
  * silently defeat single-line literals; every pass is idempotent; --dry-run
@@ -1647,6 +1677,66 @@ function sweepLdJson(t) {
   return [out, n, miss];
 }
 
+// P23 (website-033, S-web-032) — footer attribution SSOT. The owner ruling of
+// 2026-12-28 (RULINGS.tsv bulk go) decided the finding's three axes: ONE
+// attribution head — `© {{YEAR}} Phlix`, the corpus-dominant project voice,
+// each kit's own tail sentence staying kit copy, not drift — the rolling build
+// token in place of every literal-year head (1,105 files rot in January), and
+// REPLACE the maintainer email on the public surface (the contact routes are
+// GitHub sameAs/about links and the P4 disclosure-policy li, never a harvested
+// address). Attribution runs FIRST: its pattern consumes the name AND the
+// entity-escaped email, so the contact policy lands in the same sweep; the
+// year arm then tokenizes every remaining literal head (a `2024–2026` range
+// collapses to the rolling token — none ship today; the shape must not rot
+// later). Matching is whitespace-tolerant per house doctrine; idempotence is
+// by construction — a cured head speaks {{YEAR}}, which neither pattern can
+// re-match.
+const ATTRIB_HEAD_RE =
+  /(©|&copy;)\s*(?:20\d\d(?:\s*[–—-]\s*20\d\d)?\s*)?Joe\s+Huss\b(?:\s*(?:&lt;|<)\s*[\w.+-]+@[\w.-]+\s*(?:&gt;|>))?/g;
+
+function sweepAttribution(t) {
+  if (!/Joe\s+Huss/.test(t)) return [t, 0];
+  let n = 0;
+  const out = t.replace(ATTRIB_HEAD_RE, (m, glyph) => {
+    n++;
+    return `${glyph} {{YEAR}} Phlix`;
+  });
+  return [out, n];
+}
+
+const LITERAL_YEAR_HEAD_RE = /(©|&copy;)\s*20\d\d(?:\s*[–—-]\s*20\d\d)?/g;
+
+function sweepYearToken(t) {
+  if (!/(?:©|&copy;)\s*20\d\d/.test(t)) return [t, 0];
+  let n = 0;
+  const out = t.replace(LITERAL_YEAR_HEAD_RE, (m, glyph) => {
+    n++;
+    return `${glyph} {{YEAR}}`;
+  });
+  return [out, n];
+}
+
+// Report-only wire: the maintainer email surviving on a swept carrier OUTSIDE
+// two source-notice classes: the @copyright license-header stamp
+// scripts/lib/copyright.mjs puts on every site asset (neural-link's speaks
+// `Phlix <email>`, the rest `Joe Huss <email>`, and two 404 pages inline a
+// copy of it), and the brand-kit spec `author:`/`maintainer:` keys — build
+// INPUT the engine never renders (dist carries no brand-kits/), the same
+// source-notice class. Anything else is contact surface and is NAMED, never
+// silently rewritten — a JSON-LD key deletion is a data edit, not a text swap
+// (the one shipped contactPoint node went by hand in the same commit as this
+// wire).
+const HEADER_COPYRIGHT_EMAIL_RE =
+  /@copyright\s+20\d\d\s+(?:Joe\s+Huss|Phlix)\s*(?:&lt;|<)\s*[\w.+-]+@[\w.-]+\s*(?:&gt;|>)/g;
+const KIT_AUTHORSHIP_EMAIL_RE = /\b(?:author|maintainer):\s*"[^"\n]*@[^"\n]*"/g;
+const CONTACT_EMAIL_RE = /detain@interserver\.net/g;
+
+function sweepContactEmail(t) {
+  if (!t.includes('detain@interserver.net')) return 0;
+  const stripped = t.replace(HEADER_COPYRIGHT_EMAIL_RE, '').replace(KIT_AUTHORSHIP_EMAIL_RE, '');
+  return (stripped.match(CONTACT_EMAIL_RE) ?? []).length;
+}
+
 let files = [
   ...globSync('sites/**/*.html', { ignore: 'sites/*/reviews/**' }),
   ...globSync('sites/**/*.js'),
@@ -1690,6 +1780,9 @@ const counts = {
   releaseDigestMiss: [],
   ldJsonCured: 0,
   ldJsonMiss: [],
+  attrib: 0,
+  yearTok: 0,
+  contactEmail: [],
 };
 for (const f of files) {
   let t = readFileSync(f, 'utf8');
@@ -1823,6 +1916,18 @@ for (const f of files) {
     counts.ldJsonCured += o;
     if (ldMiss) counts.ldJsonMiss.push(f);
   }
+  // P23 — footer attribution SSOT (website-033): attribution head first (it
+  // consumes the entity email), then the rolling-year tokenization of every
+  // remaining literal head; the contact-email wire names survivors on ALL
+  // swept carriers (html, kit js, brand-kit js) and never rewrites.
+  [t, o] = sweepAttribution(t);
+  counts.attrib += o;
+  [t, o] = sweepYearToken(t);
+  counts.yearTok += o;
+  {
+    const nEmail = sweepContactEmail(t);
+    if (nEmail) counts.contactEmail.push(`${f}: ${nEmail}`);
+  }
   if (t !== orig && !DRY) writeFileSync(f, t);
 }
 
@@ -1840,8 +1945,12 @@ for (const f of files) {
   const [rostered, n5] = sweepIdpRoster(ported);
   const [refPinned, n6] = sweepInstallRef(rostered);
   const [voiced, n7] = sweepUnattendedVoice(refPinned);
-  const fixed = voiced;
-  const changed = n || n2 || n3 || n4 || n5 || n6 || n7;
+  // P23 — the SSOT moves with its mirrors: a footer head or contact email
+  // planted into content.json cures (or convicts the wire) here too.
+  const [attributed, n8] = sweepAttribution(voiced);
+  const [yeared, n9] = sweepYearToken(attributed);
+  const fixed = yeared;
+  const changed = n || n2 || n3 || n4 || n5 || n6 || n7 || n8 || n9;
   if (changed && !DRY) writeFileSync(f, fixed);
   counts.idpRoster += n5;
   counts.installRefPinned += n6;
@@ -1850,6 +1959,10 @@ for (const f of files) {
   counts.secretKeyCured += n2;
   counts.httpsClaims += n3;
   counts.httpsPorts += n4;
+  counts.attrib += n8;
+  counts.yearTok += n9;
+  const nEmail = sweepContactEmail(fixed);
+  if (nEmail) counts.contactEmail.push(`${f}: ${nEmail}`);
   const resid = sweepHttpsResidual(fixed);
   if (resid.length) counts.httpsResidual.push(`${f}: ${resid.join(', ')}`);
 }
@@ -1893,6 +2006,9 @@ console.log(
       releaseDigestMisses: counts.releaseDigestMiss,
       ldJsonCured: counts.ldJsonCured,
       ldJsonMisses: counts.ldJsonMiss,
+      footerAttribution: counts.attrib,
+      footerYearTokens: counts.yearTok,
+      contactEmailResiduals: counts.contactEmail,
       httpsResiduals: counts.httpsResidual,
     },
     null,
