@@ -1,28 +1,5 @@
-# REVIEW-FINAL — Retro Seventies Brand Kit Site
+# Review summary — retro-seventies
 
-**Site:** `phlix-website/sites/retro-seventies/`
-**Final review date:** 2026-07-29
-**Status:** APPROVED — ready for master.
+Final review verdict: APPROVED — ready for master. Review date: 2026-07-29.
 
----
-
-## Approval Summary
-
-All verification checks passed. Site is approved for merge to master.
-
-### Verified Items
-
-| Check | Result |
-|-------|--------|
-| Canonical URL | ✅ All 9 pages |
-| og:site_name | ✅ All 9 pages |
-| twitter:creator | ✅ All 9 pages |
-| theme-color | ✅ All 9 pages |
-| JSON-LD (index.html) | ✅ Present and valid |
-| Contrast (color #996515) | ✅ Fixed |
-| Scripts (defer attribute) | ✅ All inline scripts |
-| Google Fonts CDN | ✅ None present |
-
-### Score
-
-**95.4%** — All 9 pages verified.
+Trimmed to a summary by the S-web-031 privacy trim (2026-12-28): the detailed record was internal authoring history and no longer ships on the public remote. The canonical archive name is kept on purpose: the selfcheck review-archive census (phlix-website-038) requires one final review archive per deployable site. Shipped quality is enforced by the CI gates (.github/workflows/lint.yml, mirrored into pages.yml).

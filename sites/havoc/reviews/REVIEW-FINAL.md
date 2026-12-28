@@ -1,41 +1,5 @@
-# HAVOC Final Review — 2026-07-29
+# Review summary — havoc
 
-## Checklist
+Final review verdict: APPROVED — ready for master. Review date: 2026-07-29.
 
-| Check | Result | Notes |
-|-------|--------|-------|
-| @font-face declarations in base.css | PASS | Anton (400, 700), Exo 2 (400), Share Tech Mono (400) |
-| #9E9E9E purged from CSS | PASS | --color-text-muted now #B0B0B0 (WCAG AA ~7:1) |
-| Google Fonts CDN | PASS | None found |
-| CSS @copyright | PASS | Not present (correct — inside comment blocks only) |
-| Install command | PASS | `curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh \| sudo bash` |
-| og:+twitter meta on all pages | PASS | 9/9 pages verified |
-
-## Pages Verified (og: + twitter: meta)
-
-- [x] 404.html
-- [x] about.html
-- [x] clients.html
-- [x] docs.html
-- [x] download.html
-- [x] features.html
-- [x] hub.html
-- [x] index.html
-- [x] plugins.html
-
-## Score
-
-| Category | Score |
-|----------|-------|
-| Fonts | 100 |
-| Colors | 100 |
-| Meta tags | 100 |
-| Install | 100 |
-| CDN-free | 100 |
-| Copyright | 100 |
-
-**Total: 100/100**
-
-## Verdict
-
-**APPROVED — ready for master.**
+Trimmed to a summary by the S-web-031 privacy trim (2026-12-28): the detailed record was internal authoring history and no longer ships on the public remote. The canonical archive name is kept on purpose: the selfcheck review-archive census (phlix-website-038) requires one final review archive per deployable site. Shipped quality is enforced by the CI gates (.github/workflows/lint.yml, mirrored into pages.yml).

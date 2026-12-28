@@ -1,53 +1,5 @@
-# FINAL Review — neon-noir (Post-twitter:description Fix)
+# Review summary — neon-noir
 
-## Status: APPROVED — ready for master.
+Final review verdict: APPROVED — ready for master.
 
----
-
-## Verification Checklist
-
-| Check | Result |
-|-------|--------|
-| `twitter:card` in 404.html | ✅ Present |
-| `twitter:description` in 404.html | ✅ Present |
-| All pages have `og:*` meta | ✅ 9/9 pages |
-| All pages have `twitter:*` meta | ✅ 9/9 pages |
-| No Google Fonts CDN | ✅ Confirmed |
-| Nav item count | ✅ 8 items |
-
----
-
-## Page Meta Coverage
-
-| Page | og: | twitter: |
-|------|-----|----------|
-| index.html | ✅ | ✅ |
-| 404.html | ✅ | ✅ |
-| about.html | ✅ | ✅ |
-| clients.html | ✅ | ✅ |
-| docs.html | ✅ | ✅ |
-| download.html | ✅ | ✅ |
-| features.html | ✅ | ✅ |
-| hub.html | ✅ | ✅ |
-| plugins.html | ✅ | ✅ |
-
----
-
-## Nav Items (8)
-
-1. The Case (index.html)
-2. Evidence Files (features.html)
-3. The Network (clients.html)
-4. Get Access (download.html)
-5. Reach Anywhere (hub.html)
-6. Closed Cases (about.html)
-7. Plugins (plugins.html)
-8. Docs (docs.html)
-
----
-
-## Notes
-
-- `twitter:description` added to 404.html: *"The case is closed. This lead doesn't exist."*
-- All pages consistently use `summary_large_image` card type
-- No external font dependencies detected
+Trimmed to a summary by the S-web-031 privacy trim (2026-12-28): the detailed record was internal authoring history and no longer ships on the public remote. The canonical archive name is kept on purpose: the selfcheck review-archive census (phlix-website-038) requires one final review archive per deployable site. Shipped quality is enforced by the CI gates (.github/workflows/lint.yml, mirrored into pages.yml).

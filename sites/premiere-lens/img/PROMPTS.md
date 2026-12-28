@@ -1,31 +1,3 @@
-# Image Generation Prompts — premiere-lens
+# Image prompts — premiere-lens
 
-This file documents the image assets for the premiere-lens brand kit site.
-
-## Logo (img/logo.svg)
-
-**Concept:** Camera lens barrel with focus ring markings and aperture blade suggestion
-**Size:** 200×60 viewBox
-**Colors:** #00CED1 (cyan), #FFD700 (gold), #FFFFFF (text)
-**Style:** Stroke-based, precision optics feel
-
-## Favicon (img/favicon.svg)
-
-**Concept:** Minimal lens icon, square format
-**Size:** 32×32 viewBox
-**Colors:** #0D0D0D (background), #00CED1 (lens rings), #FFD700 (center)
-**Style:** Simple, recognizable at small sizes
-
-## OG Image (img/og.svg → og.png)
-
-**Concept:** Dark background with lens-focused composition
-**Size:** 1200×630 viewBox (OG standard ratio)
-**Colors:** #0D0D0D, #00CED1, #FFD700, #FFFFFF
-**Content:** Brand logo, tagline "Your media. Your library. Your Phlix.", decorative aperture rings
-**Generated:** `node tools/gen-og.mjs --site premiere-lens`
-
-## Notes
-
-- All SVG assets use inline SVG (no external references)
-- Logos/icons are simple enough to not need raster generation
-- OG PNG generated from og.svg using librsvg
+Trimmed to a summary by the S-web-031 privacy trim (2026-12-28): the detailed record was internal authoring history and no longer ships on the public remote. The committed rasters the prompts produced are verified by the og.png sha256 regen gate (`scripts/og-gate.mjs`, `shared/data/og-images.json`).

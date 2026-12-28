@@ -1,13 +1,3 @@
-# img/PROMPTS.md — power-up theme image generation prompts
+# Image prompts — power-up
 
-## philosophy
-Retro arcade game power-up collectibles: floating coins, invincibility stars. Arcade pickup sounds, glowing aura, achievement reward atmosphere.
-
-## logo.svg
-**Prompt:** Pixel-art-influenced Phlix wordmark logo on dark brown background. A gold coin floats on the left with animated glow. A cyan invincibility star sparkles on the right. "Phlix" in bold display font in gold gradient. Fire-orange gradient underline accent. Retro game UI feel.
-
-## favicon.svg
-**Prompt:** Simple 32x32 favicon: dark brown background, gold coin with "P" centered.
-
-## og.png
-**Prompt:** Dark arcade-style 1200x630 card. Deep brown background with radial gold glow from center. Phlix wordmark in bold gold letters. A few floating gold coins and cyan stars scattered decoratively. Tagline "Your media. Your library. Your Phlix." in white below wordmark. Retro game achievement reward aesthetic.
+Trimmed to a summary by the S-web-031 privacy trim (2026-12-28): the detailed record was internal authoring history and no longer ships on the public remote. The committed rasters the prompts produced are verified by the og.png sha256 regen gate (`scripts/og-gate.mjs`, `shared/data/og-images.json`).

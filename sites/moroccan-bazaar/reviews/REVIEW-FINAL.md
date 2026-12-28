@@ -1,25 +1,5 @@
-# REVIEW-FINAL — Moroccan Bazaar
+# Review summary — moroccan-bazaar
 
-**Date:** 2026-07-29
-**Status:** APPROVED — ready for master
+Final review verdict: APPROVED — ready for master. Review date: 2026-07-29.
 
----
-
-## Verifications
-
-| # | Check | Result | Notes |
-|---|-------|--------|-------|
-| 1 | 8 HTML pages (no craftsman-guide.html) | ✅ PASS | index, features, clients, download, plugins, docs, hub, about |
-| 2 | Nav has 8 items on all 8 pages | ✅ PASS | Plugins + Docs present on all pages |
-| 3 | sitemap.xml has 8 entries | ✅ PASS | index, features, clients, download, plugins, docs, hub, about |
-| 4 | All 8 pages have og:+twitter meta | ✅ PASS | og:type, og:site_name, og:url, og:title, og:description, og:image, twitter:card, twitter:title, twitter:description, twitter:image, twitter:creator all present |
-| 5 | Install command correct | ✅ PASS | `curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh \| sudo bash` |
-| 6 | No Google Fonts CDN | ✅ PASS | All fonts via @font-face WOFF2 from `../../assets/fonts/` |
-
----
-
-## Summary
-
-All criteria met. No regressions found. Score: **100%**
-
-> **APPROVED — ready for master.**
+Trimmed to a summary by the S-web-031 privacy trim (2026-12-28): the detailed record was internal authoring history and no longer ships on the public remote. The canonical archive name is kept on purpose: the selfcheck review-archive census (phlix-website-038) requires one final review archive per deployable site. Shipped quality is enforced by the CI gates (.github/workflows/lint.yml, mirrored into pages.yml).

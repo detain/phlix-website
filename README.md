@@ -89,7 +89,7 @@ phlix-website/
 ├── regen_site_prompt.md      regenerate an existing site against its kit's experience schema
 ├── review_site_prompt.md     review-worker prompt
 ├── fix_site_prompt.md        fix-worker prompt
-├── .worker-*.txt             worker prompt seeds the orchestrator loads (orchestrator_prompt.md §7)
+├── .worker-*.txt             retired worker prompt seeds — trimmed to summaries (S-web-031)
 ├── docs/
 │   ├── PLAN.md               LEGACY pre-kit (`variants/`-era) plan — see its banner; the live
 │   │                             programs are plan_site_regen.md + the root prompt files

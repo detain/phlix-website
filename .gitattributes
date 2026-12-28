@@ -1,0 +1,8 @@
+# S-web-031 binary governance — owner decision arm: git-lfs for the tracked
+# PNG corpus (290 files, ~15.4 MB), NOT gitignore-then-regen. The og.png
+# rasters must stay committed bytes in every clone: scripts/og-gate.mjs
+# hashes them against shared/data/og-images.json, and consumers without the
+# rsvg/ImageMagick regen toolchain (fresh clones, CI checkouts) still get the
+# exact shipped pixels. actions/checkout fetches LFS by default, so the
+# Pages build path is unaffected.
+*.png filter=lfs diff=lfs merge=lfs -text

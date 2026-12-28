@@ -1,23 +1,5 @@
-# REVIEW-FINAL: neon-underground
+# Review summary — neon-underground
 
-## Status: APPROVED — ready for master
+Final review verdict: APPROVED — ready for master. Review date: 2026-07-29.
 
-All compliance checks passed. Site is complete and ready for master branch.
-
-- og.png: 1200×630 PNG ✅
-- 4 native clients + DLNA ✅
-- No Google Fonts CDN (self-hosted) ✅
-- CSS @copyright in /* */ blocks ✅
-- Grid: minmax(0, 1fr) ✅
-- OG + Twitter meta on all 9 pages ✅
-- Install command correct ✅ (located in download.html per BUILD_LOG)
-- License: MPL-2.0 (server/hub), MIT (clients/plugins) ✅
-- 8 features from content.json ✅
-- 6 FAQ from content.json ✅
-- Footer 3 columns + tagline ✅
-- 44×44px touch targets ✅
-- prefers-reduced-motion ✅
-
-## Reviewer
-- Date: 2026-07-29
-- Signature: reviewer
+Trimmed to a summary by the S-web-031 privacy trim (2026-12-28): the detailed record was internal authoring history and no longer ships on the public remote. The canonical archive name is kept on purpose: the selfcheck review-archive census (phlix-website-038) requires one final review archive per deployable site. Shipped quality is enforced by the CI gates (.github/workflows/lint.yml, mirrored into pages.yml).

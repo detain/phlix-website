@@ -1,34 +1,5 @@
-# FINAL Review — holographic-future
+# Review summary — holographic-future
 
-**Date:** 2026-07-29
-**Result:** APPROVED — ready for master.
+Final review verdict: APPROVED — ready for master. Review date: 2026-07-29.
 
----
-
-## Verification Checklist
-
-| Check | Expected | Actual | Status |
-|-------|----------|--------|--------|
-| `grep -c "pitch\|SyncPlay" index.html` | 7 | 7 | ✅ |
-| `grep -ri "5.*native\|5.*client" (site pages)` | 0 | 0 | ✅ |
-| twitter:creator on all 9 pages | 9 | 9 | ✅ |
-| og:+twitter meta on all 9 pages | 9 | 9 | ✅ |
-| Install command | curl+sudo bash | curl+sudo bash | ✅ |
-| Google Fonts CDN | None | None | ✅ |
-
----
-
-## Detail
-
-- **pitch_bullets:** 7 matches for `pitch\|SyncPlay` in `index.html` — confirmed all 7 pitch items present.
-- **"5 native clients" removed:** No occurrences in any `.html` page. The only matches are in `BUILD_LOG.md` and `REVIEW*.md` (historical/context docs, not rendered content).
-- **twitter:creator:** Present on all 9 pages (404.html, about.html, clients.html, docs.html, download.html, features.html, hub.html, index.html, plugins.html).
-- **og:+twitter meta:** Full set (og:title, og:description, og:image, og:url, og:type, twitter:card, twitter:creator) on all 9 pages.
-- **Install command:** `curl -fsSL https://raw.githubusercontent.com/detain/phlix-server/master/scripts/install.sh | sudo bash` — correct GitHub raw URL, proper flags.
-- **No Google Fonts CDN:** Zero occurrences of `fonts.googleapis.com` or `fonts.gstatic.com` in any HTML file.
-
----
-
-## Score: 100/100
-
-All requested fixes verified. No remaining issues.
+Trimmed to a summary by the S-web-031 privacy trim (2026-12-28): the detailed record was internal authoring history and no longer ships on the public remote. The canonical archive name is kept on purpose: the selfcheck review-archive census (phlix-website-038) requires one final review archive per deployable site. Shipped quality is enforced by the CI gates (.github/workflows/lint.yml, mirrored into pages.yml).

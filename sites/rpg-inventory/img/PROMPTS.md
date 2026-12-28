@@ -1,17 +1,3 @@
-# Image Asset Generation Prompts
+# Image prompts — rpg-inventory
 
-This file records the prompts used to generate the image assets in this directory.
-
-## logo.svg
-
-**Prompt:** Shield-shaped logo with a medieval/fantasy RPG aesthetic. Deep purple background (#1A0A2E), gold (#FFD700) border and play triangle symbol. The word "PHLIX" in serif font below the shield. Elegant, treasure-hunt aesthetic.
-
-**Generated:** Manual SVG creation based on RPG inventory/treasure theme.
-
----
-
-## favicon.svg
-
-**Prompt:** Simple shield-shaped favicon in deep purple (#1A0A2E) with gold (#FFD700) border and play triangle. Square format, minimal design.
-
-**Generated:** Manual SVG creation based on logo design.
+Trimmed to a summary by the S-web-031 privacy trim (2026-12-28): the detailed record was internal authoring history and no longer ships on the public remote. The committed rasters the prompts produced are verified by the og.png sha256 regen gate (`scripts/og-gate.mjs`, `shared/data/og-images.json`).
